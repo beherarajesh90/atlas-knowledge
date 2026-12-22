@@ -1,0 +1,44 @@
+{
+  "hr-leave-policy.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-leave-policy-2024.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "superseded"
+  },
+  "it-security-handbook.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-expenses.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-board-compensation.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "finance-leads"
+    ],
+    "status": "current"
+  },
+  "eng-oncall-runbook.md": {
+    "department": "eng",
+    "allowed_groups": [
+      "engineering"
+    ],
+    "status": "current"
+  }
+}

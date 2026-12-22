@@ -1,0 +1,146 @@
+# Atlas Knowledge: local development stack.
+# Every published port binds to 127.0.0.1. Credentials come from .env (copy .env.example).
+# OpenSearch runs with its security plugin disabled for local development only. See
+# docs/security/threat-model.md before exposing any of this beyond a laptop.
+
+name: atlas
+
+x-api-env: &api-env
+  ATLAS_ENVIRONMENT: development
+  ATLAS_DATABASE_URL: postgresql+asyncpg://atlas_app:${ATLAS_APP_PASSWORD:?set in .env}@postgres:5432/atlas
+  ATLAS_REDIS_URL: redis://redis:6379/0
+  ATLAS_OPENSEARCH_URL: http://opensearch:9200
+  ATLAS_STORAGE_HEALTH_URL: http://seaweedfs:9333/cluster/status
+  ATLAS_OTEL_ENDPOINT: http://jaeger:4318
+  # Tokens are issued to the browser at localhost:8081, so that is the issuer. The API itself
+  # fetches signing keys over the Compose network.
+  ATLAS_OIDC_ISSUER: http://localhost:8081/realms/atlas
+  ATLAS_OIDC_JWKS_URL: http://keycloak:8080/realms/atlas/protocol/openid-connect/certs
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: atlas_admin
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set in .env}
+      POSTGRES_DB: postgres
+      ATLAS_OWNER_PASSWORD: ${ATLAS_OWNER_PASSWORD:?set in .env}
+      ATLAS_APP_PASSWORD: ${ATLAS_APP_PASSWORD:?set in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/docker/postgres-init.sh:/docker-entrypoint-initdb.d/10-atlas-roles.sh:ro
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atlas_admin -d atlas"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7
+    command: ["redis-server", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  opensearch:
+    image: opensearchproject/opensearch:3.5.0
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms1g -Xmx1g
+      bootstrap.memory_lock: "true"
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+      nofile: { soft: 65536, hard: 65536 }
+    volumes: [osdata:/usr/share/opensearch/data]
+    ports: ["127.0.0.1:9200:9200"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  # S3-compatible object store. MinIO's community edition stopped shipping images in Oct 2025 and is
+  # in maintenance mode, so Atlas uses SeaweedFS (Apache-2.0). See docs/adr/0006.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.59
+    command: ["server", "-dir=/data", "-s3", "-master.volumeSizeLimitMB=256"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY:?set in .env}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY:?set in .env}
+    volumes: [s3data:/data]
+    ports:
+      - "127.0.0.1:8333:8333"
+      - "127.0.0.1:9333:9333"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9333/cluster/status >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.5
+    command: ["start-dev", "--import-realm"]
+    volumes:
+      - ./infra/keycloak/atlas-realm.json:/opt/keycloak/data/import/atlas-realm.json:ro
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set in .env}
+      KC_HEALTH_ENABLED: "true"
+    ports: ["127.0.0.1:8081:8080"]
+
+  jaeger:
+    image: jaegertracing/jaeger:2.14.0
+    ports:
+      - "127.0.0.1:16686:16686" # UI
+      - "127.0.0.1:4318:4318" # OTLP over HTTP
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: ../../infra/docker/api.Dockerfile
+    environment: *api-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      opensearch: { condition: service_healthy }
+      seaweedfs: { condition: service_healthy }
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health/live')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  # One-off schema migration as the owner role:  docker compose run --rm migrate
+  migrate:
+    profiles: ["tools"]
+    build:
+      context: ./apps/api
+      dockerfile: ../../infra/docker/api.Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      ATLAS_MIGRATION_DATABASE_URL: postgresql+psycopg://atlas_owner:${ATLAS_OWNER_PASSWORD:?set in .env}@postgres:5432/atlas
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  worker:
+    build:
+      context: ./apps/api
+      dockerfile: ../../infra/docker/api.Dockerfile
+    command: ["dramatiq", "atlas.worker", "--processes", "1", "--threads", "2"]
+    environment: *api-env
+    depends_on:
+      redis: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:
+  osdata:
+  s3data:
