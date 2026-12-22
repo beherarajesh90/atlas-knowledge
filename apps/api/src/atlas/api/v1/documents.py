@@ -1,0 +1,409 @@
+import uuid
+from collections.abc import Sequence
+from datetime import datetime
+from typing import Any, Literal
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from atlas.api.pagination import decode_cursor, encode_cursor
+from atlas.audit import audit_in
+from atlas.auth.deps import RequestContext, get_context, get_db
+from atlas.authz import documents as acl_sql
+from atlas.authz.policy import (
+    can_create_document,
+    can_manage_workspace,
+    can_read_content_by_role,
+    can_view_document_metadata_admin,
+)
+from atlas.errors import ProblemError, forbidden, not_found
+
+router = APIRouter(tags=["documents"])
+
+
+class DocumentIn(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+
+
+class DocumentOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    owner_id: uuid.UUID
+    owner_email: str
+    status: str
+    created_at: datetime
+
+
+class DocumentPage(BaseModel):
+    items: list[DocumentOut]
+    next_cursor: str | None
+
+
+def _row(r: Sequence[Any]) -> DocumentOut:
+    return DocumentOut(
+        id=r[0], title=r[1], owner_id=r[2], status=r[3], created_at=r[4], owner_email=r[5]
+    )
+
+
+_COLS = "d.id, d.title, d.owner_id, d.status, d.created_at, o.email"
+_FROM = "documents d JOIN users o ON o.id = d.owner_id"
+
+
+async def _fetch(db: AsyncSession, document_id: uuid.UUID) -> DocumentOut:
+    r = (
+        await db.execute(
+            text(f"SELECT {_COLS} FROM {_FROM} WHERE d.id = :i AND d.tenant_id = app_tenant()"),
+            {"i": document_id},
+        )
+    ).one()
+    return _row(r)
+
+
+@router.post("/documents", response_model=DocumentOut, status_code=201)
+async def create_document(
+    body: DocumentIn,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = Depends(get_db),
+) -> DocumentOut:
+    if not can_create_document(ctx.role):
+        raise forbidden()
+    new_id = (
+        await db.execute(
+            text(
+                "INSERT INTO documents (tenant_id, title, owner_id)"
+                " VALUES (app_tenant(), :t, app_user()) RETURNING id"
+            ),
+            {"t": body.title.strip()},
+        )
+    ).scalar_one()
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action="document.create",
+        resource_type="document",
+        resource_id=str(new_id),
+        correlation_id=ctx.request_id,
+    )
+    return await _fetch(db, new_id)
+
+
+async def _page(db: AsyncSession, where: str, limit: int, cursor: str | None) -> DocumentPage:
+    after = decode_cursor(cursor)
+    params: dict[str, object] = {"n": limit + 1}
+    cond = f"d.tenant_id = app_tenant() AND d.status <> 'deleted' AND {where}"
+    if after:
+        cond += " AND (d.created_at, d.id) < (:ts, :cid)"
+        params.update(ts=after[0], cid=after[1])
+    rows = (
+        await db.execute(
+            text(
+                f"SELECT {_COLS} FROM {_FROM} WHERE {cond}"
+                " ORDER BY d.created_at DESC, d.id DESC LIMIT :n"
+            ),
+            params,
+        )
+    ).all()
+    items = [_row(r) for r in rows[:limit]]
+    nxt = encode_cursor(items[-1].created_at, items[-1].id) if len(rows) > limit else None
+    return DocumentPage(items=items, next_cursor=nxt)
+
+
+@router.get("/documents", response_model=DocumentPage)
+async def list_documents(
+    limit: int = Query(50, ge=1, le=100),
+    cursor: str | None = None,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = Depends(get_db),
+) -> DocumentPage:
+    """Documents the caller may read. Auditors read no content, so they get an empty list."""
+    if not can_read_content_by_role(ctx.role):
+        return DocumentPage(items=[], next_cursor=None)
+    return await _page(db, acl_sql.CAN_READ, limit, cursor)
+
+
+@router.get("/admin/documents", response_model=DocumentPage)
+async def list_documents_metadata(
+    limit: int = Query(50, ge=1, le=100),
+    cursor: str | None = None,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = Depends(get_db),
+) -> DocumentPage:
+    """Metadata only (title, owner, status) for admins and auditors. No content, no ACL detail."""
+    if not can_view_document_metadata_admin(ctx.role):
+        raise forbidden()
+    return await _page(db, "TRUE", limit, cursor)
+
+
+async def _load(
+    db: AsyncSession,
+    ctx: RequestContext,
+    document_id: uuid.UUID,
+    *,
+    need: Literal["read", "manage"],
+) -> DocumentOut:
+    """404 when the caller cannot read the document, 403 when they can read but not manage."""
+    if not can_read_content_by_role(ctx.role):
+        raise not_found("document")
+    r = (
+        await db.execute(
+            text(
+                f"SELECT {_COLS}, {acl_sql.CAN_MANAGE} AS can_manage FROM {_FROM}"
+                f" WHERE d.id = :i AND d.tenant_id = app_tenant() AND d.status <> 'deleted'"
+                f" AND {acl_sql.CAN_READ}"
+            ),
+            {"i": document_id},
+        )
+    ).first()
+    if r is None:
+        raise not_found("document")
+    if need == "manage" and not r[6]:
+        raise forbidden("You can read this document but not manage it.")
+    return _row(r)
+
+
+@router.get("/documents/{document_id}", response_model=DocumentOut)
+async def get_document(
+    document_id: uuid.UUID,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = Depends(get_db),
+) -> DocumentOut:
+    return await _load(db, ctx, document_id, need="read")
+
+
+@router.delete("/documents/{document_id}", status_code=204)
+async def delete_document(
+    document_id: uuid.UUID,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Soft delete. Phase 2 adds the verified purge of files, chunks and index entries."""
+    await _load(db, ctx, document_id, need="manage")
+    await db.execute(
+        text("UPDATE documents SET status = 'deleted' WHERE id = :i AND tenant_id = app_tenant()"),
+        {"i": document_id},
+    )
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action="document.delete",
+        resource_type="document",
+        resource_id=str(document_id),
+        correlation_id=ctx.request_id,
+    )
+
+
+class Grant(BaseModel):
+    principal_type: Literal["user", "group", "workspace"]
+    principal_id: uuid.UUID | None = None
+    permission: Literal["read", "manage"]
+
+
+class AclIn(BaseModel):
+    grants: list[Grant] = Field(max_length=200)
+
+
+class GrantOut(BaseModel):
+    principal_type: str
+    principal_id: uuid.UUID
+    permission: str
+
+
+@router.get("/documents/{document_id}/acl", response_model=list[GrantOut])
+async def get_acl(
+    document_id: uuid.UUID,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = Depends(get_db),
+) -> list[GrantOut]:
+    await _load(db, ctx, document_id, need="manage")
+    rows = (
+        await db.execute(
+            text(
+                "SELECT principal_type, principal_id, permission FROM document_acl"
+                " WHERE document_id = :i AND tenant_id = app_tenant()"
+                " ORDER BY principal_type, permission"
+            ),
+            {"i": document_id},
+        )
+    ).all()
+    return [GrantOut(principal_type=r[0], principal_id=r[1], permission=r[2]) for r in rows]
+
+
+@router.put("/documents/{document_id}/acl", response_model=list[GrantOut])
+async def set_acl(
+    document_id: uuid.UUID,
+    body: AclIn,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = Depends(get_db),
+) -> list[GrantOut]:
+    """Replace the document's grants. Allow-only; the owner always has full access."""
+    await _load(db, ctx, document_id, need="manage")
+    resolved: set[tuple[str, uuid.UUID, str]] = set()
+    for g in body.grants:
+        if g.principal_type == "workspace":
+            if g.permission != "read":
+                raise ProblemError(
+                    422, "invalid_grant", "Invalid grant", "Workspace-wide grants are read only."
+                )
+            resolved.add(("workspace", ctx.tenant_id, "read"))
+            continue
+        if g.principal_id is None:
+            raise ProblemError(422, "invalid_grant", "Invalid grant", "principal_id is required.")
+        if g.principal_type == "user":
+            m = (
+                await db.execute(
+                    text(
+                        "SELECT role FROM tenant_memberships WHERE tenant_id = app_tenant()"
+                        " AND user_id = :u AND status = 'active'"
+                    ),
+                    {"u": g.principal_id},
+                )
+            ).scalar_one_or_none()
+            if m is None:
+                raise ProblemError(422, "invalid_grant", "Invalid grant", "Unknown user.")
+            if not can_read_content_by_role(m):
+                raise ProblemError(
+                    422,
+                    "invalid_grant",
+                    "Invalid grant",
+                    "Auditors cannot be granted content access.",
+                )
+        else:
+            found = (
+                await db.execute(
+                    text("SELECT 1 FROM groups WHERE id = :g AND tenant_id = app_tenant()"),
+                    {"g": g.principal_id},
+                )
+            ).first()
+            if found is None:
+                raise ProblemError(422, "invalid_grant", "Invalid grant", "Unknown group.")
+        resolved.add((g.principal_type, g.principal_id, g.permission))
+        # manage implies read; store only what was asked and let the predicates apply the hierarchy.
+    await db.execute(
+        text("DELETE FROM document_acl WHERE document_id = :i AND tenant_id = app_tenant()"),
+        {"i": document_id},
+    )
+    for ptype, pid, perm in sorted(resolved, key=str):
+        await db.execute(
+            text(
+                "INSERT INTO document_acl (tenant_id, document_id, principal_type, principal_id,"
+                " permission, granted_by) VALUES (app_tenant(), :d, :pt, :pi, :pm, app_user())"
+            ),
+            {"d": document_id, "pt": ptype, "pi": pid, "pm": perm},
+        )
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action="document.acl_change",
+        resource_type="document",
+        resource_id=str(document_id),
+        correlation_id=ctx.request_id,
+        detail={"grant_count": len(resolved)},
+    )
+    return [
+        GrantOut(principal_type=t, principal_id=i, permission=p)
+        for t, i, p in sorted(resolved, key=str)
+    ]
+
+
+class ReaderOut(BaseModel):
+    user_id: uuid.UUID
+    email: str
+    display_name: str
+    via: list[str]
+
+
+@router.get("/documents/{document_id}/effective-access", response_model=list[ReaderOut])
+async def effective_access(
+    document_id: uuid.UUID,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = Depends(get_db),
+) -> list[ReaderOut]:
+    """Who can read this document, and why. Auditors never appear: their role grants no content."""
+    doc = await _load(db, ctx, document_id, need="manage")
+    rows = (
+        await db.execute(
+            text(
+                """
+                SELECT u.id, u.email, u.display_name, array_agg(DISTINCT via ORDER BY via) FROM (
+                  SELECT d.owner_id AS uid, 'owner' AS via FROM documents d WHERE d.id = :d
+                  UNION ALL
+                  SELECT a.principal_id, 'direct' FROM document_acl a
+                    WHERE a.document_id = :d AND a.principal_type = 'user'
+                  UNION ALL
+                  SELECT gm.user_id, 'group' FROM document_acl a
+                    JOIN group_memberships gm ON gm.group_id = a.principal_id
+                    WHERE a.document_id = :d AND a.principal_type = 'group'
+                  UNION ALL
+                  SELECT m.user_id, 'workspace' FROM document_acl a
+                    JOIN tenant_memberships m ON m.tenant_id = a.tenant_id
+                    WHERE a.document_id = :d AND a.principal_type = 'workspace'
+                ) src
+                JOIN tenant_memberships tm ON tm.user_id = src.uid AND tm.tenant_id = app_tenant()
+                JOIN users u ON u.id = src.uid
+                WHERE tm.status = 'active' AND tm.role <> 'auditor'
+                GROUP BY u.id, u.email, u.display_name ORDER BY u.email
+                """
+            ),
+            {"d": doc.id},
+        )
+    ).all()
+    return [ReaderOut(user_id=r[0], email=r[1], display_name=r[2], via=list(r[3])) for r in rows]
+
+
+class OwnerIn(BaseModel):
+    user_id: uuid.UUID
+
+
+@router.post("/documents/{document_id}/owner", response_model=DocumentOut)
+async def reassign_owner(
+    document_id: uuid.UUID,
+    body: OwnerIn,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = Depends(get_db),
+) -> DocumentOut:
+    """Admin-only and audited. Needs no read access: it moves custody, not content."""
+    if not can_manage_workspace(ctx.role):
+        raise forbidden("Only workspace admins can reassign ownership.")
+    target = (
+        await db.execute(
+            text(
+                "SELECT role FROM tenant_memberships WHERE tenant_id = app_tenant()"
+                " AND user_id = :u AND status = 'active'"
+            ),
+            {"u": body.user_id},
+        )
+    ).scalar_one_or_none()
+    if target is None or target not in ("admin", "knowledge_manager"):
+        raise ProblemError(
+            422,
+            "invalid_owner",
+            "Invalid owner",
+            "The new owner must be an admin or knowledge manager.",
+        )
+    updated = (
+        await db.execute(
+            text(
+                "UPDATE documents SET owner_id = :u WHERE id = :i AND tenant_id = app_tenant()"
+                " AND status <> 'deleted' RETURNING id"
+            ),
+            {"u": body.user_id, "i": document_id},
+        )
+    ).first()
+    if updated is None:
+        raise not_found("document")
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action="document.owner_reassign",
+        resource_type="document",
+        resource_id=str(document_id),
+        correlation_id=ctx.request_id,
+        detail={"new_owner": str(body.user_id)},
+    )
+    return await _fetch(db, document_id)

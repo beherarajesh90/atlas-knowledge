@@ -1,0 +1,210 @@
+import uuid
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from atlas.audit import audit_in
+from atlas.auth.deps import RequestContext, get_context, get_db
+from atlas.authz.policy import can_list_groups, can_manage_workspace
+from atlas.errors import ProblemError, forbidden
+
+router = APIRouter(prefix="/groups", tags=["groups"])
+
+
+class GroupIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+
+
+class GroupOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    member_count: int = 0
+
+
+def _require_admin(ctx: RequestContext) -> None:
+    if not can_manage_workspace(ctx.role):
+        raise forbidden("Only workspace admins can do this.")
+
+
+async def _group_exists(db: AsyncSession, group_id: uuid.UUID) -> None:
+    found = (
+        await db.execute(
+            text("SELECT 1 FROM groups WHERE id = :g AND tenant_id = app_tenant()"), {"g": group_id}
+        )
+    ).first()
+    if found is None:
+        raise ProblemError(404, "not_found", "Not found", "The group was not found.")
+
+
+@router.post("", response_model=GroupOut, status_code=201)
+async def create_group(
+    body: GroupIn, ctx: RequestContext = Depends(get_context), db: AsyncSession = Depends(get_db)
+) -> GroupOut:
+    _require_admin(ctx)
+    try:
+        async with db.begin_nested():
+            row = (
+                await db.execute(
+                    text(
+                        "INSERT INTO groups (tenant_id, name) VALUES (app_tenant(), :n)"
+                        " RETURNING id, name"
+                    ),
+                    {"n": body.name.strip()},
+                )
+            ).one()
+    except IntegrityError:
+        raise ProblemError(
+            409, "group_exists", "Conflict", "A group with that name exists."
+        ) from None
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action="group.create",
+        resource_type="group",
+        resource_id=str(row[0]),
+        correlation_id=ctx.request_id,
+    )
+    return GroupOut(id=row[0], name=row[1])
+
+
+@router.get("", response_model=list[GroupOut])
+async def list_groups(
+    ctx: RequestContext = Depends(get_context), db: AsyncSession = Depends(get_db)
+) -> list[GroupOut]:
+    if not can_list_groups(ctx.role):
+        raise forbidden()
+    rows = (
+        await db.execute(
+            text(
+                "SELECT g.id, g.name, count(gm.user_id) FROM groups g"
+                " LEFT JOIN group_memberships gm ON gm.group_id = g.id"
+                " WHERE g.tenant_id = app_tenant() GROUP BY g.id, g.name ORDER BY g.name"
+            )
+        )
+    ).all()
+    return [GroupOut(id=r[0], name=r[1], member_count=r[2]) for r in rows]
+
+
+@router.delete("/{group_id}", status_code=204)
+async def delete_group(
+    group_id: uuid.UUID,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    _require_admin(ctx)
+    await _group_exists(db, group_id)
+    # ACL rows that name the group would silently dangle, so remove them with it.
+    await db.execute(
+        text(
+            "DELETE FROM document_acl WHERE principal_type = 'group' AND principal_id = :g"
+            " AND tenant_id = app_tenant()"
+        ),
+        {"g": group_id},
+    )
+    await db.execute(text("DELETE FROM groups WHERE id = :g"), {"g": group_id})
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action="group.delete",
+        resource_type="group",
+        resource_id=str(group_id),
+        correlation_id=ctx.request_id,
+    )
+
+
+@router.put("/{group_id}/members/{user_id}", status_code=204)
+async def add_member(
+    group_id: uuid.UUID,
+    user_id: uuid.UUID,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    _require_admin(ctx)
+    await _group_exists(db, group_id)
+    member = (
+        await db.execute(
+            text(
+                "SELECT 1 FROM tenant_memberships WHERE tenant_id = app_tenant() AND user_id = :u"
+            ),
+            {"u": user_id},
+        )
+    ).first()
+    if member is None:
+        raise ProblemError(404, "not_found", "Not found", "The member was not found.")
+    await db.execute(
+        text(
+            "INSERT INTO group_memberships (tenant_id, group_id, user_id)"
+            " VALUES (app_tenant(), :g, :u) ON CONFLICT DO NOTHING"
+        ),
+        {"g": group_id, "u": user_id},
+    )
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action="group.member_add",
+        resource_type="group",
+        resource_id=str(group_id),
+        correlation_id=ctx.request_id,
+        detail={"user_id": str(user_id)},
+    )
+
+
+@router.delete("/{group_id}/members/{user_id}", status_code=204)
+async def remove_member(
+    group_id: uuid.UUID,
+    user_id: uuid.UUID,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    _require_admin(ctx)
+    await _group_exists(db, group_id)
+    await db.execute(
+        text(
+            "DELETE FROM group_memberships WHERE group_id = :g AND user_id = :u"
+            " AND tenant_id = app_tenant()"
+        ),
+        {"g": group_id, "u": user_id},
+    )
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action="group.member_remove",
+        resource_type="group",
+        resource_id=str(group_id),
+        correlation_id=ctx.request_id,
+        detail={"user_id": str(user_id)},
+    )
+
+
+class GroupMemberOut(BaseModel):
+    user_id: uuid.UUID
+    email: str
+    display_name: str
+
+
+@router.get("/{group_id}/members", response_model=list[GroupMemberOut])
+async def list_group_members(
+    group_id: uuid.UUID,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = Depends(get_db),
+) -> list[GroupMemberOut]:
+    if not can_list_groups(ctx.role):
+        raise forbidden()
+    await _group_exists(db, group_id)
+    rows = (
+        await db.execute(
+            text(
+                "SELECT u.id, u.email, u.display_name FROM group_memberships gm"
+                " JOIN users u ON u.id = gm.user_id WHERE gm.group_id = :g ORDER BY u.email"
+            ),
+            {"g": group_id},
+        )
+    ).all()
+    return [GroupMemberOut(user_id=r[0], email=r[1], display_name=r[2]) for r in rows]

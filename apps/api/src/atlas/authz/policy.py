@@ -1,0 +1,35 @@
+"""Pure authorization rules. No I/O, so every rule is unit-testable.
+
+Least privilege: admins manage people and access but do not read document content through their
+role. Auditors see metadata and the audit log, never document or conversation content.
+"""
+
+from typing import Literal
+
+Role = Literal["admin", "knowledge_manager", "employee", "auditor"]
+ROLES: tuple[str, ...] = ("admin", "knowledge_manager", "employee", "auditor")
+
+
+def can_manage_workspace(role: str) -> bool:
+    return role == "admin"
+
+
+def can_list_groups(role: str) -> bool:
+    return role in ("admin", "knowledge_manager")
+
+
+def can_create_document(role: str) -> bool:
+    return role in ("admin", "knowledge_manager")
+
+
+def can_view_audit_log(role: str) -> bool:
+    return role in ("admin", "auditor")
+
+
+def can_view_document_metadata_admin(role: str) -> bool:
+    return role in ("admin", "auditor")
+
+
+def can_read_content_by_role(role: str) -> bool:
+    """False for auditors. Everyone else still needs an ACL grant or ownership."""
+    return role != "auditor"
