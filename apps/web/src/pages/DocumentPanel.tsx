@@ -1,0 +1,247 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Lock, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ApiError, api } from "../api/client";
+import type { Directory, Doc, Grant, Permission, PrincipalType, Reader } from "../api/types";
+import { Badge, Banner, Button, ErrorState, SkeletonRows, errorText, formatDate } from "../components/ui";
+import { useWorkspace } from "../workspace/WorkspaceContext";
+
+const VIA_LABEL: Record<string, string> = {
+  owner: "Owner",
+  direct: "Shared directly",
+  group: "Through a group",
+  workspace: "Everyone in workspace",
+};
+
+interface Props {
+  doc: Doc;
+  mode: "readable" | "metadata";
+  onClose: () => void;
+  onChanged: (d: Doc) => void;
+  onDeleted: () => void;
+}
+
+export function DocumentPanel({ doc, mode, onClose, onChanged, onDeleted }: Props) {
+  const { role, current } = useWorkspace();
+  return (
+    <aside className="panel doc-panel" aria-label={`Details for ${doc.title}`}>
+      <div className="panel-head">
+        <h2>{doc.title}</h2>
+        <button className="icon-btn" onClick={onClose} aria-label="Close details"><X size={16} aria-hidden="true" /></button>
+      </div>
+      <dl className="meta">
+        <dt>Owner</dt><dd>{doc.owner_email}</dd>
+        <dt>Added</dt><dd>{formatDate(doc.created_at)}</dd>
+      </dl>
+      {mode === "metadata" ? (
+        <>
+          <p className="locked"><Lock size={14} aria-hidden="true" /> Content and sharing details are hidden from your role.</p>
+          {role === "admin" ? <ReassignOwner doc={doc} workspaceId={current.tenant_id} onChanged={onChanged} /> : null}
+        </>
+      ) : (
+        <Sharing doc={doc} onDeleted={onDeleted} />
+      )}
+    </aside>
+  );
+}
+
+function ReassignOwner({ doc, onChanged }: { doc: Doc; workspaceId: string; onChanged: (d: Doc) => void }) {
+  const [pick, setPick] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const members = useQuery({ queryKey: ["members"], queryFn: () => api<{ user_id: string; email: string; role: string }[]>("/members") });
+  const owners = members.data?.filter((m) => (m.role === "admin" || m.role === "knowledge_manager") && m.user_id !== doc.owner_id) ?? [];
+  const reassign = useMutation({
+    mutationFn: () => api<Doc>(`/documents/${doc.id}/owner`, { method: "POST", body: { user_id: pick } }),
+    onSuccess: (d) => { setConfirm(false); setPick(""); onChanged(d); },
+  });
+  return (
+    <section aria-labelledby="reassign-h">
+      <h3 id="reassign-h">Reassign owner</h3>
+      <p className="muted small">Moves responsibility, for example when the owner leaves. It doesn't give you access to the content, and it's recorded in the audit log.</p>
+      <div className="inline-form">
+        <div className="field grow">
+          <label htmlFor="new-owner">New owner</label>
+          <select id="new-owner" value={pick} onChange={(e) => { setPick(e.target.value); setConfirm(false); }}>
+            <option value="">Choose a person</option>
+            {owners.map((m) => <option key={m.user_id} value={m.user_id}>{m.email}</option>)}
+          </select>
+        </div>
+        {confirm ? (
+          <Button variant="primary" busy={reassign.isPending} onClick={() => reassign.mutate()}>Confirm reassign</Button>
+        ) : (
+          <Button disabled={!pick} onClick={() => setConfirm(true)}>Reassign</Button>
+        )}
+      </div>
+      {reassign.isError ? <Banner tone="danger">{errorText(reassign.error)}</Banner> : null}
+    </section>
+  );
+}
+
+const key = (g: Pick<Grant, "principal_type" | "principal_id" | "permission">) => `${g.principal_type}:${g.principal_id}:${g.permission}`;
+
+function Sharing({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
+  const { current } = useWorkspace();
+  const qc = useQueryClient();
+  const acl = useQuery({ queryKey: ["acl", doc.id], queryFn: () => api<Grant[]>(`/documents/${doc.id}/acl`), retry: false });
+  const canManage = !(acl.error instanceof ApiError && acl.error.status === 403);
+  const directory = useQuery({ queryKey: ["directory"], queryFn: () => api<Directory>("/directory"), retry: false, enabled: acl.isSuccess });
+  const readers = useQuery({
+    queryKey: ["readers", doc.id],
+    queryFn: () => api<Reader[]>(`/documents/${doc.id}/effective-access`),
+    enabled: acl.isSuccess,
+  });
+
+  const [draft, setDraft] = useState<Grant[] | null>(null);
+  useEffect(() => { if (acl.data) setDraft(acl.data); }, [acl.data]);
+
+  const label = useMemo(() => {
+    const people = new Map(directory.data?.people.map((p) => [p.user_id, p.display_name || p.email]));
+    const groups = new Map(directory.data?.groups.map((g) => [g.id, g.name]));
+    return (g: Pick<Grant, "principal_type" | "principal_id">) =>
+      g.principal_type === "workspace" ? `Everyone in ${current.name}`
+        : g.principal_type === "group" ? `Group: ${groups.get(g.principal_id) ?? "removed group"}`
+        : (people.get(g.principal_id) ?? "Unknown person");
+  }, [directory.data, current.name]);
+
+  const save = useMutation({
+    mutationFn: () => api<Grant[]>(`/documents/${doc.id}/acl`, { method: "PUT", body: { grants: draft } }),
+    onSuccess: (g) => {
+      qc.setQueryData(["acl", doc.id], g);
+      void qc.invalidateQueries({ queryKey: ["readers", doc.id] });
+    },
+  });
+  const del = useMutation({
+    mutationFn: () => api<void>(`/documents/${doc.id}`, { method: "DELETE" }),
+    onSuccess: onDeleted,
+  });
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  if (acl.isPending) return <SkeletonRows rows={3} cols={2} />;
+  if (!canManage) {
+    return (
+      <p className="locked"><Lock size={14} aria-hidden="true" /> You can read this document. Only its owner and people with manage access can see or change who else can.</p>
+    );
+  }
+  if (acl.isError) return <ErrorState error={acl.error} retry={() => void acl.refetch()} />;
+  if (!draft) return null;
+
+  const saved = new Set(acl.data.map(key));
+  const now = new Set(draft.map(key));
+  const added = draft.filter((g) => !saved.has(key(g)));
+  const removed = acl.data.filter((g) => !now.has(key(g)));
+  const dirty = added.length + removed.length > 0;
+
+  const readerList = readers.data ?? [];
+  const removedHint = removed.length > 0 ? "Removing access takes effect for everyone the moment you save." : null;
+
+  return (
+    <>
+      <section aria-labelledby="share-h">
+        <h3 id="share-h">Sharing</h3>
+        <p className="muted small">Only the owner and the people below can read this. Admins don't get access through their role.</p>
+        {draft.length === 0 ? <p className="muted">Not shared with anyone else yet.</p> : (
+          <ul className="plain-list">
+            {draft.map((g) => (
+              <li key={key(g)} className="row">
+                <span>{label(g)}</span>
+                <span className="row-tools">
+                  <label className="sr-only" htmlFor={`perm-${key(g)}`}>Permission for {label(g)}</label>
+                  <select
+                    id={`perm-${key(g)}`}
+                    value={g.permission}
+                    onChange={(e) => setDraft(draft.map((x) => (x === g ? { ...x, permission: e.target.value as Permission } : x)))}
+                    disabled={g.principal_type === "workspace"}
+                  >
+                    <option value="read">Can read</option>
+                    {g.principal_type !== "workspace" ? <option value="manage">Can manage</option> : null}
+                  </select>
+                  <Button variant="ghost" onClick={() => setDraft(draft.filter((x) => x !== g))} aria-label={`Stop sharing with ${label(g)}`}>Remove</Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <AddGrant directory={directory.data} taken={now} onAdd={(g) => setDraft([...draft, g])} directoryError={directory.isError} />
+        {dirty ? (
+          <div className="review" role="status">
+            <strong>Review changes</strong>
+            {added.length > 0 ? <p>Adds: {added.map((g) => label(g)).join(", ")}</p> : null}
+            {removed.length > 0 ? <p>Removes: {removed.map((g) => label(g)).join(", ")}</p> : null}
+            {removedHint ? <p className="muted small">{removedHint}</p> : null}
+            <div className="review-actions">
+              <Button variant="primary" busy={save.isPending} onClick={() => save.mutate()}>Save sharing</Button>
+              <Button variant="ghost" onClick={() => setDraft(acl.data)}>Discard</Button>
+            </div>
+          </div>
+        ) : null}
+        {save.isError ? <Banner tone="danger">{errorText(save.error)}</Banner> : null}
+        {save.isSuccess && !dirty ? <Banner tone="success">Sharing saved.</Banner> : null}
+      </section>
+
+      <section aria-labelledby="who-h">
+        <h3 id="who-h">Who can read this now</h3>
+        {readers.isPending ? <SkeletonRows rows={3} cols={2} /> : readers.isError ? (
+          <ErrorState error={readers.error} retry={() => void readers.refetch()} />
+        ) : (
+          <ul className="plain-list">
+            {readerList.map((r) => (
+              <li key={r.user_id} className="row">
+                <span>{r.display_name || r.email}<span className="muted small"> {r.display_name ? r.email : ""}</span></span>
+                <span>{r.via.map((v) => <Badge key={v} tone={v === "owner" ? "accent" : "neutral"}>{VIA_LABEL[v] ?? v}</Badge>)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="muted small">Auditors are never listed: their role can't read content.</p>
+      </section>
+
+      <div className="danger-zone">
+        {confirmDelete ? (
+          <span className="confirm">
+            Delete this document for everyone?
+            <Button variant="danger" busy={del.isPending} onClick={() => del.mutate()}>Delete</Button>
+            <Button variant="ghost" onClick={() => setConfirmDelete(false)}>Cancel</Button>
+          </span>
+        ) : <Button variant="ghost" onClick={() => setConfirmDelete(true)}>Delete document</Button>}
+        {del.isError ? <Banner tone="danger">{errorText(del.error)}</Banner> : null}
+      </div>
+    </>
+  );
+}
+
+function AddGrant({ directory, taken, onAdd, directoryError }: { directory: Directory | undefined; taken: Set<string>; onAdd: (g: Grant) => void; directoryError: boolean }) {
+  const { current } = useWorkspace();
+  const [target, setTarget] = useState("");
+  const [permission, setPermission] = useState<Permission>("read");
+  if (directoryError) {
+    return <p className="muted small">You can't browse people in this workspace, so you can change or remove existing sharing but not add new people. Ask a knowledge manager.</p>;
+  }
+  const options: { value: string; label: string; type: PrincipalType; id: string }[] = [
+    { value: `workspace:${current.tenant_id}`, label: `Everyone in ${current.name}`, type: "workspace", id: current.tenant_id },
+    ...(directory?.groups.map((g) => ({ value: `group:${g.id}`, label: `Group: ${g.name}`, type: "group" as const, id: g.id })) ?? []),
+    ...(directory?.people.map((p) => ({ value: `user:${p.user_id}`, label: p.display_name ? `${p.display_name} (${p.email})` : p.email, type: "user" as const, id: p.user_id })) ?? []),
+  ];
+  const picked = options.find((o) => o.value === target);
+  const isWorkspace = picked?.type === "workspace";
+  const effective: Permission = isWorkspace ? "read" : permission;
+  const duplicate = picked ? taken.has(`${picked.type}:${picked.id}:${effective}`) : false;
+  return (
+    <div className="inline-form add-grant">
+      <div className="field grow">
+        <label htmlFor="grant-target">Share with</label>
+        <select id="grant-target" value={target} onChange={(e) => setTarget(e.target.value)}>
+          <option value="">Choose a person, group or everyone</option>
+          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="grant-perm">Access</label>
+        <select id="grant-perm" value={effective} disabled={isWorkspace} onChange={(e) => setPermission(e.target.value as Permission)}>
+          <option value="read">Can read</option>
+          <option value="manage">Can manage</option>
+        </select>
+      </div>
+      <Button disabled={!picked || duplicate} onClick={() => { if (picked) { onAdd({ principal_type: picked.type, principal_id: picked.id, permission: effective }); setTarget(""); } }}>Add</Button>
+    </div>
+  );
+}

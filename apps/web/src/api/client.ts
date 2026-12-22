@@ -1,0 +1,60 @@
+import { getAccessToken, signOutLocal } from "../auth/auth";
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  requestId: string | null;
+  constructor(status: number, code: string, message: string, requestId: string | null) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.requestId = requestId;
+  }
+}
+
+let activeTenant: string | null = null;
+export function setActiveTenant(id: string | null): void {
+  activeTenant = id;
+}
+
+interface Options {
+  method?: string;
+  body?: unknown;
+  /** Skip the X-Tenant-ID header, for calls that happen before a workspace is chosen. */
+  noTenant?: boolean;
+}
+
+export async function api<T>(path: string, opts: Options = {}): Promise<T> {
+  const token = await getAccessToken();
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (activeTenant && !opts.noTenant) headers["X-Tenant-ID"] = activeTenant;
+  if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+
+  let resp: Response;
+  try {
+    resp = await fetch(`/api/v1${path}`, {
+      method: opts.method ?? "GET",
+      headers,
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    });
+  } catch {
+    throw new ApiError(0, "network", "Cannot reach the server. Check your connection and try again.", null);
+  }
+  if (resp.status === 401) {
+    await signOutLocal();
+    throw new ApiError(401, "unauthorized", "Your session ended. Sign in again.", null);
+  }
+  if (resp.status === 204) return undefined as T;
+  const data: unknown = await resp.json().catch(() => null);
+  if (!resp.ok) {
+    const p = (data ?? {}) as { code?: string; detail?: string; title?: string; request_id?: string };
+    throw new ApiError(
+      resp.status,
+      p.code ?? "error",
+      p.detail || p.title || "The request failed.",
+      p.request_id ?? resp.headers.get("x-request-id"),
+    );
+  }
+  return data as T;
+}
