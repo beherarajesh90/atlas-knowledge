@@ -9,10 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from atlas.audit import audit_in
 from atlas.auth.deps import (
+    DB,
     Identity,
     RequestContext,
     get_context,
-    get_db,
     get_engine,
     get_identity,
 )
@@ -87,7 +87,7 @@ async def create_workspace(
 
 @router.get("/workspace", response_model=WorkspaceOut)
 async def current_workspace(
-    ctx: RequestContext = Depends(get_context), db: AsyncSession = Depends(get_db)
+    ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
 ) -> WorkspaceOut:
     row = (await db.execute(text("SELECT id, name FROM tenants WHERE id = app_tenant()"))).one()
     return WorkspaceOut(id=row[0], name=row[1])
@@ -108,7 +108,7 @@ def _require_admin(ctx: RequestContext) -> None:
 
 @router.get("/members", response_model=list[MemberOut])
 async def list_members(
-    ctx: RequestContext = Depends(get_context), db: AsyncSession = Depends(get_db)
+    ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
 ) -> list[MemberOut]:
     _require_admin(ctx)
     rows = (
@@ -138,6 +138,32 @@ async def _active_admin_count(db: AsyncSession) -> int:
     )
 
 
+async def _require_no_active_documents(db: AsyncSession, user_id: uuid.UUID) -> None:
+    owned = (
+        await db.execute(
+            text("SELECT count(*) FROM documents WHERE owner_id = :u AND status <> 'deleted'"),
+            {"u": user_id},
+        )
+    ).scalar_one()
+    if owned:
+        raise ProblemError(
+            409,
+            "owns_documents",
+            "Conflict",
+            "This person owns documents. Reassign them first.",
+        )
+
+
+async def _drop_direct_grants(db: AsyncSession, user_id: uuid.UUID) -> None:
+    await db.execute(
+        text(
+            "DELETE FROM document_acl WHERE tenant_id = app_tenant()"
+            " AND principal_type = 'user' AND principal_id = :u"
+        ),
+        {"u": user_id},
+    )
+
+
 class RoleIn(BaseModel):
     role: RoleName
 
@@ -147,7 +173,7 @@ async def change_role(
     user_id: uuid.UUID,
     body: RoleIn,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> MemberOut:
     _require_admin(ctx)
     current = (
@@ -163,6 +189,12 @@ async def change_role(
         raise ProblemError(404, "not_found", "Not found", "The member was not found.")
     if current == "admin" and body.role != "admin" and await _active_admin_count(db) <= 1:
         raise ProblemError(409, "last_admin", "Conflict", "A workspace needs at least one admin.")
+    if body.role in ("employee", "auditor"):
+        # Only admins and knowledge managers can own documents.
+        await _require_no_active_documents(db, user_id)
+    if body.role == "auditor":
+        # Auditors cannot hold content access, so existing direct grants would be dead weight.
+        await _drop_direct_grants(db, user_id)
     await db.execute(
         text(
             "UPDATE tenant_memberships SET role = :r"
@@ -196,7 +228,7 @@ async def change_role(
 async def remove_member(
     user_id: uuid.UUID,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> None:
     _require_admin(ctx)
     current = (
@@ -212,16 +244,17 @@ async def remove_member(
         raise ProblemError(404, "not_found", "Not found", "The member was not found.")
     if current == "admin" and await _active_admin_count(db) <= 1:
         raise ProblemError(409, "last_admin", "Conflict", "A workspace needs at least one admin.")
-    owned = (
-        await db.execute(
-            text("SELECT count(*) FROM documents WHERE owner_id = :u AND status <> 'deleted'"),
-            {"u": user_id},
-        )
-    ).scalar_one()
-    if owned:
-        raise ProblemError(
-            409, "owns_documents", "Conflict", "Reassign this member's documents first."
-        )
+    await _require_no_active_documents(db, user_id)
+    # Soft-deleted documents still point at their owner. Hand them to the acting admin so the
+    # membership can go, and drop the person's direct grants so a later re-invite starts clean.
+    await db.execute(
+        text(
+            "UPDATE documents SET owner_id = :admin WHERE owner_id = :u"
+            " AND tenant_id = app_tenant() AND status = 'deleted'"
+        ),
+        {"admin": ctx.user_id, "u": user_id},
+    )
+    await _drop_direct_grants(db, user_id)
     await db.execute(
         text("DELETE FROM tenant_memberships WHERE tenant_id = app_tenant() AND user_id = :u"),
         {"u": user_id},
@@ -253,7 +286,7 @@ class InviteOut(BaseModel):
 async def invite(
     body: InviteIn,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> InviteOut:
     _require_admin(ctx)
     exists = (
@@ -297,7 +330,7 @@ async def invite(
 
 @router.get("/invitations", response_model=list[InviteOut])
 async def list_invitations(
-    ctx: RequestContext = Depends(get_context), db: AsyncSession = Depends(get_db)
+    ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
 ) -> list[InviteOut]:
     _require_admin(ctx)
     rows = (
@@ -315,7 +348,7 @@ async def list_invitations(
 async def revoke_invitation(
     invitation_id: uuid.UUID,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> None:
     _require_admin(ctx)
     result = await db.execute(

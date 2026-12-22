@@ -108,14 +108,63 @@ async def test_member_with_documents_cannot_be_removed_until_reassigned(actor) -
     bob_id = await bob.user_id()
     resp = await alice.call("DELETE", f"/members/{bob_id}", tenant)
     assert resp.status_code == 409 and resp.json()["code"] == "owns_documents"
-    alice_id = await alice.user_id()
+    carol = actor("carol")
+    await add_member(alice, tenant, carol, "carol@example.test", "knowledge_manager")
+    carol_id = await carol.user_id()
     assert (
         await alice.call(
-            "POST", f"/documents/{doc['id']}/owner", tenant, json={"user_id": alice_id}
+            "POST", f"/documents/{doc['id']}/owner", tenant, json={"user_id": carol_id}
         )
     ).status_code == 200
     assert (await alice.call("DELETE", f"/members/{bob_id}", tenant)).status_code == 204
     assert (await bob.call("GET", "/members", tenant)).status_code == 404  # no longer a member
+
+
+async def test_removing_a_member_clears_deleted_documents_and_direct_grants(actor) -> None:  # type: ignore[no-untyped-def]
+    alice, bob, emma = actor("alice"), actor("bob"), actor("emma")
+    tenant = await make_workspace(alice)
+    await add_member(alice, tenant, bob, "bob@example.test", "knowledge_manager")
+    await add_member(alice, tenant, emma, "emma@example.test", "employee")
+    emma_id, bob_id = await emma.user_id(), await bob.user_id()
+    gone = (await bob.call("POST", "/documents", tenant, json={"title": "Old"})).json()["id"]
+    kept = (await bob.call("POST", "/documents", tenant, json={"title": "Live"})).json()["id"]
+    await bob.call("DELETE", f"/documents/{gone}", tenant)
+    grant = {"principal_type": "user", "principal_id": emma_id, "permission": "read"}
+    await bob.call("PUT", f"/documents/{kept}/acl", tenant, json={"grants": [grant]})
+    # Bob still owns a live document, so removal waits; deleting it clears the way even though
+    # the soft-deleted row still names him as owner.
+    assert (await alice.call("DELETE", f"/members/{bob_id}", tenant)).status_code == 409
+    await bob.call("DELETE", f"/documents/{kept}", tenant)
+    assert (await alice.call("DELETE", f"/members/{bob_id}", tenant)).status_code == 204
+    # Removing Emma drops her direct grants, so re-adding her does not bring access back.
+    carol = actor("carol")
+    await add_member(alice, tenant, carol, "carol@example.test", "knowledge_manager")
+    doc = (await carol.call("POST", "/documents", tenant, json={"title": "Plan"})).json()["id"]
+    await carol.call("PUT", f"/documents/{doc}/acl", tenant, json={"grants": [grant]})
+    assert (await emma.call("GET", f"/documents/{doc}", tenant)).status_code == 200
+    assert (await alice.call("DELETE", f"/members/{emma_id}", tenant)).status_code == 204
+    await add_member(alice, tenant, emma, "emma@example.test", "employee")
+    assert (await emma.call("GET", f"/documents/{doc}", tenant)).status_code == 404
+    # The stale grant no longer breaks saving the document's sharing either.
+    assert (
+        await carol.call("PUT", f"/documents/{doc}/acl", tenant, json={"grants": []})
+    ).status_code == 200
+
+
+async def test_changing_a_member_to_auditor_drops_their_direct_grants(actor) -> None:  # type: ignore[no-untyped-def]
+    alice, bob, emma = actor("alice"), actor("bob"), actor("emma")
+    tenant = await make_workspace(alice)
+    await add_member(alice, tenant, bob, "bob@example.test", "knowledge_manager")
+    await add_member(alice, tenant, emma, "emma@example.test", "employee")
+    emma_id = await emma.user_id()
+    doc = (await bob.call("POST", "/documents", tenant, json={"title": "Plan"})).json()["id"]
+    grant = {"principal_type": "user", "principal_id": emma_id, "permission": "read"}
+    await bob.call("PUT", f"/documents/{doc}/acl", tenant, json={"grants": [grant]})
+    resp = await alice.call("PATCH", f"/members/{emma_id}", tenant, json={"role": "auditor"})
+    assert resp.status_code == 200, resp.text
+    assert (
+        await bob.call("PUT", f"/documents/{doc}/acl", tenant, json={"grants": []})
+    ).status_code == 200
 
 
 async def test_groups_lifecycle_and_tenant_scoping(actor) -> None:  # type: ignore[no-untyped-def]

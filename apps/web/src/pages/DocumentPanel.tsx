@@ -35,13 +35,40 @@ export function DocumentPanel({ doc, mode, onClose, onChanged, onDeleted }: Prop
       </dl>
       {mode === "metadata" ? (
         <>
-          <p className="locked"><Lock size={14} aria-hidden="true" /> Content and sharing details are hidden from your role.</p>
-          {role === "admin" ? <ReassignOwner doc={doc} workspaceId={current.tenant_id} onChanged={onChanged} /> : null}
+          <p className="locked"><Lock size={14} aria-hidden="true" /> The content is hidden from your role.</p>
+          {role === "admin" ? (
+            <>
+              <Sharing doc={doc} onDeleted={onDeleted} />
+              <ReassignOwner doc={doc} workspaceId={current.tenant_id} onChanged={onChanged} />
+            </>
+          ) : <AccessView doc={doc} />}
         </>
       ) : (
         <Sharing doc={doc} onDeleted={onDeleted} />
       )}
     </aside>
+  );
+}
+
+/** Read-only list of who can read a document, for auditors. */
+function AccessView({ doc }: { doc: Doc }) {
+  const readers = useQuery({ queryKey: ["readers", doc.id], queryFn: () => api<Reader[]>(`/documents/${doc.id}/effective-access`) });
+  return (
+    <section aria-labelledby="who-ro-h">
+      <h3 id="who-ro-h">Who can read this now</h3>
+      {readers.isPending ? <SkeletonRows rows={3} cols={2} /> : readers.isError ? (
+        <ErrorState error={readers.error} retry={() => void readers.refetch()} />
+      ) : (
+        <ul className="plain-list">
+          {readers.data.map((r) => (
+            <li key={r.user_id} className="row">
+              <span>{r.display_name || r.email}</span>
+              <span>{r.via.map((v) => <Badge key={v} tone={v === "owner" ? "accent" : "neutral"}>{VIA_LABEL[v] ?? v}</Badge>)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -57,7 +84,7 @@ function ReassignOwner({ doc, onChanged }: { doc: Doc; workspaceId: string; onCh
   return (
     <section aria-labelledby="reassign-h">
       <h3 id="reassign-h">Reassign owner</h3>
-      <p className="muted small">Moves responsibility, for example when the owner leaves. It doesn't give you access to the content, and it's recorded in the audit log.</p>
+      <p className="muted small">Moves responsibility, for example when the owner leaves. It isn't a way to read the content: you can't make yourself the owner, and the change is recorded in the audit log.</p>
       <div className="inline-form">
         <div className="field grow">
           <label htmlFor="new-owner">New owner</label>
@@ -80,7 +107,7 @@ function ReassignOwner({ doc, onChanged }: { doc: Doc; workspaceId: string; onCh
 const key = (g: Pick<Grant, "principal_type" | "principal_id" | "permission">) => `${g.principal_type}:${g.principal_id}:${g.permission}`;
 
 function Sharing({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
-  const { current } = useWorkspace();
+  const { current, role } = useWorkspace();
   const qc = useQueryClient();
   const acl = useQuery({ queryKey: ["acl", doc.id], queryFn: () => api<Grant[]>(`/documents/${doc.id}/acl`), retry: false });
   const canManage = !(acl.error instanceof ApiError && acl.error.status === 403);
@@ -138,7 +165,11 @@ function Sharing({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
     <>
       <section aria-labelledby="share-h">
         <h3 id="share-h">Sharing</h3>
-        <p className="muted small">Only the owner and the people below can read this. Admins don't get access through their role.</p>
+        <p className="muted small">
+          {role === "admin"
+            ? "Only the owner and the people below can read this. You can change who that is, but you can't read it unless you add yourself here, which is recorded in the audit log."
+            : "Only the owner and the people below can read this. Admins don't get access through their role."}
+        </p>
         {draft.length === 0 ? <p className="muted">Not shared with anyone else yet.</p> : (
           <ul className="plain-list">
             {draft.map((g) => (

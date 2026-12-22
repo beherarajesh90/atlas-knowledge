@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from atlas.audit import audit_in
-from atlas.auth.deps import RequestContext, get_context, get_db
+from atlas.auth.deps import DB, RequestContext, get_context
 from atlas.authz.policy import can_list_groups, can_manage_workspace
 from atlas.errors import ProblemError, forbidden
 
@@ -41,7 +41,7 @@ async def _group_exists(db: AsyncSession, group_id: uuid.UUID) -> None:
 
 @router.post("", response_model=GroupOut, status_code=201)
 async def create_group(
-    body: GroupIn, ctx: RequestContext = Depends(get_context), db: AsyncSession = Depends(get_db)
+    body: GroupIn, ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
 ) -> GroupOut:
     _require_admin(ctx)
     try:
@@ -73,7 +73,7 @@ async def create_group(
 
 @router.get("", response_model=list[GroupOut])
 async def list_groups(
-    ctx: RequestContext = Depends(get_context), db: AsyncSession = Depends(get_db)
+    ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
 ) -> list[GroupOut]:
     if not can_list_groups(ctx.role):
         raise forbidden()
@@ -93,7 +93,7 @@ async def list_groups(
 async def delete_group(
     group_id: uuid.UUID,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> None:
     _require_admin(ctx)
     await _group_exists(db, group_id)
@@ -122,7 +122,7 @@ async def add_member(
     group_id: uuid.UUID,
     user_id: uuid.UUID,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> None:
     _require_admin(ctx)
     await _group_exists(db, group_id)
@@ -160,7 +160,7 @@ async def remove_member(
     group_id: uuid.UUID,
     user_id: uuid.UUID,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> None:
     _require_admin(ctx)
     await _group_exists(db, group_id)
@@ -193,7 +193,7 @@ class GroupMemberOut(BaseModel):
 async def list_group_members(
     group_id: uuid.UUID,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> list[GroupMemberOut]:
     if not can_list_groups(ctx.role):
         raise forbidden()

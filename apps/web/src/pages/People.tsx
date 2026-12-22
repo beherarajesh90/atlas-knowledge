@@ -64,7 +64,7 @@ export function PeoplePage() {
               {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
             </select>
           </div>
-          <Button variant="primary" type="submit" busy={invite.isPending} disabled={!email}>Send invitation</Button>
+          <Button variant="primary" type="submit" busy={invite.isPending} disabled={!email}>Invite</Button>
         </form>
         <p className="muted small">{ROLE_HELP[inviteRole]}</p>
         {invite.isError ? <Banner tone="danger">{errorText(invite.error)}</Banner> : null}

@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../api/client";
 import type { AuditEvent, Page } from "../api/types";
@@ -9,8 +9,27 @@ const ACTIONS = [
   "workspace.create", "invitation.create", "invitation.accept", "invitation.revoke",
   "member.role_change", "member.remove", "group.create", "group.delete",
   "group.member_add", "group.member_remove", "document.create", "document.acl_change",
-  "document.owner_reassign", "document.delete",
+  "document.owner_reassign", "document.delete", "access.denied",
 ];
+
+type Grant = { principal_type: string; principal_id: string; permission: string };
+
+function grantList(v: unknown, names: Map<string, string>): string {
+  if (!Array.isArray(v)) return "";
+  return (v as Grant[]).map((g) => `${g.permission} for ${g.principal_type === "workspace" ? "everyone" : (names.get(g.principal_id) ?? `${g.principal_type} ${g.principal_id.slice(0, 8)}`)}`).join(", ");
+}
+
+/** One plain line describing what an event changed, when its detail says so. */
+function summarize(e: AuditEvent, names: Map<string, string>): string {
+  const d = e.detail;
+  if (e.action === "document.acl_change") {
+    const added = grantList(d.added, names);
+    const removed = grantList(d.removed, names);
+    return [added && `Added ${added}`, removed && `Removed ${removed}`].filter(Boolean).join(". ");
+  }
+  if (e.action === "access.denied") return `${String(d.method ?? "")} ${String(d.route ?? "")}`.trim();
+  return "";
+}
 
 export function AuditPage() {
   const { role } = useWorkspace();
@@ -24,6 +43,13 @@ export function AuditPage() {
       api<Page<AuditEvent>>(`/admin/audit-events?limit=50${action ? `&action=${action}` : ""}${pageParam ? `&cursor=${pageParam}` : ""}`),
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
+  // Admins can resolve people to emails; auditors see short ids.
+  const members = useQuery({
+    queryKey: ["members"],
+    enabled: role === "admin",
+    queryFn: () => api<{ user_id: string; email: string }[]>("/members"),
+  });
+  const names = new Map((members.data ?? []).map((m) => [m.user_id, m.email]));
   if (!allowed) return <PermissionDenied what="the audit log" />;
   const events = q.data?.pages.flatMap((p) => p.items) ?? [];
 
@@ -47,12 +73,13 @@ export function AuditPage() {
         <>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>When</th><th>Action</th><th>Outcome</th><th>Target</th><th>Reference</th></tr></thead>
+              <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Outcome</th><th>Target</th><th>Reference</th></tr></thead>
               <tbody>
                 {events.map((e) => (
                   <tr key={e.id}>
                     <td className="nowrap num">{formatDate(e.created_at)}</td>
-                    <td><code>{e.action}</code></td>
+                    <td className="small">{e.actor_email ?? <span className="muted">System</span>}</td>
+                    <td><code>{e.action}</code>{summarize(e, names) ? <div className="muted small">{summarize(e, names)}</div> : null}</td>
                     <td><Badge tone={e.outcome === "success" ? "success" : e.outcome === "denied" ? "warning" : "danger"}>{e.outcome}</Badge></td>
                     <td className="muted small">{e.resource_type}{e.resource_id ? ` ${e.resource_id.slice(0, 8)}` : ""}</td>
                     <td className="muted small"><code>{e.correlation_id?.slice(0, 8) ?? ""}</code></td>

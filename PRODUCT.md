@@ -2,7 +2,6 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Note: no one was available to interview when this was written (the owner asked for autonomous work), so every fact below is inferred from `01-enterprise-knowledge-intelligence.md` and the conversation. Treat it as a draft to confirm.
 
 ## Platform
 

@@ -10,7 +10,7 @@ import { GroupsPage } from "./pages/Groups";
 import { Onboarding } from "./pages/Onboarding";
 import { PeoplePage } from "./pages/People";
 import { SignIn } from "./pages/SignIn";
-import { WorkspaceProvider } from "./workspace/WorkspaceContext";
+import { WorkspaceProvider, useWorkspace } from "./workspace/WorkspaceContext";
 
 function Callback() {
   const nav = useNavigate();
@@ -32,6 +32,20 @@ function Callback() {
   return <Loading label="Signing you in" />;
 }
 
+function WorkspaceRoutes() {
+  const { current } = useWorkspace();
+  // Keyed by workspace so a selected document or filter never carries over to another one.
+  return (
+    <Routes key={current.tenant_id}>
+      <Route path="/documents" element={<DocumentsPage />} />
+      <Route path="/people" element={<PeoplePage />} />
+      <Route path="/groups" element={<GroupsPage />} />
+      <Route path="/audit" element={<AuditPage />} />
+      <Route path="*" element={<Navigate to="/documents" replace />} />
+    </Routes>
+  );
+}
+
 export function App() {
   const { user, loading } = useAuth();
   return (
@@ -47,13 +61,7 @@ export function App() {
           ) : (
             <WorkspaceProvider none={<Onboarding />}>
               <Shell>
-                <Routes>
-                  <Route path="/documents" element={<DocumentsPage />} />
-                  <Route path="/people" element={<PeoplePage />} />
-                  <Route path="/groups" element={<GroupsPage />} />
-                  <Route path="/audit" element={<AuditPage />} />
-                  <Route path="*" element={<Navigate to="/documents" replace />} />
-                </Routes>
+                <WorkspaceRoutes />
               </Shell>
             </WorkspaceProvider>
           )

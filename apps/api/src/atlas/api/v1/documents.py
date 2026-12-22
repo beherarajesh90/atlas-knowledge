@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from atlas.api.pagination import decode_cursor, encode_cursor
 from atlas.audit import audit_in
-from atlas.auth.deps import RequestContext, get_context, get_db
+from atlas.auth.deps import DB, RequestContext, get_context
 from atlas.authz import documents as acl_sql
 from atlas.authz.policy import (
     can_create_document,
@@ -65,7 +65,7 @@ async def _fetch(db: AsyncSession, document_id: uuid.UUID) -> DocumentOut:
 async def create_document(
     body: DocumentIn,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> DocumentOut:
     if not can_create_document(ctx.role):
         raise forbidden()
@@ -116,7 +116,7 @@ async def list_documents(
     limit: int = Query(50, ge=1, le=100),
     cursor: str | None = None,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> DocumentPage:
     """Documents the caller may read. Auditors read no content, so they get an empty list."""
     if not can_read_content_by_role(ctx.role):
@@ -129,7 +129,7 @@ async def list_documents_metadata(
     limit: int = Query(50, ge=1, le=100),
     cursor: str | None = None,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> DocumentPage:
     """Metadata only (title, owner, status) for admins and auditors. No content, no ACL detail."""
     if not can_view_document_metadata_admin(ctx.role):
@@ -137,20 +137,15 @@ async def list_documents_metadata(
     return await _page(db, "TRUE", limit, cursor)
 
 
-async def _load(
-    db: AsyncSession,
-    ctx: RequestContext,
-    document_id: uuid.UUID,
-    *,
-    need: Literal["read", "manage"],
-) -> DocumentOut:
-    """404 when the caller cannot read the document, 403 when they can read but not manage."""
+async def _load(db: AsyncSession, ctx: RequestContext, document_id: uuid.UUID) -> DocumentOut:
+    """Content access: 404 unless the caller's role allows content and an ACL grant or ownership
+    gives them read. Role alone never opens a document, not even for admins."""
     if not can_read_content_by_role(ctx.role):
-        raise not_found("document")
+        raise not_found("document", audit=True)
     r = (
         await db.execute(
             text(
-                f"SELECT {_COLS}, {acl_sql.CAN_MANAGE} AS can_manage FROM {_FROM}"
+                f"SELECT {_COLS} FROM {_FROM}"
                 f" WHERE d.id = :i AND d.tenant_id = app_tenant() AND d.status <> 'deleted'"
                 f" AND {acl_sql.CAN_READ}"
             ),
@@ -158,29 +153,66 @@ async def _load(
         )
     ).first()
     if r is None:
-        raise not_found("document")
-    if need == "manage" and not r[6]:
-        raise forbidden("You can read this document but not manage it.")
+        raise not_found("document", audit=True)
     return _row(r)
+
+
+async def _load_for_access(
+    db: AsyncSession,
+    ctx: RequestContext,
+    document_id: uuid.UUID,
+    *,
+    level: Literal["view", "manage"],
+) -> tuple[DocumentOut, bool]:
+    """Access-management view of a document, returning it and whether the caller owns it.
+
+    Admins manage access by role, without needing to read the content. Auditors may view who has
+    access (access decisions) but never change it. Everyone else needs ownership or a manage
+    grant. A caller who can read but not manage gets 403, since they already know it exists;
+    anyone else gets 404.
+    """
+    r = (
+        await db.execute(
+            text(
+                f"SELECT {_COLS}, {acl_sql.CAN_MANAGE}, {acl_sql.CAN_READ},"
+                f" d.owner_id = app_user() FROM {_FROM}"
+                " WHERE d.id = :i AND d.tenant_id = app_tenant() AND d.status <> 'deleted'"
+            ),
+            {"i": document_id},
+        )
+    ).first()
+    if r is None:
+        raise not_found("document", audit=True)
+    content_ok = can_read_content_by_role(ctx.role)
+    can_manage = bool(r[6]) and content_ok
+    can_read = bool(r[7]) and content_ok
+    allowed = (
+        can_manage or can_manage_workspace(ctx.role) or (level == "view" and ctx.role == "auditor")
+    )
+    if not allowed:
+        if can_read:
+            raise forbidden("You can read this document but not manage it.")
+        raise not_found("document", audit=True)
+    return _row(r), bool(r[8])
 
 
 @router.get("/documents/{document_id}", response_model=DocumentOut)
 async def get_document(
     document_id: uuid.UUID,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> DocumentOut:
-    return await _load(db, ctx, document_id, need="read")
+    return await _load(db, ctx, document_id)
 
 
 @router.delete("/documents/{document_id}", status_code=204)
 async def delete_document(
     document_id: uuid.UUID,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> None:
     """Soft delete. Phase 2 adds the verified purge of files, chunks and index entries."""
-    await _load(db, ctx, document_id, need="manage")
+    await _load_for_access(db, ctx, document_id, level="manage")
     await db.execute(
         text("UPDATE documents SET status = 'deleted' WHERE id = :i AND tenant_id = app_tenant()"),
         {"i": document_id},
@@ -216,9 +248,9 @@ class GrantOut(BaseModel):
 async def get_acl(
     document_id: uuid.UUID,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> list[GrantOut]:
-    await _load(db, ctx, document_id, need="manage")
+    await _load_for_access(db, ctx, document_id, level="view")
     rows = (
         await db.execute(
             text(
@@ -237,10 +269,10 @@ async def set_acl(
     document_id: uuid.UUID,
     body: AclIn,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> list[GrantOut]:
     """Replace the document's grants. Allow-only; the owner always has full access."""
-    await _load(db, ctx, document_id, need="manage")
+    _, is_owner = await _load_for_access(db, ctx, document_id, level="manage")
     resolved: set[tuple[str, uuid.UUID, str]] = set()
     for g in body.grants:
         if g.principal_type == "workspace":
@@ -282,6 +314,26 @@ async def set_acl(
                 raise ProblemError(422, "invalid_grant", "Invalid grant", "Unknown group.")
         resolved.add((g.principal_type, g.principal_id, g.permission))
         # manage implies read; store only what was asked and let the predicates apply the hierarchy.
+    existing = {
+        (r[0], r[1], r[2])
+        for r in (
+            await db.execute(
+                text(
+                    "SELECT principal_type, principal_id, permission FROM document_acl"
+                    " WHERE document_id = :i AND tenant_id = app_tenant()"
+                ),
+                {"i": document_id},
+            )
+        ).all()
+    }
+    # Sharing with the whole workspace is wider than any one grant, so only the owner or an
+    # admin may add or remove it. A manage grantee cannot.
+    had_workspace = any(g[0] == "workspace" for g in existing)
+    has_workspace = any(g[0] == "workspace" for g in resolved)
+    if had_workspace != has_workspace and not (is_owner or can_manage_workspace(ctx.role)):
+        raise forbidden("Only the owner or an admin can change sharing with the whole workspace.")
+    added = resolved - existing
+    removed = existing - resolved
     await db.execute(
         text("DELETE FROM document_acl WHERE document_id = :i AND tenant_id = app_tenant()"),
         {"i": document_id},
@@ -302,12 +354,19 @@ async def set_acl(
         resource_type="document",
         resource_id=str(document_id),
         correlation_id=ctx.request_id,
-        detail={"grant_count": len(resolved)},
+        detail={
+            "added": [_grant_json(g) for g in sorted(added, key=str)],
+            "removed": [_grant_json(g) for g in sorted(removed, key=str)],
+        },
     )
     return [
         GrantOut(principal_type=t, principal_id=i, permission=p)
         for t, i, p in sorted(resolved, key=str)
     ]
+
+
+def _grant_json(g: tuple[str, uuid.UUID, str]) -> dict[str, str]:
+    return {"principal_type": g[0], "principal_id": str(g[1]), "permission": g[2]}
 
 
 class ReaderOut(BaseModel):
@@ -321,10 +380,10 @@ class ReaderOut(BaseModel):
 async def effective_access(
     document_id: uuid.UUID,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> list[ReaderOut]:
-    """Who can read this document, and why. Auditors never appear: their role grants no content."""
-    doc = await _load(db, ctx, document_id, need="manage")
+    """Who can read this document, and why. Auditors may view this but never appear in it."""
+    doc, _ = await _load_for_access(db, ctx, document_id, level="view")
     rows = (
         await db.execute(
             text(
@@ -364,7 +423,7 @@ async def reassign_owner(
     document_id: uuid.UUID,
     body: OwnerIn,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> DocumentOut:
     """Admin-only and audited. Needs no read access: it moves custody, not content."""
     if not can_manage_workspace(ctx.role):
@@ -378,6 +437,14 @@ async def reassign_owner(
             {"u": body.user_id},
         )
     ).scalar_one_or_none()
+    if body.user_id == ctx.user_id:
+        raise ProblemError(
+            422,
+            "invalid_owner",
+            "Invalid owner",
+            "Choose someone else. To read this document yourself, grant yourself access"
+            " in Sharing, which is recorded in the audit log.",
+        )
     if target is None or target not in ("admin", "knowledge_manager"):
         raise ProblemError(
             422,

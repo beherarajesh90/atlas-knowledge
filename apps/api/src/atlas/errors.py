@@ -14,21 +14,24 @@ class ProblemError(Exception):
         title: str,
         detail: str = "",
         headers: dict[str, str] | None = None,
+        audit: bool = False,
     ) -> None:
         self.status = status
         self.code = code
         self.title = title
         self.detail = detail
         self.headers = headers or {}
+        # True when the denial is a security signal worth an audit event.
+        self.audit = audit
 
 
-def not_found(what: str = "resource") -> ProblemError:
+def not_found(what: str = "resource", *, audit: bool = False) -> ProblemError:
     """Used for both missing and not-permitted resources so existence never leaks."""
-    return ProblemError(404, "not_found", "Not found", f"The {what} was not found.")
+    return ProblemError(404, "not_found", "Not found", f"The {what} was not found.", audit=audit)
 
 
 def forbidden(detail: str = "You do not have permission to do this.") -> ProblemError:
-    return ProblemError(403, "forbidden", "Forbidden", detail)
+    return ProblemError(403, "forbidden", "Forbidden", detail, audit=True)
 
 
 def _problem(

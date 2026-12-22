@@ -52,6 +52,10 @@ def test_db_name() -> Iterator[str]:
         with psycopg.connect(admin, autocommit=True, connect_timeout=3) as conn:
             conn.execute(f'CREATE DATABASE "{name}" OWNER atlas_owner')
     except psycopg.OperationalError as exc:
+        if os.environ.get("ATLAS_TEST_ADMIN_URL"):
+            # CI sets this on purpose. Skipping would let a green run prove nothing about
+            # row-level security, so a missing database is a failure there.
+            pytest.fail(f"PostgreSQL not reachable at ATLAS_TEST_ADMIN_URL: {exc}")
         pytest.skip(f"PostgreSQL not reachable: {exc}")
     db_admin = make_url(admin).set(database=name).render_as_string(hide_password=False)
     with psycopg.connect(db_admin, autocommit=True) as conn:

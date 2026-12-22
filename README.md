@@ -11,8 +11,7 @@ Needs Docker with at least 12 GB of memory available to it.
 ```
 cp .env.example .env          # then replace every change-me value
 docker compose up -d --build
-docker compose run --rm migrate
-curl http://localhost:8000/health/ready
+curl http://localhost:8000/health/ready   # migrations run automatically on start
 ```
 
 Jaeger traces: http://localhost:16686. Keycloak (dev mode): http://localhost:8081.

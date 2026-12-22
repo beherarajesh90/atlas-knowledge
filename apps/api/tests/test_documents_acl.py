@@ -45,7 +45,6 @@ async def test_admin_has_no_implicit_read_but_sees_metadata(org) -> None:  # typ
     t = org["tenant"]
     doc = await _doc(org, "Salary bands")
     assert (await org["alice"].call("GET", f"/documents/{doc}", t)).status_code == 404
-    assert (await org["alice"].call("GET", f"/documents/{doc}/acl", t)).status_code == 404
     assert (await org["alice"].call("GET", "/documents", t)).json()["items"] == []
     meta = (await org["alice"].call("GET", "/admin/documents", t)).json()["items"]
     assert [d["title"] for d in meta] == ["Salary bands"]
@@ -247,15 +246,80 @@ async def test_effective_access_lists_who_can_read_and_why(org) -> None:  # type
     ).status_code == 403
 
 
-async def test_admin_can_reassign_ownership_without_reading_and_it_is_audited(org) -> None:  # type: ignore[no-untyped-def]
+async def test_admin_manages_access_by_role_without_reading_content(org) -> None:  # type: ignore[no-untyped-def]
     t = org["tenant"]
     doc = await _doc(org)
+    alice, emma = org["alice"], org["emma"]
+    emma_id = await emma.user_id()
+    assert (await alice.call("GET", f"/documents/{doc}", t)).status_code == 404
+    assert (await alice.call("GET", f"/documents/{doc}/acl", t)).status_code == 200
+    assert (await alice.call("GET", f"/documents/{doc}/effective-access", t)).status_code == 200
+    grant = {"principal_type": "user", "principal_id": emma_id, "permission": "read"}
+    put = await alice.call("PUT", f"/documents/{doc}/acl", t, json={"grants": [grant]})
+    assert put.status_code == 200
+    assert (await emma.call("GET", f"/documents/{doc}", t)).status_code == 200
+    # Still no read for the admin until they grant it to themselves, and that is logged.
+    assert (await alice.call("GET", f"/documents/{doc}", t)).status_code == 404
+    alice_id = await alice.user_id()
+    me = {"principal_type": "user", "principal_id": alice_id, "permission": "read"}
+    await alice.call("PUT", f"/documents/{doc}/acl", t, json={"grants": [grant, me]})
+    assert (await alice.call("GET", f"/documents/{doc}", t)).status_code == 200
+    events = (await alice.call("GET", "/admin/audit-events?action=document.acl_change", t)).json()
+    latest = events["items"][0]
+    assert latest["actor_email"] == "alice@example.test"
+    added = latest["detail"]["added"]
+    assert [g["principal_id"] for g in added] == [alice_id]
+    assert (await alice.call("DELETE", f"/documents/{doc}", t)).status_code == 204
+
+
+async def test_auditor_can_view_access_but_not_change_it(org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    doc = await _doc(org)
+    audrey = org["audrey"]
+    assert (await audrey.call("GET", f"/documents/{doc}", t)).status_code == 404
+    assert (await audrey.call("GET", f"/documents/{doc}/effective-access", t)).status_code == 200
+    assert (await audrey.call("GET", f"/documents/{doc}/acl", t)).status_code == 200
+    assert (
+        await audrey.call("PUT", f"/documents/{doc}/acl", t, json={"grants": []})
+    ).status_code == 404
+    assert (await audrey.call("DELETE", f"/documents/{doc}", t)).status_code == 404
+
+
+async def test_only_owner_or_admin_can_change_workspace_wide_sharing(org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    doc = await _doc(org)
+    emma_id = await org["emma"].user_id()
+    manage = {"principal_type": "user", "principal_id": emma_id, "permission": "manage"}
+    ws = {"principal_type": "workspace", "principal_id": None, "permission": "read"}
+    assert (
+        await org["kim"].call("PUT", f"/documents/{doc}/acl", t, json={"grants": [manage]})
+    ).status_code == 200
+    # Emma holds a manage grant, which is enough for people but not for the whole workspace.
+    resp = await org["emma"].call("PUT", f"/documents/{doc}/acl", t, json={"grants": [manage, ws]})
+    assert resp.status_code == 403
+    assert (
+        await org["kim"].call("PUT", f"/documents/{doc}/acl", t, json={"grants": [manage, ws]})
+    ).status_code == 200
+    assert (
+        await org["emma"].call("PUT", f"/documents/{doc}/acl", t, json={"grants": [manage]})
+    ).status_code == 403
+
+
+async def test_admin_can_reassign_ownership_and_it_is_audited(actor, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    doc = await _doc(org)
+    gus = actor("gus")
+    await add_member(org["alice"], t, gus, "gus@example.test", "knowledge_manager")
     alice_id, emma_id = await org["alice"].user_id(), await org["emma"].user_id()
-    assert (await org["alice"].call("GET", f"/documents/{doc}", t)).status_code == 404
+    gus_id = await gus.user_id()
     bad = await org["alice"].call("POST", f"/documents/{doc}/owner", t, json={"user_id": emma_id})
     assert bad.status_code == 422  # employees cannot own documents
-    ok = await org["alice"].call("POST", f"/documents/{doc}/owner", t, json={"user_id": alice_id})
-    assert ok.status_code == 200 and ok.json()["owner_id"] == alice_id
+    selfish = await org["alice"].call(
+        "POST", f"/documents/{doc}/owner", t, json={"user_id": alice_id}
+    )
+    assert selfish.status_code == 422  # reassigning to yourself would be a back door to content
+    ok = await org["alice"].call("POST", f"/documents/{doc}/owner", t, json={"user_id": gus_id})
+    assert ok.status_code == 200 and ok.json()["owner_id"] == gus_id
     assert (
         await org["kim"].call("GET", f"/documents/{doc}", t)
     ).status_code == 404  # custody moved
@@ -264,8 +328,18 @@ async def test_admin_can_reassign_ownership_without_reading_and_it_is_audited(or
     ).json()
     assert len(events["items"]) == 1
     assert (
-        await org["emma"].call("POST", f"/documents/{doc}/owner", t, json={"user_id": alice_id})
+        await org["emma"].call("POST", f"/documents/{doc}/owner", t, json={"user_id": gus_id})
     ).status_code == 403
+
+
+async def test_denied_access_is_audited(org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    doc = await _doc(org)
+    assert (await org["emma"].call("GET", f"/documents/{doc}", t)).status_code == 404
+    events = (await org["alice"].call("GET", "/admin/audit-events?action=access.denied", t)).json()
+    assert len(events["items"]) == 1
+    assert events["items"][0]["actor_email"] == "emma@example.test"
+    assert events["items"][0]["resource_id"] == doc
 
 
 async def test_only_admins_and_knowledge_managers_create_documents(org) -> None:  # type: ignore[no-untyped-def]

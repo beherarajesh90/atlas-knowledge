@@ -48,7 +48,7 @@ export function DocumentsPage() {
         title="Documents"
         description={
           view === "metadata"
-            ? "Titles, owners and dates for every document. Your role doesn't include reading document content or who it's shared with."
+            ? "Titles, owners and dates for every document. Your role doesn't include reading document content."
             : "Documents you can read."
         }
         actions={

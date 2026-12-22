@@ -4,6 +4,7 @@ Order of trust: the bearer token proves who the caller is. The X-Tenant-ID heade
 workspace they want to act in, and is accepted only if Postgres shows an active membership.
 """
 
+import asyncio
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -14,6 +15,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from atlas.audit import audit_separately
 from atlas.auth.tokens import InvalidToken, TokenVerifier
 from atlas.config import Settings, get_settings
 from atlas.db.session import request_session
@@ -72,7 +74,8 @@ async def get_identity(
     if creds is None:
         raise _unauthorized()
     try:
-        claims = verifier.verify(creds.credentials)
+        # Fetching signing keys is blocking I/O, so keep it off the event loop.
+        claims = await asyncio.to_thread(verifier.verify, creds.credentials)
     except InvalidToken as exc:
         log.info("token_rejected", reason=str(exc))
         raise _unauthorized() from exc
@@ -130,7 +133,40 @@ async def get_context(
 
 
 async def get_db(
-    ctx: RequestContext = Depends(get_context), engine: AsyncEngine = Depends(get_engine)
+    request: Request,
+    ctx: RequestContext = Depends(get_context),
+    engine: AsyncEngine = Depends(get_engine),
 ) -> AsyncIterator[AsyncSession]:
-    async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as session:
-        yield session
+    """One transaction per request, scoped to the caller's user and workspace.
+
+    Routes must declare it as ``DB`` (scope="function") so the transaction commits before the
+    response is sent. With the default scope FastAPI would run this cleanup after the response
+    goes out, which could report success for a change that then fails to commit.
+
+    Authorization denials marked ``audit`` are recorded in a separate transaction, because this
+    one rolls back.
+    """
+    try:
+        async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as session:
+            yield session
+    except ProblemError as exc:
+        if exc.audit:
+            doc_id = request.path_params.get("document_id")
+            await audit_separately(
+                engine,
+                tenant_id=ctx.tenant_id,
+                actor_id=ctx.user_id,
+                action="access.denied",
+                resource_type="document" if doc_id else "workspace",
+                resource_id=str(doc_id) if doc_id else None,
+                correlation_id=ctx.request_id,
+                detail={
+                    "method": request.method,
+                    "route": request.scope["route"].path if "route" in request.scope else "",
+                    "status": exc.status,
+                },
+            )
+        raise
+
+
+DB = Depends(get_db, scope="function")

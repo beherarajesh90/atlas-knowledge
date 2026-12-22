@@ -8,7 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from atlas.api.pagination import decode_cursor, encode_cursor
-from atlas.auth.deps import RequestContext, get_context, get_db
+from atlas.auth.deps import DB, RequestContext, get_context
 from atlas.authz.policy import can_view_audit_log
 from atlas.errors import forbidden
 
@@ -18,6 +18,7 @@ router = APIRouter(prefix="/admin", tags=["audit"])
 class AuditEventOut(BaseModel):
     id: uuid.UUID
     actor_id: uuid.UUID | None
+    actor_email: str | None
     action: str
     resource_type: str
     resource_id: str | None
@@ -38,25 +39,26 @@ async def audit_events(
     cursor: str | None = None,
     action: str | None = None,
     ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = DB,
 ) -> AuditPage:
     if not can_view_audit_log(ctx.role):
         raise forbidden()
     params: dict[str, object] = {"n": limit + 1}
-    cond = "tenant_id = app_tenant()"
+    cond = "e.tenant_id = app_tenant()"
     if action:
-        cond += " AND action = :a"
+        cond += " AND e.action = :a"
         params["a"] = action
     after = decode_cursor(cursor)
     if after:
-        cond += " AND (created_at, id) < (:ts, :cid)"
+        cond += " AND (e.created_at, e.id) < (:ts, :cid)"
         params.update(ts=after[0], cid=after[1])
     rows = (
         await db.execute(
             text(
-                "SELECT id, actor_id, action, resource_type, resource_id, outcome, correlation_id,"
-                f" detail, created_at FROM audit_events WHERE {cond}"
-                " ORDER BY created_at DESC, id DESC LIMIT :n"
+                "SELECT e.id, e.actor_id, e.action, e.resource_type, e.resource_id, e.outcome,"
+                " e.correlation_id, e.detail, e.created_at, u.email FROM audit_events e"
+                " LEFT JOIN users u ON u.id = e.actor_id"
+                f" WHERE {cond} ORDER BY e.created_at DESC, e.id DESC LIMIT :n"
             ),
             params,
         )
@@ -72,6 +74,7 @@ async def audit_events(
             correlation_id=r[6],
             detail=r[7],
             created_at=r[8],
+            actor_email=r[9],
         )
         for r in rows[:limit]
     ]

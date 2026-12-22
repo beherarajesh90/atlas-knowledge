@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from atlas.auth.deps import RequestContext, get_context, get_db
+from atlas.auth.deps import DB, RequestContext, get_context
 from atlas.authz.policy import can_list_groups, can_read_content_by_role
 from atlas.errors import forbidden
 
@@ -31,7 +31,7 @@ class DirectoryOut(BaseModel):
 
 @router.get("", response_model=DirectoryOut)
 async def directory(
-    ctx: RequestContext = Depends(get_context), db: AsyncSession = Depends(get_db)
+    ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
 ) -> DirectoryOut:
     """Who and what can be named in a sharing dialog. Excludes auditors: they cannot hold access."""
     if not can_list_groups(ctx.role):
