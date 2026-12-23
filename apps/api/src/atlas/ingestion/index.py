@@ -7,10 +7,12 @@ prefilter only: Postgres is rechecked before anything is returned, so a lagging 
 results but cannot reveal them.
 """
 
+import asyncio
 import json
 import math
 import re
 import uuid
+import weakref
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -59,6 +61,19 @@ def _filter(tenant_id: uuid.UUID, principals: list[str]) -> dict[str, Any]:
     }
 
 
+class _Shared:
+    """Lets `async with index._client() as c` borrow a shared client without closing it."""
+
+    def __init__(self, client: httpx.AsyncClient) -> None:
+        self._client = client
+
+    async def __aenter__(self) -> httpx.AsyncClient:
+        return self._client
+
+    async def __aexit__(self, *exc: object) -> None:
+        return None
+
+
 class OpenSearchIndex:
     def __init__(
         self, url: str, name: str, dimension: int, *, refresh: bool = False, model_id: str = ""
@@ -69,9 +84,25 @@ class OpenSearchIndex:
         self._dim = dimension
         self._refresh = "true" if refresh else "false"
         self._ready = False
+        self._clients: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, httpx.AsyncClient] = (
+            weakref.WeakKeyDictionary()
+        )
 
-    def _client(self) -> httpx.AsyncClient:
-        return httpx.AsyncClient(base_url=self._url, timeout=30)
+    def _client(self) -> "_Shared":
+        """One connection pool per event loop, reused by every call.
+
+        Building a client for each call costs several milliseconds of CPU (it loads the TLS
+        certificates even for a plain http address), which capped search at about 25 requests a
+        second on one core. A client belongs to the loop that made it, so each loop gets its own.
+        """
+        loop = asyncio.get_running_loop()
+        client = self._clients.get(loop)
+        if client is None or client.is_closed:
+            client = httpx.AsyncClient(
+                base_url=self._url, timeout=30, limits=httpx.Limits(max_connections=64)
+            )
+            self._clients[loop] = client
+        return _Shared(client)
 
     async def ensure(self) -> None:
         if self._ready:

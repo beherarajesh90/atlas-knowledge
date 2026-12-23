@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     # Embeddings and the search index. The vector size must match the model.
     embedding_provider: str = "fastembed"  # "fastembed" runs locally; "hash" is for tests
     embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_threads: int = 2  # math threads one embedding call may use
+    embedding_concurrency: int = 4  # embedding calls allowed to run at the same moment
     embedding_dimension: int = 384
     index_name: str = "atlas-chunks-v1"
     max_upload_bytes: int = 20 * 1024 * 1024

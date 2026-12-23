@@ -1,0 +1,78 @@
+{
+  "workspace": "Atlas Eval v2",
+  "phases": [
+    {
+      "phase": "search, concurrent",
+      "workers": 50,
+      "requests": 1114,
+      "seconds": 20.6,
+      "per_second": 54.1,
+      "p50_ms": 860.0,
+      "p95_ms": 1469.0,
+      "p99_ms": 1781.0,
+      "max_ms": 2312.0,
+      "mean_ms": 912.9,
+      "errors": {},
+      "leaks": 0
+    },
+    {
+      "phase": "search, sudden burst",
+      "workers": 300,
+      "requests": 300,
+      "seconds": 6.0,
+      "per_second": 49.9,
+      "p50_ms": 3969.0,
+      "p95_ms": 5563.0,
+      "p99_ms": 5796.0,
+      "max_ms": 5828.0,
+      "mean_ms": 3774.3,
+      "errors": {},
+      "leaks": 0
+    },
+    {
+      "phase": "list reads, concurrent",
+      "workers": 50,
+      "requests": 1813,
+      "seconds": 20.2,
+      "per_second": 89.7,
+      "p50_ms": 453.0,
+      "p95_ms": 1032.0,
+      "p99_ms": 2938.0,
+      "max_ms": 5313.0,
+      "mean_ms": 547.7,
+      "errors": {},
+      "leaks": 0
+    },
+    {
+      "phase": "answers, concurrent",
+      "workers": 8,
+      "requests": 45,
+      "seconds": 24.6,
+      "per_second": 1.8,
+      "p50_ms": 4469.0,
+      "p95_ms": 5359.0,
+      "p99_ms": 5422.0,
+      "max_ms": 5422.0,
+      "mean_ms": 4039.6,
+      "errors": {},
+      "leaks": 0
+    },
+    {
+      "phase": "hourly limit, one user",
+      "workers": 120,
+      "requests": 120,
+      "seconds": 2.4,
+      "per_second": 50.2,
+      "p50_ms": 2110.0,
+      "p95_ms": 2313.0,
+      "p99_ms": 2344.0,
+      "max_ms": 2359.0,
+      "mean_ms": 1978.0,
+      "errors": {},
+      "leaks": 0,
+      "allowed": 60,
+      "refused": 60,
+      "limit": 60
+    }
+  ]
+}
