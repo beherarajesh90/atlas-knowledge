@@ -1,0 +1,45 @@
+"""The collaborators ingestion and search need, built once per process."""
+
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import structlog
+
+from atlas.config import Settings
+from atlas.ingestion.embeddings import Embedder, make_embedder
+from atlas.ingestion.index import OpenSearchIndex, SearchIndex
+from atlas.ingestion.storage import ObjectStore, S3Store
+
+log = structlog.get_logger()
+
+Dispatch = Callable[[uuid.UUID, uuid.UUID], None]
+
+
+@dataclass
+class Runtime:
+    store: ObjectStore
+    index: SearchIndex
+    embedder: Embedder
+    dispatch: Dispatch
+
+
+def default_dispatch(tenant_id: uuid.UUID, job_id: uuid.UUID) -> None:
+    """Send the job to the queue. Failure is logged, not raised: the sweeper re-sends it."""
+    try:
+        from atlas.worker import ingest_document
+
+        ingest_document.send(str(tenant_id), str(job_id))
+    except Exception:  # noqa: BLE001
+        log.warning("dispatch_failed", job_id=str(job_id), exc_info=True)
+
+
+def build_runtime(settings: Settings) -> Runtime:
+    return Runtime(
+        store=S3Store(settings),
+        index=OpenSearchIndex(
+            settings.opensearch_url, settings.index_name, settings.embedding_dimension
+        ),
+        embedder=make_embedder(settings),
+        dispatch=default_dispatch,
+    )

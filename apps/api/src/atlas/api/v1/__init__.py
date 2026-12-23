@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from atlas.api.v1 import audit, directory, documents, groups, identity
+from atlas.api.v1 import audit, directory, documents, groups, identity, ingest, search
 
 router = APIRouter(prefix="/api/v1")
 router.include_router(identity.router)
@@ -8,3 +8,5 @@ router.include_router(groups.router)
 router.include_router(documents.router)
 router.include_router(directory.router)
 router.include_router(audit.router)
+router.include_router(ingest.router)
+router.include_router(search.router)

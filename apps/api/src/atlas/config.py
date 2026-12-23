@@ -18,6 +18,19 @@ class Settings(BaseSettings):
     opensearch_url: str = "http://localhost:9200"
     storage_health_url: str = ""
 
+    # Object storage (S3 API). Credentials have no defaults.
+    storage_endpoint: str = "http://localhost:8333"
+    storage_bucket: str = "atlas"
+    storage_access_key: str = Field(default="", repr=False)
+    storage_secret_key: str = Field(default="", repr=False)
+
+    # Embeddings and the search index. The vector size must match the model.
+    embedding_provider: str = "fastembed"  # "fastembed" runs locally; "hash" is for tests
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_dimension: int = 384
+    index_name: str = "atlas-chunks-v1"
+    max_upload_bytes: int = 20 * 1024 * 1024
+
     # Readiness probes must answer quickly or be reported as failed.
     readiness_timeout_seconds: float = 2.0
 

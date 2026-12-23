@@ -11,6 +11,9 @@ x-api-env: &api-env
   ATLAS_REDIS_URL: redis://redis:6379/0
   ATLAS_OPENSEARCH_URL: http://opensearch:9200
   ATLAS_STORAGE_HEALTH_URL: http://seaweedfs:9333/cluster/status
+  ATLAS_STORAGE_ENDPOINT: http://seaweedfs:8333
+  ATLAS_STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?set in .env}
+  ATLAS_STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:?set in .env}
   ATLAS_OTEL_ENDPOINT: http://jaeger:4318
   # Tokens are issued to the browser at localhost:8081, so that is the issuer. The API itself
   # fetches signing keys over the Compose network.
@@ -106,6 +109,7 @@ services:
       context: ./apps/api
       dockerfile: ../../infra/docker/api.Dockerfile
     environment: *api-env
+    volumes: [models:/models]
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
@@ -138,10 +142,24 @@ services:
       dockerfile: ../../infra/docker/api.Dockerfile
     command: ["dramatiq", "atlas.worker", "--processes", "1", "--threads", "2"]
     environment: *api-env
+    volumes: [models:/models]
     depends_on:
       redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  # Applies index changes and re-sends stuck ingestion jobs.
+  maintenance:
+    build:
+      context: ./apps/api
+      dockerfile: ../../infra/docker/api.Dockerfile
+    command: ["python", "-m", "atlas.maintenance"]
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      opensearch: { condition: service_healthy }
 
 volumes:
+  models:
   pgdata:
   redisdata:
   osdata:

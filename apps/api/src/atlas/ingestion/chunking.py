@@ -1,0 +1,79 @@
+"""Split parsed sections into passages for retrieval.
+
+Passages follow paragraph boundaries where possible, stay under a character budget, and repeat a
+little of the previous passage so a sentence cut at the boundary is still findable. Every chunk
+keeps its heading path and page so answers can point back to the source.
+"""
+
+import re
+import uuid
+from dataclasses import dataclass
+
+from atlas.ingestion.parsers import Section
+
+MAX_CHARS = 1200
+OVERLAP_CHARS = 150
+
+
+@dataclass(frozen=True)
+class Chunk:
+    ordinal: int
+    text: str
+    section: str | None
+    page: int | None
+
+
+def chunk_id(version_id: uuid.UUID, ordinal: int) -> uuid.UUID:
+    """Stable id so reprocessing the same version rewrites rows instead of adding more."""
+    return uuid.uuid5(version_id, str(ordinal))
+
+
+def _pieces(text: str) -> list[str]:
+    """Paragraphs, with any paragraph over the budget split on sentences, then hard-cut."""
+    out: list[str] = []
+    for para in re.split(r"\n\s*\n", text):
+        para = " ".join(para.split())
+        if not para:
+            continue
+        if len(para) <= MAX_CHARS:
+            out.append(para)
+            continue
+        cur = ""
+        for sent in re.split(r"(?<=[.!?])\s+", para):
+            while len(sent) > MAX_CHARS:
+                if cur:
+                    out.append(cur)
+                    cur = ""
+                out.append(sent[:MAX_CHARS])
+                sent = sent[MAX_CHARS:]
+            if cur and len(cur) + 1 + len(sent) > MAX_CHARS:
+                out.append(cur)
+                cur = sent
+            else:
+                cur = f"{cur} {sent}".strip()
+        if cur:
+            out.append(cur)
+    return out
+
+
+def _tail(text: str) -> str:
+    if len(text) <= OVERLAP_CHARS:
+        return text
+    cut = text[-OVERLAP_CHARS:]
+    space = cut.find(" ")
+    return cut[space + 1 :] if space != -1 else cut
+
+
+def chunk_sections(sections: list[Section]) -> list[Chunk]:
+    chunks: list[Chunk] = []
+    for sec in sections:
+        cur = ""
+        for piece in _pieces(sec.text):
+            if cur and len(cur) + 2 + len(piece) > MAX_CHARS:
+                chunks.append(Chunk(len(chunks), cur, sec.heading, sec.page))
+                cur = f"{_tail(cur)} {piece}"
+            else:
+                cur = f"{cur}\n\n{piece}" if cur else piece
+        if cur:
+            chunks.append(Chunk(len(chunks), cur, sec.heading, sec.page))
+    return chunks

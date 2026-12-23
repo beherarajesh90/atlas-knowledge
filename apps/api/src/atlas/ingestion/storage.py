@@ -1,0 +1,86 @@
+"""Object storage for original uploads (S3 API: SeaweedFS in Compose)."""
+
+import asyncio
+from typing import Any, Protocol
+
+from atlas.config import Settings
+
+
+class ObjectStore(Protocol):
+    async def put(self, key: str, data: bytes, content_type: str) -> None: ...
+    async def get(self, key: str) -> bytes: ...
+    async def delete(self, key: str) -> None: ...
+
+
+class MemoryStore:
+    """In-process store for tests."""
+
+    def __init__(self) -> None:
+        self.objects: dict[str, bytes] = {}
+
+    async def put(self, key: str, data: bytes, content_type: str) -> None:
+        self.objects[key] = data
+
+    async def get(self, key: str) -> bytes:
+        return self.objects[key]
+
+    async def delete(self, key: str) -> None:
+        self.objects.pop(key, None)
+
+
+class S3Store:
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+        self._client: Any = None
+        self._bucket_ready = False
+
+    def _c(self) -> Any:
+        if self._client is None:
+            import boto3
+            from botocore.config import Config
+
+            self._client = boto3.client(
+                "s3",
+                endpoint_url=self._settings.storage_endpoint,
+                aws_access_key_id=self._settings.storage_access_key,
+                aws_secret_access_key=self._settings.storage_secret_key,
+                region_name="us-east-1",
+                config=Config(
+                    s3={"addressing_style": "path"},
+                    retries={"max_attempts": 3},
+                    connect_timeout=3,
+                    read_timeout=20,
+                ),
+            )
+        return self._client
+
+    def _ensure_bucket(self) -> None:
+        if self._bucket_ready:
+            return
+        c = self._c()
+        try:
+            c.head_bucket(Bucket=self._settings.storage_bucket)
+        except Exception:  # noqa: BLE001 - any failure means "try to create it"
+            c.create_bucket(Bucket=self._settings.storage_bucket)
+        self._bucket_ready = True
+
+    async def put(self, key: str, data: bytes, content_type: str) -> None:
+        def run() -> None:
+            self._ensure_bucket()
+            self._c().put_object(
+                Bucket=self._settings.storage_bucket, Key=key, Body=data, ContentType=content_type
+            )
+
+        await asyncio.to_thread(run)
+
+    async def get(self, key: str) -> bytes:
+        def run() -> bytes:
+            obj = self._c().get_object(Bucket=self._settings.storage_bucket, Key=key)
+            return bytes(obj["Body"].read())
+
+        return await asyncio.to_thread(run)
+
+    async def delete(self, key: str) -> None:
+        await asyncio.to_thread(
+            lambda: self._c().delete_object(Bucket=self._settings.storage_bucket, Key=key)
+        )

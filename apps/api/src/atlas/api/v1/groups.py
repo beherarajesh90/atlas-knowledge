@@ -10,6 +10,7 @@ from atlas.audit import audit_in
 from atlas.auth.deps import DB, RequestContext, get_context
 from atlas.authz.policy import can_list_groups, can_manage_workspace
 from atlas.errors import ProblemError, forbidden
+from atlas.ingestion.outbox import notify_index
 
 router = APIRouter(prefix="/groups", tags=["groups"])
 
@@ -98,13 +99,20 @@ async def delete_group(
     _require_admin(ctx)
     await _group_exists(db, group_id)
     # ACL rows that name the group would silently dangle, so remove them with it.
-    await db.execute(
-        text(
-            "DELETE FROM document_acl WHERE principal_type = 'group' AND principal_id = :g"
-            " AND tenant_id = app_tenant()"
-        ),
-        {"g": group_id},
+    affected = (
+        (
+            await db.execute(
+                text(
+                    "DELETE FROM document_acl WHERE principal_type = 'group' AND principal_id = :g"
+                    " AND tenant_id = app_tenant() RETURNING document_id"
+                ),
+                {"g": group_id},
+            )
+        )
+        .scalars()
+        .all()
     )
+    await notify_index(db, affected, "refresh_acl")
     await db.execute(text("DELETE FROM groups WHERE id = :g"), {"g": group_id})
     await audit_in(
         db,

@@ -23,6 +23,10 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from atlas.auth.tokens import TokenVerifier
+from atlas.ingestion.embeddings import HashEmbedder
+from atlas.ingestion.index import MemoryIndex
+from atlas.ingestion.runtime import Runtime
+from atlas.ingestion.storage import MemoryStore
 from atlas.main import create_app
 
 ISSUER = "http://idp.test/realms/atlas"
@@ -154,10 +158,26 @@ def make_token(rsa_key: rsa.RSAPrivateKey) -> Callable[..., str]:
 
 
 @pytest.fixture
-async def client(engine: AsyncEngine, verifier: TokenVerifier) -> AsyncIterator[AsyncClient]:
+def runtime() -> Runtime:
+    """In-memory storage and index, a deterministic embedder, and a recording dispatcher."""
+    rt = Runtime(
+        store=MemoryStore(),
+        index=MemoryIndex(),
+        embedder=HashEmbedder(64),
+        dispatch=lambda tenant, job: rt.dispatched.append((tenant, job)),  # type: ignore[attr-defined]
+    )
+    rt.dispatched = []  # type: ignore[attr-defined]
+    return rt
+
+
+@pytest.fixture
+async def client(
+    engine: AsyncEngine, verifier: TokenVerifier, runtime: Runtime
+) -> AsyncIterator[AsyncClient]:
     app = create_app()
     app.state.engine = engine
     app.state.verifier = verifier
+    app.state.runtime = runtime
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
 

@@ -1,0 +1,312 @@
+"""Search index: one OpenSearch index of chunks, filtered by tenant and principals.
+
+Each chunk carries `principals` (who may read its document: user:<id>, group:<id>,
+workspace:<tenant>). Queries filter on tenant and the caller's principals inside the search
+request, so a restricted caller still gets a full page of permitted results. The index is a
+prefilter only: Postgres is rechecked before anything is returned, so a lagging index can hide
+results but cannot reveal them.
+"""
+
+import json
+import math
+import re
+import uuid
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+import httpx
+
+
+@dataclass(frozen=True)
+class IndexedChunk:
+    chunk_id: uuid.UUID
+    tenant_id: uuid.UUID
+    document_id: uuid.UUID
+    version_id: uuid.UUID
+    ordinal: int
+    text: str
+    section: str | None
+    principals: list[str]
+    embedding: list[float]
+
+
+class SearchIndex(Protocol):
+    async def ensure(self) -> None: ...
+    async def upsert(self, chunks: list[IndexedChunk]) -> None: ...
+    async def delete_other_versions(
+        self, tenant_id: uuid.UUID, document_id: uuid.UUID, keep_version: uuid.UUID
+    ) -> None: ...
+    async def delete_document(self, tenant_id: uuid.UUID, document_id: uuid.UUID) -> None: ...
+    async def set_principals(
+        self, tenant_id: uuid.UUID, document_id: uuid.UUID, principals: list[str]
+    ) -> None: ...
+    async def bm25(
+        self, tenant_id: uuid.UUID, principals: list[str], query: str, k: int
+    ) -> list[uuid.UUID]: ...
+    async def knn(
+        self, tenant_id: uuid.UUID, principals: list[str], vector: list[float], k: int
+    ) -> list[uuid.UUID]: ...
+
+
+def _filter(tenant_id: uuid.UUID, principals: list[str]) -> dict[str, Any]:
+    return {
+        "bool": {
+            "filter": [
+                {"term": {"tenant_id": str(tenant_id)}},
+                {"terms": {"principals": principals}},
+            ]
+        }
+    }
+
+
+class OpenSearchIndex:
+    def __init__(self, url: str, name: str, dimension: int, *, refresh: bool = False) -> None:
+        self._url = url.rstrip("/")
+        self._name = name
+        self._dim = dimension
+        self._refresh = "true" if refresh else "false"
+        self._ready = False
+
+    def _client(self) -> httpx.AsyncClient:
+        return httpx.AsyncClient(base_url=self._url, timeout=30)
+
+    async def ensure(self) -> None:
+        if self._ready:
+            return
+        body = {
+            "settings": {"index": {"knn": True, "number_of_shards": 1, "number_of_replicas": 0}},
+            "mappings": {
+                "properties": {
+                    "tenant_id": {"type": "keyword"},
+                    "document_id": {"type": "keyword"},
+                    "version_id": {"type": "keyword"},
+                    "ordinal": {"type": "integer"},
+                    "text": {"type": "text"},
+                    "section": {"type": "text"},
+                    "principals": {"type": "keyword"},
+                    "embedding": {
+                        "type": "knn_vector",
+                        "dimension": self._dim,
+                        "method": {
+                            "name": "hnsw",
+                            "space_type": "cosinesimil",
+                            "engine": "lucene",
+                        },
+                    },
+                }
+            },
+        }
+        async with self._client() as c:
+            r = await c.put(f"/{self._name}", json=body)
+            if r.status_code >= 400 and "resource_already_exists" not in r.text:
+                r.raise_for_status()
+        self._ready = True
+
+    async def upsert(self, chunks: list[IndexedChunk]) -> None:
+        if not chunks:
+            return
+        lines: list[str] = []
+        for ch in chunks:
+            lines.append(json.dumps({"index": {"_index": self._name, "_id": str(ch.chunk_id)}}))
+            lines.append(
+                json.dumps(
+                    {
+                        "tenant_id": str(ch.tenant_id),
+                        "document_id": str(ch.document_id),
+                        "version_id": str(ch.version_id),
+                        "ordinal": ch.ordinal,
+                        "text": ch.text,
+                        "section": ch.section,
+                        "principals": ch.principals,
+                        "embedding": ch.embedding,
+                    }
+                )
+            )
+        async with self._client() as c:
+            r = await c.post(
+                f"/_bulk?refresh={self._refresh}",
+                content="\n".join(lines) + "\n",
+                headers={"Content-Type": "application/x-ndjson"},
+            )
+            r.raise_for_status()
+            if r.json().get("errors"):
+                raise RuntimeError("bulk indexing reported item errors")
+
+    async def _by_query(self, path: str, body: dict[str, Any]) -> None:
+        async with self._client() as c:
+            r = await c.post(
+                f"/{self._name}/{path}?refresh={self._refresh}&conflicts=proceed", json=body
+            )
+            r.raise_for_status()
+
+    async def delete_other_versions(
+        self, tenant_id: uuid.UUID, document_id: uuid.UUID, keep_version: uuid.UUID
+    ) -> None:
+        await self._by_query(
+            "_delete_by_query",
+            {
+                "query": {
+                    "bool": {
+                        "filter": [
+                            {"term": {"tenant_id": str(tenant_id)}},
+                            {"term": {"document_id": str(document_id)}},
+                        ],
+                        "must_not": [{"term": {"version_id": str(keep_version)}}],
+                    }
+                }
+            },
+        )
+
+    async def delete_document(self, tenant_id: uuid.UUID, document_id: uuid.UUID) -> None:
+        await self._by_query(
+            "_delete_by_query",
+            {
+                "query": {
+                    "bool": {
+                        "filter": [
+                            {"term": {"tenant_id": str(tenant_id)}},
+                            {"term": {"document_id": str(document_id)}},
+                        ]
+                    }
+                }
+            },
+        )
+
+    async def set_principals(
+        self, tenant_id: uuid.UUID, document_id: uuid.UUID, principals: list[str]
+    ) -> None:
+        await self._by_query(
+            "_update_by_query",
+            {
+                "script": {
+                    "source": "ctx._source.principals = params.p",
+                    "params": {"p": principals},
+                },
+                "query": {
+                    "bool": {
+                        "filter": [
+                            {"term": {"tenant_id": str(tenant_id)}},
+                            {"term": {"document_id": str(document_id)}},
+                        ]
+                    }
+                },
+            },
+        )
+
+    async def _ids(self, body: dict[str, Any]) -> list[uuid.UUID]:
+        async with self._client() as c:
+            r = await c.post(f"/{self._name}/_search", json={**body, "_source": False})
+            r.raise_for_status()
+        return [uuid.UUID(h["_id"]) for h in r.json()["hits"]["hits"]]
+
+    async def bm25(
+        self, tenant_id: uuid.UUID, principals: list[str], query: str, k: int
+    ) -> list[uuid.UUID]:
+        return await self._ids(
+            {
+                "size": k,
+                "query": {
+                    "bool": {
+                        "must": [
+                            {
+                                "multi_match": {
+                                    "query": query,
+                                    "fields": ["text", "section^1.5"],
+                                }
+                            }
+                        ],
+                        "filter": _filter(tenant_id, principals)["bool"]["filter"],
+                    }
+                },
+            }
+        )
+
+    async def knn(
+        self, tenant_id: uuid.UUID, principals: list[str], vector: list[float], k: int
+    ) -> list[uuid.UUID]:
+        return await self._ids(
+            {
+                "size": k,
+                "query": {
+                    "knn": {
+                        "embedding": {
+                            "vector": vector,
+                            "k": k,
+                            # Inside the k-NN clause, so the filter narrows the candidate set
+                            # instead of trimming a fixed top-k afterwards.
+                            "filter": _filter(tenant_id, principals),
+                        }
+                    }
+                },
+            }
+        )
+
+
+class MemoryIndex:
+    """Brute-force stand-in with the same filtering semantics, for tests."""
+
+    def __init__(self) -> None:
+        self.docs: dict[uuid.UUID, IndexedChunk] = {}
+
+    async def ensure(self) -> None:
+        return None
+
+    async def upsert(self, chunks: list[IndexedChunk]) -> None:
+        for ch in chunks:
+            self.docs[ch.chunk_id] = ch
+
+    async def delete_other_versions(
+        self, tenant_id: uuid.UUID, document_id: uuid.UUID, keep_version: uuid.UUID
+    ) -> None:
+        self.docs = {
+            k: v
+            for k, v in self.docs.items()
+            if not (
+                v.tenant_id == tenant_id
+                and v.document_id == document_id
+                and v.version_id != keep_version
+            )
+        }
+
+    async def delete_document(self, tenant_id: uuid.UUID, document_id: uuid.UUID) -> None:
+        self.docs = {
+            k: v
+            for k, v in self.docs.items()
+            if not (v.tenant_id == tenant_id and v.document_id == document_id)
+        }
+
+    async def set_principals(
+        self, tenant_id: uuid.UUID, document_id: uuid.UUID, principals: list[str]
+    ) -> None:
+        for k, v in list(self.docs.items()):
+            if v.tenant_id == tenant_id and v.document_id == document_id:
+                self.docs[k] = IndexedChunk(**{**v.__dict__, "principals": principals})
+
+    def _visible(self, tenant_id: uuid.UUID, principals: list[str]) -> list[IndexedChunk]:
+        want = set(principals)
+        return [
+            v for v in self.docs.values() if v.tenant_id == tenant_id and want & set(v.principals)
+        ]
+
+    async def bm25(
+        self, tenant_id: uuid.UUID, principals: list[str], query: str, k: int
+    ) -> list[uuid.UUID]:
+        q = set(re.findall(r"\w+", query.lower()))
+        scored = [
+            (len(q & set(re.findall(r"\w+", v.text.lower()))), v.chunk_id)
+            for v in self._visible(tenant_id, principals)
+        ]
+        return [i for s, i in sorted(scored, key=lambda x: -x[0])[:k] if s > 0]
+
+    async def knn(
+        self, tenant_id: uuid.UUID, principals: list[str], vector: list[float], k: int
+    ) -> list[uuid.UUID]:
+        def cos(a: list[float], b: list[float]) -> float:
+            return sum(x * y for x, y in zip(a, b, strict=True)) / (
+                math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)) or 1.0
+            )
+
+        scored = [
+            (cos(vector, v.embedding), v.chunk_id) for v in self._visible(tenant_id, principals)
+        ]
+        return [i for _, i in sorted(scored, key=lambda x: -x[0])[:k]]

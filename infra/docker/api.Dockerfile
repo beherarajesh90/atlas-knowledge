@@ -10,7 +10,9 @@ RUN pip install .
 COPY alembic.ini ./
 COPY migrations ./migrations
 
-RUN useradd --system --uid 10001 --no-create-home atlas
+RUN useradd --system --uid 10001 --no-create-home atlas \
+ && mkdir /models && chown atlas /models
+ENV FASTEMBED_CACHE_PATH=/models HF_HOME=/models/hf
 USER atlas
 
 EXPOSE 8000

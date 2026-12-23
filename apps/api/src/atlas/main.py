@@ -8,6 +8,7 @@ from atlas.api.v1 import router as v1_router
 from atlas.config import get_settings
 from atlas.db.session import make_engine
 from atlas.errors import install_error_handlers
+from atlas.ingestion.runtime import build_runtime
 from atlas.observability.logging import configure_logging
 from atlas.observability.middleware import RequestIdMiddleware
 from atlas.observability.tracing import setup_tracing
@@ -18,6 +19,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     if not hasattr(app.state, "engine"):  # tests inject their own
         app.state.engine = make_engine(settings.database_url)
+    if not hasattr(app.state, "runtime"):
+        app.state.runtime = build_runtime(settings)
     yield
     await app.state.engine.dispose()
 

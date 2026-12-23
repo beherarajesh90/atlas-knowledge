@@ -1,0 +1,267 @@
+"""Ingestion pipeline and index maintenance.
+
+process_job is safe to run twice, concurrently or after a crash: the claim is a conditional
+UPDATE, chunk ids are deterministic, and promotion only moves a document forward. A failure that
+retrying cannot fix (corrupt file, unsupported content) marks the job failed with a short code; any
+other failure puts the job back in the queue until it runs out of attempts.
+"""
+
+import uuid
+from typing import Literal
+
+import structlog
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from atlas.db.session import request_session
+from atlas.ingestion.chunking import chunk_id, chunk_sections
+from atlas.ingestion.index import IndexedChunk
+from atlas.ingestion.outbox import document_principals, notify_index
+from atlas.ingestion.parsers import PARSER_VERSION, ParseError, parse
+from atlas.ingestion.runtime import Runtime
+
+log = structlog.get_logger()
+
+Outcome = Literal["succeeded", "skipped", "failed", "retry"]
+LOCK_MINUTES = 5
+
+
+async def _claim(engine: AsyncEngine, tenant_id: uuid.UUID, job_id: uuid.UUID):  # type: ignore[no-untyped-def]
+    async with request_session(engine, tenant_id=tenant_id) as db:
+        return (
+            await db.execute(
+                text(
+                    "UPDATE ingestion_jobs SET status = 'running',"
+                    " attempt_count = attempt_count + 1,"
+                    " locked_until = now() + make_interval(mins => :lock), updated_at = now(),"
+                    " error_code = NULL, error_message = NULL"
+                    " WHERE id = :j AND tenant_id = app_tenant() AND attempt_count < max_attempts"
+                    " AND (status = 'queued' OR (status = 'running' AND locked_until < now()))"
+                    " RETURNING version_id, document_id, attempt_count, max_attempts"
+                ),
+                {"j": job_id, "lock": LOCK_MINUTES},
+            )
+        ).first()
+
+
+async def _finish_failed(
+    engine: AsyncEngine,
+    tenant_id: uuid.UUID,
+    job_id: uuid.UUID,
+    version_id: uuid.UUID,
+    code: str,
+    message: str,
+) -> None:
+    async with request_session(engine, tenant_id=tenant_id) as db:
+        await db.execute(
+            text(
+                "UPDATE ingestion_jobs SET status = 'failed', error_code = :c, error_message = :m,"
+                " locked_until = NULL, finished_at = now(), updated_at = now()"
+                " WHERE id = :j AND tenant_id = app_tenant()"
+            ),
+            {"j": job_id, "c": code, "m": message[:300]},
+        )
+        await db.execute(
+            text(
+                "UPDATE document_versions SET status = 'failed'"
+                " WHERE id = :v AND tenant_id = app_tenant()"
+            ),
+            {"v": version_id},
+        )
+
+
+async def process_job(
+    engine: AsyncEngine, rt: Runtime, tenant_id: uuid.UUID, job_id: uuid.UUID
+) -> Outcome:
+    claimed = await _claim(engine, tenant_id, job_id)
+    if claimed is None:
+        return "skipped"
+    version_id, document_id, attempt, max_attempts = claimed
+    try:
+        await _run(engine, rt, tenant_id, document_id, version_id)
+    except ParseError as exc:
+        await _finish_failed(engine, tenant_id, job_id, version_id, exc.code, exc.message)
+        log.info("ingestion_failed", job_id=str(job_id), code=exc.code)
+        return "failed"
+    except Exception as exc:
+        log.warning("ingestion_error", job_id=str(job_id), attempt=attempt, exc_info=True)
+        if attempt >= max_attempts:
+            await _finish_failed(
+                engine, tenant_id, job_id, version_id, "processing_error", type(exc).__name__
+            )
+            return "failed"
+        async with request_session(engine, tenant_id=tenant_id) as db:
+            await db.execute(
+                text(
+                    "UPDATE ingestion_jobs SET status = 'queued', locked_until = NULL,"
+                    " error_code = 'retrying', error_message = :m, updated_at = now()"
+                    " WHERE id = :j AND tenant_id = app_tenant()"
+                ),
+                {"j": job_id, "m": type(exc).__name__},
+            )
+        return "retry"
+    async with request_session(engine, tenant_id=tenant_id) as db:
+        await db.execute(
+            text(
+                "UPDATE ingestion_jobs SET status = 'succeeded', locked_until = NULL,"
+                " finished_at = now(), updated_at = now()"
+                " WHERE id = :j AND tenant_id = app_tenant()"
+            ),
+            {"j": job_id},
+        )
+    return "succeeded"
+
+
+async def _run(
+    engine: AsyncEngine,
+    rt: Runtime,
+    tenant_id: uuid.UUID,
+    document_id: uuid.UUID,
+    version_id: uuid.UUID,
+) -> None:
+    await rt.index.ensure()
+    async with request_session(engine, tenant_id=tenant_id) as db:
+        v = (
+            await db.execute(
+                text(
+                    "SELECT storage_key, mime_type, version_number FROM document_versions"
+                    " WHERE id = :v AND tenant_id = app_tenant()"
+                ),
+                {"v": version_id},
+            )
+        ).one()
+        principals = await document_principals(db, document_id)
+    storage_key, mime, number = v
+
+    data = await rt.store.get(storage_key)
+    sections = parse(mime, data)
+    chunks = chunk_sections(sections)
+    # Headings go into the embedded text so a passage keeps its context in vector space.
+    vectors = await rt.embedder.embed_documents(
+        [f"{c.section}\n{c.text}" if c.section else c.text for c in chunks]
+    )
+
+    async with request_session(engine, tenant_id=tenant_id) as db:
+        await db.execute(
+            text("DELETE FROM chunks WHERE version_id = :v AND tenant_id = app_tenant()"),
+            {"v": version_id},
+        )
+        for c in chunks:
+            await db.execute(
+                text(
+                    "INSERT INTO chunks (id, tenant_id, document_id, version_id, ordinal, text,"
+                    " section, page, content_hash) VALUES (:id, app_tenant(), :d, :v, :o, :t, :s,"
+                    " :p, md5(:t))"
+                ),
+                {
+                    "id": chunk_id(version_id, c.ordinal),
+                    "d": document_id,
+                    "v": version_id,
+                    "o": c.ordinal,
+                    "t": c.text,
+                    "s": c.section,
+                    "p": c.page,
+                },
+            )
+
+    await rt.index.upsert(
+        [
+            IndexedChunk(
+                chunk_id=chunk_id(version_id, c.ordinal),
+                tenant_id=tenant_id,
+                document_id=document_id,
+                version_id=version_id,
+                ordinal=c.ordinal,
+                text=c.text,
+                section=c.section,
+                principals=principals,
+                embedding=vec,
+            )
+            for c, vec in zip(chunks, vectors, strict=True)
+        ]
+    )
+
+    async with request_session(engine, tenant_id=tenant_id) as db:
+        await db.execute(
+            text(
+                "UPDATE document_versions SET status = 'ready', parser_version = :p"
+                " WHERE id = :v AND tenant_id = app_tenant()"
+            ),
+            {"v": version_id, "p": PARSER_VERSION},
+        )
+        # Only move forward: a slow older version must not replace a newer one.
+        await db.execute(
+            text(
+                "UPDATE documents SET current_version_id = :v WHERE id = :d"
+                " AND tenant_id = app_tenant() AND status <> 'deleted'"
+                " AND (current_version_id IS NULL"
+                " OR (SELECT version_number FROM document_versions"
+                "     WHERE id = documents.current_version_id) < :n)"
+            ),
+            {"v": version_id, "d": document_id, "n": number},
+        )
+        current = (
+            await db.execute(
+                text(
+                    "SELECT current_version_id FROM documents"
+                    " WHERE id = :d AND tenant_id = app_tenant()"
+                ),
+                {"d": document_id},
+            )
+        ).scalar_one()
+        await db.execute(
+            text(
+                "DELETE FROM chunks WHERE document_id = :d AND version_id <> :c"
+                " AND tenant_id = app_tenant()"
+            ),
+            {"d": document_id, "c": current},
+        )
+        # The ACL may have changed while we worked, before these chunks existed in the index.
+        await notify_index(db, [document_id], "refresh_acl")
+    await rt.index.delete_other_versions(tenant_id, document_id, current)
+
+
+async def relay_outbox(engine: AsyncEngine, rt: Runtime, limit: int = 50) -> int:
+    """Apply pending index changes. Returns how many were applied."""
+    async with request_session(engine) as db:
+        rows = (await db.execute(text("SELECT * FROM atlas_claim_outbox(:n)"), {"n": limit})).all()
+    done = 0
+    for outbox_id, tenant_id, document_id, op in rows:
+        try:
+            await rt.index.ensure()
+            async with request_session(engine, tenant_id=tenant_id) as db:
+                status = (
+                    await db.execute(
+                        text(
+                            "SELECT status FROM documents"
+                            " WHERE id = :d AND tenant_id = app_tenant()"
+                        ),
+                        {"d": document_id},
+                    )
+                ).scalar_one_or_none()
+                if op == "delete_document" or status in (None, "deleted"):
+                    await rt.index.delete_document(tenant_id, document_id)
+                else:
+                    await rt.index.set_principals(
+                        tenant_id, document_id, await document_principals(db, document_id)
+                    )
+                await db.execute(
+                    text(
+                        "UPDATE index_outbox SET processed_at = now()"
+                        " WHERE id = :i AND tenant_id = app_tenant()"
+                    ),
+                    {"i": outbox_id},
+                )
+            done += 1
+        except Exception:
+            log.warning("outbox_item_failed", outbox_id=outbox_id, exc_info=True)
+    return done
+
+
+async def recover_jobs(engine: AsyncEngine, rt: Runtime, limit: int = 50) -> int:
+    """Re-send jobs that were never picked up or whose worker died. Duplicates are harmless."""
+    async with request_session(engine) as db:
+        rows = (await db.execute(text("SELECT * FROM atlas_due_jobs(:n)"), {"n": limit})).all()
+    for job_id, tenant_id in rows:
+        rt.dispatch(tenant_id, job_id)
+    return len(rows)

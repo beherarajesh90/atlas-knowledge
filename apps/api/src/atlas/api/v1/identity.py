@@ -19,6 +19,7 @@ from atlas.auth.deps import (
 from atlas.authz.policy import can_manage_workspace
 from atlas.db.session import request_session
 from atlas.errors import ProblemError, forbidden
+from atlas.ingestion.outbox import notify_index
 
 router = APIRouter(tags=["identity"])
 RoleName = Literal["admin", "knowledge_manager", "employee", "auditor"]
@@ -155,13 +156,20 @@ async def _require_no_active_documents(db: AsyncSession, user_id: uuid.UUID) -> 
 
 
 async def _drop_direct_grants(db: AsyncSession, user_id: uuid.UUID) -> None:
-    await db.execute(
-        text(
-            "DELETE FROM document_acl WHERE tenant_id = app_tenant()"
-            " AND principal_type = 'user' AND principal_id = :u"
-        ),
-        {"u": user_id},
+    affected = (
+        (
+            await db.execute(
+                text(
+                    "DELETE FROM document_acl WHERE tenant_id = app_tenant()"
+                    " AND principal_type = 'user' AND principal_id = :u RETURNING document_id"
+                ),
+                {"u": user_id},
+            )
+        )
+        .scalars()
+        .all()
     )
+    await notify_index(db, affected, "refresh_acl")
 
 
 class RoleIn(BaseModel):
