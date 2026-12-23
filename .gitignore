@@ -19,3 +19,5 @@ graphify-out/
 backups/
 *.dump
 s3data.tgz
+apps/web/test-results/
+apps/web/playwright-report/

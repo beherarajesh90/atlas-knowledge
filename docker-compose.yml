@@ -34,6 +34,8 @@ x-api-env: &api-env
   # dollars per million tokens as JSON, used for cost estimates when the provider gives none.
   ATLAS_LLM_ALLOWED_MODELS: ${ATLAS_LLM_ALLOWED_MODELS:-}
   ATLAS_ANSWER_MIN_SIMILARITY: ${ATLAS_ANSWER_MIN_SIMILARITY:-0.75}
+  # "hash" skips the embedding model download. Only for CI and tests: its vectors are not meaningful.
+  ATLAS_EMBEDDING_PROVIDER: ${ATLAS_EMBEDDING_PROVIDER:-fastembed}
   ATLAS_LLM_PRICES: ${ATLAS_LLM_PRICES:-{}}
 
 services:

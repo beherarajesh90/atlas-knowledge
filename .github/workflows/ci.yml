@@ -93,3 +93,69 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Real browser against the real stack: sign-in through Keycloak, a cited answer, taking access
+  # away, and the quality comparison. The answer model is the scripted fake and the embedder is the
+  # hash one, so the job needs no model download. It checks the product wiring, not answer quality.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write .env with throwaway secrets
+        run: |
+          python - <<'PY'
+          import re, secrets
+          text = open(".env.example").read()
+          text = re.sub(r"=change-me", lambda _: "=" + secrets.token_hex(16), text)
+          text += "\nATLAS_LLM_PROVIDER=fake\nATLAS_EMBEDDING_PROVIDER=hash\nATLAS_ANSWER_MIN_SIMILARITY=0.5\n"
+          open(".env", "w").write(text)
+          PY
+      - name: Start the stack
+        run: |
+          docker compose up -d --build postgres redis opensearch seaweedfs keycloak migrate api worker maintenance
+          for i in $(seq 1 90); do
+            curl -sf http://127.0.0.1:8000/health/ready >/dev/null \
+              && curl -sf http://127.0.0.1:8081/realms/atlas/.well-known/openid-configuration >/dev/null \
+              && exit 0
+            sleep 4
+          done
+          docker compose ps
+          docker compose logs --tail 80 api keycloak migrate
+          exit 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: apps/api/requirements.lock
+      - name: Seed the demo workspace and store two evaluation runs
+        run: |
+          pip install -r apps/api/requirements.lock && pip install -e apps/api --no-deps
+          python apps/api/scripts_seed_demo.py
+          python -m atlas.evaluation.answer_run --dataset evals/datasets/v3 --publish \
+            evals/results/v3-answers-qwen3.5-4b-gate075.json \
+            evals/results/v3-answers-qwen3-30b-a3b-run3.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Run the browser tests
+        working-directory: apps/web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - name: Keep the report and the logs when it fails
+        if: failure()
+        run: docker compose logs --tail 200 api worker maintenance > stack-logs.txt
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-failure
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+            stack-logs.txt
+          retention-days: 7
+
