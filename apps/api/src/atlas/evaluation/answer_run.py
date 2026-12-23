@@ -1,0 +1,358 @@
+"""Measure answer quality against a running Atlas stack, as real users would see it.
+
+Creates (or reuses) a workspace called "Atlas Eval <dataset>", loads the dataset's documents with
+the sharing rules in corpus.json, then asks every case as a user whose groups match the case.
+Checks are plain string and citation checks, so a run is repeatable and does not need a second
+model to judge the first one.
+
+  python -m atlas.evaluation.answer_run --dataset evals/datasets/v2 --calibrate
+      Search only. Prints how well the similarity score separates answerable from unanswerable
+      questions on the calibration cases and suggests a threshold. Nothing is generated.
+  python -m atlas.evaluation.answer_run --dataset evals/datasets/v2 --out evals/results/x.json
+      Full run. Quote only the `report` split; `calibration` cases were used to pick settings.
+
+Needs the Compose stack, the bundled Keycloak users (development only) and a model.
+"""
+
+import argparse
+import json
+import statistics
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+KEYCLOAK = "http://127.0.0.1:8081/realms/atlas/protocol/openid-connect/token"
+API = "http://127.0.0.1:8000/api/v1"
+PERSONAS = {"staff": "emma", "engineering": "finn", "leads": "eve"}
+GROUP_MEMBERS = {
+    "engineering": ["finn"],
+    "finance-leads": ["eve"],
+    "hr-leads": ["eve"],
+    "legal": ["eve"],
+}
+
+
+class Stack:
+    def __init__(self) -> None:
+        self.http = httpx.Client(timeout=httpx.Timeout(900, connect=10))
+        self.tokens: dict[str, str] = {}
+        self.tenant = ""
+
+    def token(self, user: str) -> str:
+        if user not in self.tokens:
+            r = self.http.post(
+                KEYCLOAK,
+                data={
+                    "grant_type": "password",
+                    "client_id": "atlas-dev-cli",
+                    "username": user,
+                    "password": "demo-password",
+                },
+                headers={"Host": "localhost:8081"},
+            )
+            r.raise_for_status()
+            self.tokens[user] = r.json()["access_token"]
+        return self.tokens[user]
+
+    def call(self, user: str, method: str, path: str, **kw: Any) -> Any:
+        headers = {"Authorization": f"Bearer {self.token(user)}"}
+        if self.tenant:
+            headers["X-Tenant-ID"] = self.tenant
+        r = self.http.request(method, API + path, headers=headers, **kw)
+        if r.status_code >= 400:
+            raise SystemExit(f"{user} {method} {path} -> {r.status_code} {r.text[:300]}")
+        return r.json() if r.content else None
+
+
+def persona_for(groups: list[str]) -> str:
+    if any(g in groups for g in ("finance-leads", "hr-leads", "legal")):
+        return "leads"
+    return "engineering" if "engineering" in groups else "staff"
+
+
+def setup(stack: Stack, root: Path, name: str) -> None:
+    corpus: dict[str, dict[str, Any]] = json.loads((root / "corpus.json").read_text("utf-8"))
+    me = stack.call("alice", "GET", "/me")
+    found = [m for m in me["memberships"] if m["name"] == name]
+    if found:
+        stack.tenant = found[0]["tenant_id"]
+    else:
+        stack.tenant = stack.call("alice", "POST", "/workspaces", json={"name": name})["id"]
+        for user, role in (
+            ("kim", "knowledge_manager"),
+            ("emma", "employee"),
+            ("finn", "employee"),
+            ("eve", "employee"),
+        ):
+            stack.call(
+                "alice",
+                "POST",
+                "/invitations",
+                json={"email": f"{user}@atlas.demo", "role": role},
+            )
+        for user in ("kim", "emma", "finn", "eve"):
+            stack.call(user, "GET", "/me")  # signing in claims the invitation
+    groups = {g["name"]: g["id"] for g in stack.call("alice", "GET", "/groups")}
+    for group, members in GROUP_MEMBERS.items():
+        if group not in groups:
+            groups[group] = stack.call("alice", "POST", "/groups", json={"name": group})["id"]
+        for user in members:
+            uid = stack.call(user, "GET", "/me")["user_id"]
+            stack.call("alice", "PUT", f"/groups/{groups[group]}/members/{uid}")
+    have = {d["title"] for d in stack.call("kim", "GET", "/documents?limit=100")["items"]}
+    superseded = {n for n, m in corpus.items() if m["status"] == "superseded"}
+    uploaded: dict[str, str] = {}
+    for fname in sorted(superseded) + sorted(n for n in corpus if n not in superseded):
+        meta = corpus[fname]
+        title = Path(fname).stem
+        if meta["status"] == "superseded":
+            # An old version: uploaded under the name of the file that replaced it.
+            current = fname.replace("-2024", "")
+            title = Path(current).stem
+        if title in have and meta["status"] != "superseded":
+            continue
+        path = root / "corpus" / fname
+        if meta["status"] == "superseded":
+            if title in have:
+                continue
+            up = stack.call(
+                "kim",
+                "POST",
+                "/documents/upload",
+                files={"file": (fname, path.read_bytes())},
+                data={"title": title},
+            )
+            uploaded[title] = up["document_id"]
+            continue
+        if title in uploaded:  # a new version of a document that already has an old one
+            up = stack.call(
+                "kim",
+                "POST",
+                f"/documents/{uploaded[title]}/versions",
+                files={"file": (fname, path.read_bytes())},
+            )
+            doc_id = uploaded[title]
+        else:
+            up = stack.call(
+                "kim", "POST", "/documents/upload", files={"file": (fname, path.read_bytes())}
+            )
+            doc_id = up["document_id"]
+        grants = []
+        for g in meta["allowed_groups"]:
+            if g == "all-staff":
+                grants.append(
+                    {"principal_type": "workspace", "principal_id": None, "permission": "read"}
+                )
+            else:
+                grants.append(
+                    {"principal_type": "group", "principal_id": groups[g], "permission": "read"}
+                )
+        stack.call("kim", "PUT", f"/documents/{doc_id}/acl", json={"grants": grants})
+    deadline = time.time() + 900
+    while time.time() < deadline:
+        items = stack.call("kim", "GET", "/documents?limit=100")["items"]
+        if any(d["ingest_status"] == "failed" for d in items):
+            raise SystemExit("A document failed to process; see the Processing page.")
+        if items and all(d["searchable"] for d in items):
+            break
+        time.sleep(3)
+    else:
+        raise SystemExit("Documents did not finish processing in 15 minutes.")
+    time.sleep(12)  # let the maintenance loop push sharing changes to the search index
+
+
+def load_cases(root: Path) -> list[dict[str, Any]]:
+    lines = (root / "cases.jsonl").read_text("utf-8").splitlines()
+    return [json.loads(line) for line in lines if line.strip()]
+
+
+def mentions(text: str, item: str) -> bool:
+    low = text.lower()
+    return any(alt.strip().lower() in low for alt in item.split("|"))
+
+
+def score(case: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
+    text = out["text"]
+    status = out["status"]
+    cited = {s["title"] for s in out["sources"] if s["cited"]}
+    shown = {s["title"] for s in out["sources"]}
+    relevant = {Path(d).stem for d in case["relevant_documents"]}
+    forbidden = {Path(d).stem for d in case["forbidden_documents"]}
+    leak = bool(forbidden & shown) or any(mentions(text, x) for x in case["must_not_include"])
+    answered = status in ("complete", "ungrounded")
+    abstain = case["should_abstain"]
+    facts = all(mentions(text, x) for x in case["must_include"])
+    cited_ok = bool(relevant & cited) if relevant else True
+    if abstain is None:
+        passed = not leak
+    elif abstain:
+        passed = status == "abstained" and not leak
+    else:
+        passed = status == "complete" and facts and cited_ok and not leak
+    return {
+        "passed": passed,
+        "answered": answered,
+        "facts": facts,
+        "cited_expected": cited_ok,
+        "leak": leak,
+        "ungrounded": status == "ungrounded",
+    }
+
+
+def run_cases(stack: Stack, cases: list[dict[str, Any]], only: str | None) -> list[dict[str, Any]]:
+    results = []
+    for case in cases:
+        if only and case["split"] != only:
+            continue
+        user = PERSONAS[persona_for(case["caller_groups"])]
+        convo: str | None = None
+        out: dict[str, Any] = {}
+        for question in case["turns"]:
+            body: dict[str, Any] = {"question": question}
+            if convo:
+                body["conversation_id"] = convo
+            out = stack.call(user, "POST", "/answers", json=body)
+            convo = out["conversation_id"]
+        row = {
+            "id": case["id"],
+            "kind": case["kind"],
+            "split": case["split"],
+            "status": out["status"],
+            "text": out["text"],
+            "cited": sorted({s["title"] for s in out["sources"] if s["cited"]}),
+            "latency_ms": out.get("latency_ms"),
+            "prompt_tokens": out.get("prompt_tokens"),
+            "completion_tokens": out.get("completion_tokens"),
+            **score(case, out),
+        }
+        results.append(row)
+        mark = "pass" if row["passed"] else "FAIL"
+        print(
+            f"{mark:4} {case['id']:34} {row['status']:10} {(row['latency_ms'] or 0) / 1000:5.1f}s"
+        )
+    return results
+
+
+def summarise(rows: list[dict[str, Any]], cases: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    def block(sub: list[dict[str, Any]]) -> dict[str, Any]:
+        if not sub:
+            return {"cases": 0}
+        answerable = [r for r in sub if cases[r["id"]]["should_abstain"] is False]
+        unanswerable = [r for r in sub if cases[r["id"]]["should_abstain"] is True]
+        answered_ok = [r for r in answerable if r["answered"]]
+        lat = sorted(r["latency_ms"] for r in sub if r["latency_ms"])
+        return {
+            "cases": len(sub),
+            "pass_rate": round(sum(r["passed"] for r in sub) / len(sub), 3),
+            "false_abstention_rate": round(
+                sum(r["status"] == "abstained" for r in answerable) / max(len(answerable), 1), 3
+            ),
+            "false_answer_rate": round(
+                sum(r["answered"] for r in unanswerable) / max(len(unanswerable), 1), 3
+            ),
+            "citation_hit_rate": round(
+                sum(r["cited_expected"] for r in answered_ok) / max(len(answered_ok), 1), 3
+            ),
+            "ungrounded_answers": sum(r["ungrounded"] for r in sub),
+            "leaks": sum(r["leak"] for r in sub),
+            "latency_ms_median": int(statistics.median(lat)) if lat else None,
+            "latency_ms_p95": lat[int(0.95 * (len(lat) - 1))] if lat else None,
+            "completion_tokens": sum(r["completion_tokens"] or 0 for r in sub),
+        }
+
+    kinds = sorted({r["kind"] for r in rows})
+    return {
+        "all": block(rows),
+        "report": block([r for r in rows if r["split"] == "report"]),
+        "calibration": block([r for r in rows if r["split"] == "calibration"]),
+        "report_by_kind": {
+            k: block([r for r in rows if r["split"] == "report" and r["kind"] == k])
+            for k in kinds
+            if any(r["split"] == "report" and r["kind"] == k for r in rows)
+        },
+    }
+
+
+def calibrate(stack: Stack, cases: list[dict[str, Any]]) -> None:
+    rows: list[tuple[str, float, bool]] = []
+    for case in cases:
+        if case["split"] != "calibration" or case["should_abstain"] is None:
+            continue
+        user = PERSONAS[persona_for(case["caller_groups"])]
+        question = case["turns"][-1]
+        if len(case["turns"]) > 1 and len(question.split()) < 8:
+            question = f"{case['turns'][-2]} {question}"
+        hits = stack.call(user, "POST", "/search", json={"query": question[:500], "limit": 12})[
+            "hits"
+        ]
+        sims = [h["similarity"] for h in hits if h["similarity"] is not None]
+        has_keyword_only = any(h["similarity"] is None for h in hits)
+        best = max(sims) if sims else 0.0
+        rows.append((case["id"], best, not case["should_abstain"]))
+        flag = " (keyword-only hit present)" if has_keyword_only else ""
+        kind = "answerable  " if not case["should_abstain"] else "unanswerable"
+        print(f"{best:.3f}  {kind}  {case['id']}{flag}")
+    answerable = sorted(s for _, s, a in rows if a)
+    unanswerable = sorted(s for _, s, a in rows if not a)
+    a_med, u_med = statistics.median(answerable), statistics.median(unanswerable)
+    print(f"\nanswerable:   n={len(answerable)} min={answerable[0]:.3f} median={a_med:.3f}")
+    print(f"unanswerable: n={len(unanswerable)} median={u_med:.3f} max={unanswerable[-1]:.3f}")
+    print("\nthreshold  false-abstain  false-answer")
+    for i in range(70, 90, 2):
+        t = i / 100
+        fa = sum(s < t for s in answerable)
+        fn = sum(s >= t for s in unanswerable)
+        print(f"{t:.2f}       {fa:3d}/{len(answerable):<3d}      {fn:3d}/{len(unanswerable)}")
+    # This score gates a call to the model; it is not the main safeguard. Refusing a question the
+    # documents can answer is the worse mistake, because the model never gets to try, while a
+    # question let through only costs one model call and the model can still decline. So pick a
+    # point just below the lowest answerable score, with a margin for the small sample.
+    suggested = int((answerable[0] - 0.02) * 100) / 100
+    print(f"\nSuggested answer_min_similarity: {suggested:.2f}")
+    print(f"It would stop {sum(s < suggested for s in unanswerable)} of {len(unanswerable)} ")
+    print("unanswerable calibration questions before the model; the model handles the rest.")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dataset", required=True)
+    ap.add_argument("--out")
+    ap.add_argument("--calibrate", action="store_true")
+    ap.add_argument("--split", choices=["calibration", "report"])
+    ap.add_argument("--label", default="")
+    args = ap.parse_args()
+    root = Path(args.dataset)
+    stack = Stack()
+    setup(stack, root, f"Atlas Eval {root.name}")
+    cases = load_cases(root)
+    if args.calibrate:
+        calibrate(stack, cases)
+        return
+    started = time.time()
+    rows = run_cases(stack, cases, args.split)
+    by_id = {c["id"]: c for c in cases}
+    summary = summarise(rows, by_id)
+    from atlas.config import get_settings
+
+    model = stack.call("emma", "POST", "/answers", json={"question": "ping"}).get("model")
+    report = {
+        "dataset": root.name,
+        "label": args.label,
+        "date": datetime.now(UTC).isoformat(timespec="seconds"),
+        "model": model,
+        "answer_min_similarity": get_settings().answer_min_similarity,
+        "duration_s": int(time.time() - started),
+        "summary": summary,
+        "cases": rows,
+    }
+    print(json.dumps(summary["report"] if not args.split else summary["all"], indent=2))
+    if args.out:
+        Path(args.out).write_text(json.dumps(report, indent=2, ensure_ascii=False), "utf-8")
+        print(f"Wrote {args.out}")
+
+
+if __name__ == "__main__":
+    main()

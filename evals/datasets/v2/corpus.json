@@ -1,0 +1,114 @@
+{
+  "hr-leave-policy.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-leave-policy-2024.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "superseded"
+  },
+  "it-security-handbook.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-expenses.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-board-compensation.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "finance-leads"
+    ],
+    "status": "current"
+  },
+  "eng-oncall-runbook.md": {
+    "department": "eng",
+    "allowed_groups": [
+      "engineering"
+    ],
+    "status": "current"
+  },
+  "hr-remote-work-policy.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-onboarding.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-software-requests.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-procurement.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "eng-release-process.md": {
+    "department": "eng",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "facilities-guide.md": {
+    "department": "facilities",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-handbook-summary.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "legal-data-retention.md": {
+    "department": "legal",
+    "allowed_groups": [
+      "legal"
+    ],
+    "status": "current"
+  },
+  "hr-salary-bands.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "hr-leads"
+    ],
+    "status": "current"
+  },
+  "eng-security-incident.md": {
+    "department": "eng",
+    "allowed_groups": [
+      "engineering"
+    ],
+    "status": "current"
+  }
+}

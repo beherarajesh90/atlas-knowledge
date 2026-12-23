@@ -4,6 +4,7 @@ import { useAuth } from "./auth/AuthProvider";
 import { userManager } from "./auth/auth";
 import { Loading } from "./components/ui";
 import { Shell } from "./components/Shell";
+import { AskPage } from "./pages/Ask";
 import { AuditPage } from "./pages/Audit";
 import { DocumentsPage } from "./pages/Documents";
 import { GroupsPage } from "./pages/Groups";
@@ -39,6 +40,7 @@ function WorkspaceRoutes() {
   // Keyed by workspace so a selected document or filter never carries over to another one.
   return (
     <Routes key={current.tenant_id}>
+      <Route path="/ask/:conversationId?" element={<AskPage />} />
       <Route path="/documents" element={<DocumentsPage />} />
       <Route path="/search" element={<SearchPage />} />
       <Route path="/ingestion" element={<IngestionPage />} />

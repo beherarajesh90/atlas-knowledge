@@ -2,7 +2,7 @@
 
 A multi-tenant enterprise knowledge platform. Employees ask questions and get cited answers drawn only from documents they are allowed to read. Tenant and document permissions are enforced inside the retrieval query, not after it.
 
-Status: Phase 2 (ingestion and search). You can sign in, create a workspace, invite people, manage groups, upload PDF, DOCX, Markdown and text files, and search them. Search returns only passages from documents the signed-in person can read, and a revoke takes effect immediately. Answers written from the documents (the chat part) are not built yet. The full specification is in `01-enterprise-knowledge-intelligence.md`. Design decisions are in `docs/adr/`, and the threat model is in `docs/security/threat-model.md`.
+Status: Phase 3 (answers). You can sign in, create a workspace, invite people, manage groups, upload PDF, DOCX, Markdown and text files, search them, and ask questions. Answers stream in with numbered citations, each one opens the passage it came from, and a question the documents do not cover gets a plain "I couldn't find that" instead of a guess. Everything returned, including old conversations, is limited to documents the signed-in person can read right now, so a revoke takes effect at once. The full specification is in `01-enterprise-knowledge-intelligence.md`. Design decisions are in `docs/adr/`, and the threat model is in `docs/security/threat-model.md`.
 
 ## Run the stack
 
@@ -16,6 +16,16 @@ curl http://localhost:8000/health/ready   # migrations run automatically on star
 
 Jaeger traces: http://localhost:16686. Keycloak (dev mode): http://localhost:8081.
 
+### The answer model
+
+Answers are written by a language model behind a small interface. The default is a local [Ollama](https://ollama.com) on your machine, so nothing leaves it and no account is needed:
+
+```
+ollama pull qwen3.5:4b        # about 3 GB; runs fully on a 6 GB GPU, about 60 tokens/s
+```
+
+The API container reaches it at `host.docker.internal:11434`. No Ollama on the host? `docker compose --profile local-llm up -d`, set `ATLAS_LLM_BASE_URL=http://ollama:11434` in `.env`, then `docker compose exec ollama ollama pull qwen3.5:4b`. For a hosted model such as OpenRouter, set `ATLAS_LLM_PROVIDER=openai`, `ATLAS_LLM_BASE_URL`, `ATLAS_LLM_MODEL` and `ATLAS_LLM_REMOTE_API_KEY` (see `.env.example`). The key is only ever sent to that base URL. Passages from the documents are sent to whichever model you configure, so a hosted model is a data-handling decision for your organization.
+
 All ports bind to 127.0.0.1. OpenSearch security and Keycloak production mode are off in this development stack and must be enabled before any network exposure.
 
 ## Try the web app
@@ -26,7 +36,7 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-Sign in with a demo account from the bundled Keycloak realm (`alice`, `kim`, `emma`, `finn`, `audrey`, `eve`; password `demo-password`, development only). Roles are not set in the identity provider. The first person to create a workspace becomes its admin, then invites the others by email (`alice@atlas.demo` and so on) with the role you pick. Run `python apps/api/scripts_seed_demo.py` once for a ready-made workspace ("Northwind Demo") with the evaluation corpus uploaded: most files are shared with everyone, one only with emma, and the salary file stays private to kim. Then sign in as emma and search for "sick leave", or as kim and look at Processing. The first upload downloads the embedding model (about 130 MB) into a Docker volume, so it takes a minute.
+Sign in with a demo account from the bundled Keycloak realm (`alice`, `kim`, `emma`, `finn`, `audrey`, `eve`; password `demo-password`, development only). Roles are not set in the identity provider. The first person to create a workspace becomes its admin, then invites the others by email (`alice@atlas.demo` and so on) with the role you pick. Run `python apps/api/scripts_seed_demo.py` once for a ready-made workspace ("Northwind Demo") with the evaluation corpus uploaded: most files are shared with everyone, one only with emma, and the salary file stays private to kim. Then sign in as emma and ask "How many days of annual leave do I get?" on the Ask page, or as kim and look at Processing. The first upload downloads the embedding model (about 130 MB) into a Docker volume, so it takes a minute.
 
 ## Develop the API
 
@@ -46,4 +56,8 @@ Apache License 2.0. See `LICENSE`.
 
 ## Retrieval quality
 
-`python -m atlas.evaluation.retrieval_run --dataset evals/datasets/v1` indexes the evaluation corpus into a throwaway index and scores BM25, vector and fused search. The first baseline is in `evals/results/`. The dataset has six documents and eight scored questions, so every configuration scores close to the ceiling and the numbers say little about quality yet. The useful result today is zero permission leaks. A larger dataset is planned before quality claims are made.
+`python -m atlas.evaluation.retrieval_run --dataset evals/datasets/v1` indexes the evaluation corpus into a throwaway index and scores BM25, vector and fused search. The first baseline is in `evals/results/`. That dataset has six documents and eight scored questions, so every configuration scores close to the ceiling.
+
+## Answer quality
+
+`python -m atlas.evaluation.answer_run --dataset evals/datasets/v2` asks 51 questions against the running stack as real users (16 documents, restricted files, a superseded version, two documents that disagree, follow-ups and planted prompt injection), and checks answers with plain string and citation tests, with no second model as judge. Half the cases are for choosing settings and half are held back for reporting. On the 25 held-out cases, `qwen3.5:4b` passed 24 and `qwen3:8b` passed 22, with no document leaks from either. The 4B model also answers about 3 times faster on a laptop GPU, so it is the default. Twenty-five cases is a small sample, so read this as "no sign the bigger model is better here", not as a ranking. Details, the failures and the limits are in `evals/results/README.md`.

@@ -2,7 +2,7 @@
 
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import structlog
 
@@ -10,6 +10,7 @@ from atlas.config import Settings
 from atlas.ingestion.embeddings import Embedder, make_embedder
 from atlas.ingestion.index import OpenSearchIndex, SearchIndex
 from atlas.ingestion.storage import ObjectStore, S3Store
+from atlas.rag.llm import LLM, FakeLLM, make_llm
 
 log = structlog.get_logger()
 
@@ -22,6 +23,7 @@ class Runtime:
     index: SearchIndex
     embedder: Embedder
     dispatch: Dispatch
+    llm: LLM = field(default_factory=FakeLLM)
 
 
 def default_dispatch(tenant_id: uuid.UUID, job_id: uuid.UUID) -> None:
@@ -46,4 +48,5 @@ def build_runtime(settings: Settings) -> Runtime:
         ),
         embedder=embedder,
         dispatch=default_dispatch,
+        llm=make_llm(settings),
     )

@@ -1,0 +1,32 @@
+# Evaluation results
+
+| File | What it measures |
+|---|---|
+| `v1-phase2-baseline.json` | Retrieval only (BM25, vector, fused) on the 8-case v1 set. Every configuration is near the ceiling, so it says little beyond "no permission leaks". |
+| `v2-answers-qwen3.5-4b.json` | Full answers on the 51-case v2 set, model `qwen3.5:4b`, prompt `answer-2`, similarity gate 0.80. |
+| `v2-answers-qwen3-8b.json` | The same run with `qwen3:8b`. |
+
+## Answer results, held-out `report` cases (25)
+
+| | qwen3.5:4b | qwen3:8b |
+|---|---|---|
+| Passed | 24 of 25 (96%) | 22 of 25 (88%) |
+| Declined a question it should have answered | 0 | 1 |
+| Answered a question it should have declined | 0 | 1 |
+| Cited a document that contains the answer | 100% | 100% |
+| Restricted text or document in the reply | 0 | 0 |
+| Median / 95th percentile time for a full answer | 0.7 s / 1.0 s | 1.8 s / 4.3 s |
+
+The whole 51-case run took 42 seconds on the 4B model and 126 seconds on the 8B model, on an RTX 3060 laptop GPU with a 6 GB limit.
+
+## The failures
+
+`qwen3.5:4b`: for "until when can carried-over leave be used, and how many days carry over?" it found only the leave policy and missed that the handbook summary says something different. It did flag the disagreement on the simpler version of the question.
+
+`qwen3:8b`: answered "what should I do first in a security incident?" with release rollback steps from an unrelated document (not a leak, but not an answer); declined to give the CFO salary band to a user who may read it; answered the meal limit when the follow-up asked about hotels.
+
+## How to read these numbers
+
+Twenty-five cases is a small sample. A difference of two cases is not evidence that one model is better. The honest summary is that nothing here justifies a model three times slower, and that both models decline unanswerable and restricted questions well. Most cases are short, direct questions, and a hard case or two decide the score. The checks are string and citation tests, so a correct answer worded differently ("three" for "3") can count as a miss; the figures are lower bounds. The 26 calibration cases were used to set the similarity gate and are reported separately in the JSON files.
+
+The similarity gate is weak. Answerable and unanswerable questions overlapped in score (0.82 to 0.97 against 0.73 to 0.85), so the gate only stops clearly unrelated questions, and the model does most of the declining. See ADR 0012.

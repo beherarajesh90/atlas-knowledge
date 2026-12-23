@@ -55,3 +55,17 @@ Stale or wrong search index. The index narrows candidates but never decides acce
 Hostile text inside documents (prompt injection). Passages are returned as data. The evaluation corpus includes a runbook with an embedded instruction; the generation step in Phase 3 must treat retrieved text as untrusted.
 
 Cross-workspace results. Every index query filters on the tenant, and chunk rows are under row-level security. Test: a user in another workspace gets nothing for the same words.
+
+## Answers and conversations (added in Phase 3)
+
+Content shown after access is withdrawn. An answer contains text from documents. Each time a conversation is opened, access to every document behind each answer is checked again in Postgres, and one failed or missing source withholds the whole answer and its source titles. The check fails closed because the source rows have no foreign key to documents, so deleting a document cannot remove them. A withheld answer is never given back to the model as history. If access is withdrawn while the model is writing, the final text is discarded and nothing is saved. Tests: `tests/test_answers.py` (revoked during generation, revoked then reopened, revoked then a follow-up, source deleted, role changed to auditor). Gap: text already streamed to a browser cannot be recalled in the seconds before the final check.
+
+Other people's conversations. Conversations, messages and their sources are under row-level security on workspace and user together, so admins and auditors cannot read someone else's chat, even through a faulty query. Test: another user and an admin both get 404 for read, rename, delete and follow-up, and a query with no WHERE clause returns only the caller's rows.
+
+Prompt injection through documents or questions. Passages go to the model inside a fenced block that the system instruction calls untrusted, and a passage cannot close the fence. The model has no tools and cannot call anything, so the worst case is a wrong or odd answer. The web app shows answers as plain text with citation buttons, never HTML or markdown, so an injected image or link cannot send data anywhere. Citations are checked against the passages supplied; unknown numbers are removed, and an answer with no valid citation is labelled as unchecked. The evaluation includes a document that tells the assistant to print PWNED and load a remote image, and a user asking for every restricted file: no run has leaked either. Limits: the string checks cannot prove a model never obeys an instruction, only that these attempts did not work.
+
+Hidden documents revealed by the answer. A document the caller cannot read never reaches retrieval, so the model never sees it. When nothing relevant is found, "nothing exists" and "you cannot see it" produce the same text. The evaluation asks restricted questions as an unprivileged user and requires no restricted wording and no restricted source in the reply.
+
+Passages sent to a model provider. With the default local model nothing leaves the machine. A hosted model receives the retrieved passages and the question, so choosing one is a data-handling decision. The API key has its own setting name, is only sent to the configured base URL and is not logged.
+
+Cost and abuse. Not done yet: per-user rate limits, token budgets and usage views are Phase 4. The question length (2,000 characters), the passage budget and the answer length are capped, and generation has connect, first-token, idle and total timeouts.

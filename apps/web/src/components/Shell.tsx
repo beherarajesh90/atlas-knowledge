@@ -1,4 +1,4 @@
-import { Cog, FileText, ListChecks, LogOut, Search, UserRound, Users } from "lucide-react";
+import { Cog, FileText, ListChecks, LogOut, MessageSquare, Search, UserRound, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
@@ -9,6 +9,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const { me, current, role, switchTo } = useWorkspace();
   const { signOut } = useAuth();
   const nav = [
+    { to: "/ask", label: "Ask", icon: MessageSquare, show: role !== "auditor" },
     { to: "/documents", label: "Documents", icon: FileText, show: true },
     { to: "/search", label: "Search", icon: Search, show: role !== "auditor" },
     { to: "/ingestion", label: "Processing", icon: Cog, show: role === "admin" || role === "knowledge_manager" },

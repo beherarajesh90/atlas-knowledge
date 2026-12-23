@@ -1,0 +1,116 @@
+"""Reading a conversation back, with access rechecked at read time.
+
+An answer contains text from documents, so being allowed to read the chat is not enough: the
+reader must still be allowed to read every document behind each answer. Otherwise revoking a
+document would leave its content visible in old conversations. The check fails closed. A source
+whose document is gone, deleted or no longer readable withholds the whole answer, and a
+withheld turn is never fed back to the model.
+"""
+
+import re
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from atlas.auth.deps import RequestContext
+from atlas.authz import documents as acl_sql
+from atlas.authz.policy import can_read_content_by_role
+from atlas.rag.llm import ChatMessage
+from atlas.rag.prompt import WITHHELD_TEXT
+
+HISTORY_TURNS = 4
+_CITATION = re.compile(r"\[\d{1,3}(?:\s*[,;]\s*\d{1,3})*\]")
+
+
+@dataclass
+class SourceView:
+    rank: int
+    document_id: uuid.UUID
+    chunk_id: uuid.UUID
+    cited: bool
+    similarity: float | None
+    title: str
+    section: str | None
+    page: int | None
+    text: str | None  # None when the passage was replaced by a newer version of the file
+
+
+@dataclass
+class MessageView:
+    id: uuid.UUID
+    role: str
+    content: str
+    status: str
+    created_at: datetime
+    withheld: bool = False
+    sources: list[SourceView] = field(default_factory=list)
+
+
+async def load_messages(
+    db: AsyncSession, ctx: RequestContext, conversation_id: uuid.UUID
+) -> list[MessageView]:
+    rows = (
+        await db.execute(
+            text(
+                "SELECT id, role, content, status, created_at FROM messages"
+                " WHERE conversation_id = :c ORDER BY seq"
+            ),
+            {"c": conversation_id},
+        )
+    ).all()
+    messages = [MessageView(r[0], r[1], r[2], r[3], r[4]) for r in rows]
+    ids = [m.id for m in messages if m.role == "assistant"]
+    if not ids:
+        return messages
+    source_rows = (
+        await db.execute(
+            text(
+                "SELECT s.message_id, s.rank, s.document_id, s.chunk_id, s.cited, s.similarity,"
+                " d.title, c.section, c.page, c.text,"
+                f" COALESCE(d.status = 'active' AND {acl_sql.CAN_READ}, false) AS ok"
+                " FROM answer_sources s"
+                " LEFT JOIN documents d ON d.id = s.document_id AND d.tenant_id = s.tenant_id"
+                " LEFT JOIN chunks c ON c.id = s.chunk_id AND c.tenant_id = s.tenant_id"
+                " AND c.document_id = s.document_id AND c.version_id = d.current_version_id"
+                " WHERE s.message_id = ANY(:ids) ORDER BY s.message_id, s.rank"
+            ),
+            {"ids": ids},
+        )
+    ).all()
+    content_ok = can_read_content_by_role(ctx.role)
+    by_message: dict[uuid.UUID, list[tuple[SourceView, bool]]] = {}
+    for r in source_rows:
+        view = SourceView(r[1], r[2], r[3], r[4], r[5], r[6] or "", r[7], r[8], r[9])
+        by_message.setdefault(r[0], []).append((view, bool(r[10])))
+    for m in messages:
+        if m.role != "assistant":
+            continue
+        entries = by_message.get(m.id, [])
+        if not content_ok or any(not ok for _, ok in entries):
+            m.withheld = True
+            m.content = WITHHELD_TEXT
+            m.sources = []
+        else:
+            m.sources = [v for v, _ in entries]
+    return messages
+
+
+def history_for_model(messages: list[MessageView]) -> list[ChatMessage]:
+    """Recent complete turns the caller can still see, without the old passage numbers."""
+    turns: list[tuple[str, str]] = []
+    pending: str | None = None
+    for m in messages:
+        if m.role == "user":
+            pending = m.content
+        elif pending is not None:
+            if not m.withheld and m.status in ("complete", "abstained", "ungrounded"):
+                turns.append((pending, _CITATION.sub("", m.content).strip()))
+            pending = None
+    out: list[ChatMessage] = []
+    for question, answer in turns[-HISTORY_TURNS:]:
+        out.append(ChatMessage("user", question[:1000]))
+        out.append(ChatMessage("assistant", answer[:1500]))
+    return out

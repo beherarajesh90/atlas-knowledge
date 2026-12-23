@@ -19,6 +19,15 @@ x-api-env: &api-env
   # fetches signing keys over the Compose network.
   ATLAS_OIDC_ISSUER: http://localhost:8081/realms/atlas
   ATLAS_OIDC_JWKS_URL: http://keycloak:8080/realms/atlas/protocol/openid-connect/certs
+  # The answer model. By default the API talks to an Ollama running on your machine. Linux
+  # works too (see extra_hosts on the api service). To run Ollama inside Compose instead, start
+  # with `--profile local-llm` and set ATLAS_LLM_BASE_URL=http://ollama:11434 in .env. For a
+  # hosted model, set ATLAS_LLM_PROVIDER=openai, ATLAS_LLM_BASE_URL, ATLAS_LLM_MODEL and
+  # ATLAS_LLM_REMOTE_API_KEY (for example OpenRouter). The key is only sent to that base URL.
+  ATLAS_LLM_PROVIDER: ${ATLAS_LLM_PROVIDER:-ollama}
+  ATLAS_LLM_BASE_URL: ${ATLAS_LLM_BASE_URL:-http://host.docker.internal:11434}
+  ATLAS_LLM_MODEL: ${ATLAS_LLM_MODEL:-qwen3.5:4b}
+  ATLAS_LLM_REMOTE_API_KEY: ${ATLAS_LLM_REMOTE_API_KEY:-}
 
 services:
   postgres:
@@ -110,6 +119,7 @@ services:
       dockerfile: ../../infra/docker/api.Dockerfile
     environment: *api-env
     volumes: [models:/models]
+    extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
@@ -122,6 +132,15 @@ services:
       interval: 10s
       timeout: 3s
       retries: 10
+
+  # Optional local model server for machines without Ollama. `docker compose --profile local-llm
+  # up -d`, then `docker compose exec ollama ollama pull qwen3.5:4b`. Uses the GPU only if the
+  # Docker host exposes one; otherwise it runs on the CPU, which is slow.
+  ollama:
+    profiles: ["local-llm"]
+    image: ollama/ollama:latest
+    volumes: [ollama:/root/.ollama]
+    ports: ["127.0.0.1:11435:11434"]
 
   # Applies migrations as the owner role, then exits. The api waits for it to finish.
   # Re-run by hand with:  docker compose run --rm migrate
@@ -159,6 +178,7 @@ services:
       opensearch: { condition: service_healthy }
 
 volumes:
+  ollama:
   models:
   pgdata:
   redisdata:

@@ -1,0 +1,431 @@
+"""Answers, citations, abstention and conversation history, against a real database."""
+
+import asyncio
+import json
+import uuid
+
+import psycopg
+import pytest
+from sqlalchemy import text
+
+from atlas.auth.deps import RequestContext
+from atlas.config import get_settings
+from atlas.db.session import request_session
+from atlas.ingestion.pipeline import relay_outbox
+from atlas.rag.llm import FakeLLM
+from atlas.rag.prompt import ABSTAIN_TEXT, WITHHELD_TEXT
+from atlas.rag.service import prepare_and_stream
+from helpers import add_member, make_workspace
+from test_ingestion_api import ingest, upload
+
+
+@pytest.fixture
+async def org(actor):  # type: ignore[no-untyped-def]
+    alice, kim, emma = actor("alice"), actor("kim"), actor("emma")
+    tenant = await make_workspace(alice, "Acme")
+    await add_member(alice, tenant, kim, "kim@example.test", "knowledge_manager")
+    await add_member(alice, tenant, emma, "emma@example.test", "employee")
+    return {"tenant": tenant, "alice": alice, "kim": kim, "emma": emma}
+
+
+QUESTION = "How many days of annual leave do full-time staff receive?"
+
+
+async def doc_ready(engine, runtime, org, *, share_with=None, name="leave.md", data=None):  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    kwargs = {"data": data} if data else {}
+    body = (await upload(org["kim"], t, name=name, title="Leave policy", **kwargs)).json()
+    assert await ingest(engine, runtime, t, body) == "succeeded"
+    if share_with is not None:
+        grant = {
+            "principal_type": "user",
+            "principal_id": await share_with.user_id(),
+            "permission": "read",
+        }
+        await org["kim"].call(
+            "PUT", f"/documents/{body['document_id']}/acl", t, json={"grants": [grant]}
+        )
+        await relay_outbox(engine, runtime)  # let the search index learn who can read it
+    return body
+
+
+async def ask(who, tenant, question=QUESTION, conversation_id=None):  # type: ignore[no-untyped-def]
+    payload = {"question": question}
+    if conversation_id:
+        payload["conversation_id"] = str(conversation_id)
+    return await who.call("POST", "/answers", tenant, json=payload)
+
+
+def parse_sse(raw: str) -> list[tuple[str, dict]]:  # type: ignore[type-arg]
+    events = []
+    for block in raw.split("\n\n"):
+        if block.startswith(":") or not block.strip():
+            continue
+        name = next(x[7:] for x in block.splitlines() if x.startswith("event: "))
+        data = next(x[6:] for x in block.splitlines() if x.startswith("data: "))
+        events.append((name, json.loads(data)))
+    return events
+
+
+async def test_a_grounded_answer_is_cited_saved_and_traceable(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    resp = await ask(org["kim"], t)
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["status"] == "complete" and body["citations"] == [1]
+    assert "25 days" in body["text"]
+    assert body["sources"][0]["title"] == "Leave policy" and body["sources"][0]["cited"] is True
+    assert body["model"] == "fake-1"
+
+    convo = (await org["kim"].call("GET", f"/conversations/{body['conversation_id']}", t)).json()
+    assert [m["role"] for m in convo["messages"]] == ["user", "assistant"]
+    assistant = convo["messages"][1]
+    assert assistant["withheld"] is False and assistant["sources"][0]["text"]
+    # What the model saw is recorded: prompt version, model and the passage list.
+    prompt = runtime.llm.calls[0]
+    assert prompt[0].role == "system" and "<passages>" in prompt[-1].content
+
+
+async def test_forged_citations_are_removed_and_uncited_answers_are_flagged(  # type: ignore[no-untyped-def]
+    engine, runtime, org
+) -> None:
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    runtime.llm = FakeLLM(reply=lambda m: "Staff get 25 days [1][7] and extra [9].")
+    body = (await ask(org["kim"], t)).json()
+    assert body["status"] == "complete" and body["citations"] == [1]
+    assert "[7]" not in body["text"] and "[9]" not in body["text"]
+
+    runtime.llm = FakeLLM(reply=lambda m: "Staff get 25 days [9].")
+    body = (await ask(org["kim"], t)).json()
+    assert body["status"] == "ungrounded" and body["citations"] == []
+
+    runtime.llm = FakeLLM(reply=lambda m: "Staff get 25 days.")
+    assert (await ask(org["kim"], t)).json()["status"] == "ungrounded"
+
+
+async def test_the_model_can_say_it_does_not_know(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    runtime.llm = FakeLLM(reply=lambda m: "NO_ANSWER")
+    body = (await ask(org["kim"], t)).json()
+    assert body["status"] == "abstained" and body["text"] == ABSTAIN_TEXT
+    assert "NO_ANSWER" not in json.dumps(body)
+
+
+async def test_no_relevant_passage_means_the_model_is_not_called(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    resp = await ask(org["kim"], t, "What is the airspeed velocity of an unladen swallow?")
+    assert resp.json()["status"] == "abstained" and resp.json()["text"] == ABSTAIN_TEXT
+    assert runtime.llm.calls == []
+
+
+async def test_a_document_you_cannot_read_looks_the_same_as_no_document(
+    engine, runtime, org
+) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)  # private to kim
+    missing = (
+        await ask(org["kim"], t, "What is the airspeed velocity of an unladen swallow?")
+    ).json()
+    hidden = (await ask(org["emma"], t)).json()
+    assert hidden["status"] == "abstained" and hidden["text"] == missing["text"] == ABSTAIN_TEXT
+    assert hidden["sources"] == [] and hidden["citations"] == []
+    assert runtime.llm.calls == []  # emma's question never reached the model
+
+
+async def test_stream_events_arrive_in_order_and_the_final_text_is_validated(  # type: ignore[no-untyped-def]
+    engine, runtime, org
+) -> None:
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    runtime.llm = FakeLLM(reply=lambda m: "Staff get 25 days of annual leave [1][8].", chunk=5)
+    resp = await org["kim"].call("POST", "/answers/stream", t, json={"question": QUESTION})
+    assert resp.status_code == 200 and resp.headers["content-type"].startswith("text/event-stream")
+    events = parse_sse(resp.text)
+    names = [n for n, _ in events]
+    assert names[:3] == ["meta", "sources", "status"] and names[-1] == "done"
+    assert names.count("delta") >= 2
+    streamed = "".join(d["text"] for n, d in events if n == "delta")
+    assert "[8]" in streamed  # the raw stream is not trusted ...
+    done = events[-1][1]
+    assert "[8]" not in done["text"] and done["citations"] == [1]  # ... the final text is
+
+
+async def test_a_bare_no_answer_is_never_streamed(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    runtime.llm = FakeLLM(reply=lambda m: "NO_ANSWER", chunk=3)
+    resp = await org["kim"].call("POST", "/answers/stream", t, json={"question": QUESTION})
+    events = parse_sse(resp.text)
+    assert not any(n == "delta" for n, _ in events)
+    assert events[-1][1]["status"] == "abstained"
+
+
+async def test_model_failure_midway_is_reported_and_recorded(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    runtime.llm = FakeLLM(
+        reply=lambda m: "Staff get 25 days of annual leave [1].", chunk=4, fail_after=12
+    )
+    resp = await org["kim"].call("POST", "/answers/stream", t, json={"question": QUESTION})
+    events = parse_sse(resp.text)
+    assert events[-1][0] == "error" and events[-1][1]["code"] == "llm_failed"
+    assert not any(n == "done" for n, _ in events)
+    convo_id = events[0][1]["conversation_id"]
+    convo = (await org["kim"].call("GET", f"/conversations/{convo_id}", t)).json()
+    assert convo["messages"][-1]["status"] == "failed"
+    assert "25 days" not in convo["messages"][-1]["content"]  # half an answer is not kept
+    # The one-shot endpoint turns the same failure into a proper error response.
+    again = await ask(org["kim"], t)
+    assert again.status_code == 503 and again.json()["code"] == "llm_failed"
+
+
+async def test_access_revoked_while_the_model_is_writing_withholds_the_answer(  # type: ignore[no-untyped-def]
+    engine, runtime, org
+) -> None:
+    t = org["tenant"]
+    body = await doc_ready(engine, runtime, org, share_with=org["emma"])
+    gate = asyncio.Event()
+
+    class Gated(FakeLLM):
+        async def stream(self, messages):  # type: ignore[no-untyped-def]
+            await gate.wait()
+            async for item in super().stream(messages):
+                yield item
+
+    runtime.llm = Gated()
+    emma_id = uuid.UUID(await org["emma"].user_id())
+    ctx = RequestContext(user_id=emma_id, tenant_id=t, role="employee", request_id=None)
+    prep, events = await prepare_and_stream(engine, runtime, get_settings(), ctx, QUESTION, None)
+    assert prep.sources
+    first = [await events.__anext__() for _ in range(3)]  # meta, sources, status
+    assert first[-1]["event"] == "status"
+    # Kim removes emma's access while the model is still thinking.
+    await org["kim"].call("PUT", f"/documents/{body['document_id']}/acl", t, json={"grants": []})
+    gate.set()
+    rest = [e async for e in events]
+    done = rest[-1]
+    assert done["event"] == "done" and done["data"]["withheld"] is True
+    assert done["data"]["text"] == WITHHELD_TEXT and done["data"]["citations"] == []
+    convo = (await org["emma"].call("GET", f"/conversations/{prep.conversation_id}", t)).json()
+    assert "25 days" not in json.dumps(convo)
+
+
+async def test_leaving_midway_records_a_cancelled_answer(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    runtime.llm = FakeLLM(
+        reply=lambda m: "Staff get 25 days of annual leave [1]. " * 5, chunk=4, delay=0.01
+    )
+    kim_id = uuid.UUID(await org["kim"].user_id())
+    ctx = RequestContext(user_id=kim_id, tenant_id=t, role="knowledge_manager", request_id=None)
+    prep, events = await prepare_and_stream(engine, runtime, get_settings(), ctx, QUESTION, None)
+    seen = []
+    async for e in events:
+        seen.append(e["event"])
+        if e["event"] == "delta":
+            break
+    await events.aclose()  # what happens when the browser disconnects
+    convo = (await org["kim"].call("GET", f"/conversations/{prep.conversation_id}", t)).json()
+    assert convo["messages"][-1]["status"] == "cancelled"
+
+
+async def test_old_answers_disappear_when_access_to_their_source_is_revoked(  # type: ignore[no-untyped-def]
+    engine, runtime, org
+) -> None:
+    t = org["tenant"]
+    body = await doc_ready(engine, runtime, org, share_with=org["emma"])
+    first = (await ask(org["emma"], t)).json()
+    cid = first["conversation_id"]
+    visible = (await org["emma"].call("GET", f"/conversations/{cid}", t)).json()
+    assert "25 days" in visible["messages"][1]["content"]
+
+    await org["kim"].call("PUT", f"/documents/{body['document_id']}/acl", t, json={"grants": []})
+    gone = (await org["emma"].call("GET", f"/conversations/{cid}", t)).json()
+    assert gone["messages"][0]["content"] == QUESTION  # her own question stays
+    assert gone["messages"][1]["withheld"] is True
+    assert gone["messages"][1]["content"] == WITHHELD_TEXT and gone["messages"][1]["sources"] == []
+    assert "25 days" not in json.dumps(gone) and "Leave policy" not in json.dumps(gone)
+
+    # A follow-up in that conversation never shows the model the withheld answer. Emma can still
+    # read a second document, so the model is called and its prompt can be inspected.
+    await doc_ready(
+        engine,
+        runtime,
+        org,
+        share_with=org["emma"],
+        name="expenses.md",
+        data=b"# Expenses\n\nSubmit receipts within 30 days of the purchase.\n",
+    )
+    runtime.llm.calls.clear()
+    follow = (
+        await ask(org["emma"], t, "What is the deadline for submitting receipts?", cid)
+    ).json()
+    assert follow["status"] == "complete"
+    prompt = runtime.llm.calls[0]
+    assert [m.role for m in prompt] == ["system", "user"]  # no earlier turn at all
+    assert all("25 days" not in m.content and WITHHELD_TEXT not in m.content for m in prompt)
+
+
+async def test_a_deleted_source_document_withholds_the_answer(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    body = await doc_ready(engine, runtime, org)
+    cid = (await ask(org["kim"], t)).json()["conversation_id"]
+    assert (
+        await org["kim"].call("DELETE", f"/documents/{body['document_id']}", t)
+    ).status_code == 204
+    convo = (await org["kim"].call("GET", f"/conversations/{cid}", t)).json()
+    assert convo["messages"][1]["withheld"] is True and "25 days" not in json.dumps(convo)
+
+
+async def test_losing_the_ability_to_read_content_withholds_old_answers(
+    engine, runtime, org
+) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    body = await doc_ready(engine, runtime, org)
+    # Shared with the whole workspace, so the grant survives emma becoming an auditor and only
+    # the role rule can be what hides her old answer.
+    grant = {"principal_type": "workspace", "principal_id": str(t), "permission": "read"}
+    await org["kim"].call(
+        "PUT", f"/documents/{body['document_id']}/acl", t, json={"grants": [grant]}
+    )
+    await relay_outbox(engine, runtime)
+    cid = (await ask(org["emma"], t)).json()["conversation_id"]
+    assert not (await org["emma"].call("GET", f"/conversations/{cid}", t)).json()["messages"][1][
+        "withheld"
+    ]
+    emma_id = await org["emma"].user_id()
+    changed = await org["alice"].call("PATCH", f"/members/{emma_id}", t, json={"role": "auditor"})
+    assert changed.status_code == 200, changed.text
+    convo = await org["emma"].call("GET", f"/conversations/{cid}", t)
+    assert convo.json()["messages"][1]["withheld"] is True
+    assert "25 days" not in convo.text
+    assert (await ask(org["emma"], t)).status_code == 403
+
+
+async def test_conversations_are_private_even_from_admins(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org, share_with=org["emma"])
+    cid = (await ask(org["emma"], t)).json()["conversation_id"]
+    for other in (org["kim"], org["alice"]):
+        assert (await other.call("GET", f"/conversations/{cid}", t)).status_code == 404
+        assert (
+            await other.call("PATCH", f"/conversations/{cid}", t, json={"title": "x"})
+        ).status_code == 404
+        assert (await other.call("DELETE", f"/conversations/{cid}", t)).status_code == 404
+        assert (await other.call("GET", "/conversations", t)).json()["items"] == []
+        assert (await ask(other, t, "And part-time?", cid)).status_code == 404
+    assert len((await org["emma"].call("GET", "/conversations", t)).json()["items"]) == 1
+
+
+async def test_conversations_do_not_cross_workspaces(engine, runtime, org, actor) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    cid = (await ask(org["kim"], t)).json()["conversation_id"]
+    other = await make_workspace(org["kim"], "Other")
+    assert (await org["kim"].call("GET", f"/conversations/{cid}", other)).status_code == 404
+    assert (await org["kim"].call("GET", "/conversations", other)).json()["items"] == []
+
+
+async def test_auditors_cannot_ask(engine, runtime, org, actor) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    audrey = actor("audrey")
+    await add_member(org["alice"], t, audrey, "audrey@example.test", "auditor")
+    assert (await ask(audrey, t)).status_code == 403
+    resp = await audrey.call("POST", "/answers/stream", t, json={"question": QUESTION})
+    assert resp.status_code == 403
+
+
+async def test_follow_ups_use_the_earlier_question_and_clean_history(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    first = (await ask(org["kim"], t)).json()
+    runtime.llm.calls.clear()
+    follow = await ask(org["kim"], t, "And when do I submit them?", first["conversation_id"])
+    assert follow.status_code == 200
+    prompt = runtime.llm.calls[0]
+    roles = [m.role for m in prompt]
+    assert roles == ["system", "user", "assistant", "user"]
+    assert "[1]" not in prompt[2].content  # old passage numbers would confuse the new numbering
+    assert prompt[1].content == QUESTION
+
+
+async def test_open_source_rechecks_permission(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    body = await doc_ready(engine, runtime, org, share_with=org["emma"])
+    answer = (await ask(org["emma"], t)).json()
+    chunk = answer["sources"][0]["chunk_id"]
+    opened = await org["emma"].call("GET", f"/sources/{chunk}", t)
+    assert opened.status_code == 200 and "25 days" in opened.json()["text"]
+    assert opened.json()["filename"] == "leave.md"
+    await org["kim"].call("PUT", f"/documents/{body['document_id']}/acl", t, json={"grants": []})
+    assert (await org["emma"].call("GET", f"/sources/{chunk}", t)).status_code == 404
+    assert (await org["emma"].call("GET", f"/sources/{uuid.uuid4()}", t)).status_code == 404
+
+
+async def test_rename_delete_and_paging(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    ids = [
+        (await ask(org["kim"], t, f"{QUESTION} #{i}")).json()["conversation_id"] for i in range(3)
+    ]
+    page = (await org["kim"].call("GET", "/conversations?limit=2", t)).json()
+    assert len(page["items"]) == 2 and page["next_cursor"]
+    rest = (
+        await org["kim"].call("GET", f"/conversations?limit=2&cursor={page['next_cursor']}", t)
+    ).json()
+    assert len(rest["items"]) == 1 and rest["next_cursor"] is None
+    got = {c["id"] for c in page["items"] + rest["items"]}
+    assert got == set(ids)
+    renamed = await org["kim"].call(
+        "PATCH", f"/conversations/{ids[0]}", t, json={"title": "  Leave   rules "}
+    )
+    assert renamed.json()["title"] == "Leave rules"
+    assert (await org["kim"].call("DELETE", f"/conversations/{ids[0]}", t)).status_code == 204
+    assert (await org["kim"].call("GET", f"/conversations/{ids[0]}", t)).status_code == 404
+    with_sources = await org["kim"].call("GET", "/conversations", t)
+    assert len(with_sources.json()["items"]) == 2
+
+
+async def test_database_rejects_reading_another_users_messages(
+    engine, runtime, org, db_admin_dsn
+) -> None:  # type: ignore[no-untyped-def]
+    """Row-level security backs up the endpoint checks: even a query with no WHERE clause sees
+    only the caller's own conversations."""
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org, share_with=org["emma"])
+    await ask(org["kim"], t)
+    await ask(org["emma"], t)
+    kim_id = uuid.UUID(await org["kim"].user_id())
+    async with request_session(engine, user_id=kim_id, tenant_id=t) as db:
+        n = (await db.execute(text("SELECT count(*) FROM messages"))).scalar_one()
+        s = (await db.execute(text("SELECT count(*) FROM answer_sources"))).scalar_one()
+    with psycopg.connect(db_admin_dsn, autocommit=True) as conn:
+        everyone = conn.execute("SELECT count(*) FROM answer_sources").fetchone()[0]  # type: ignore[index]
+    assert n == 2 and 0 < s < everyone  # only kim's question and answer, and their passages
+    async with request_session(engine, user_id=kim_id) as db:  # no workspace set
+        assert (await db.execute(text("SELECT count(*) FROM messages"))).scalar_one() == 0
+
+
+async def test_unknown_conversation_and_bad_input(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    assert (await ask(org["kim"], t, QUESTION, uuid.uuid4())).status_code == 404
+    assert (await ask(org["kim"], t, "")).status_code == 422
+    assert (await ask(org["kim"], t, "x" * 2001)).status_code == 422
+    unauth = await org["kim"]._client.post("/api/v1/answers", json={"question": "hi"})
+    assert unauth.status_code == 401
+
+
+@pytest.fixture(autouse=True)
+def _reset_llm(runtime):  # type: ignore[no-untyped-def]
+    runtime.llm = FakeLLM()
+    # The production threshold is calibrated for the real embedding model. The hash embedder used
+    # in tests scores lower across the board, so tests use a threshold suited to it.
+    settings = get_settings()
+    original = settings.answer_min_similarity
+    settings.answer_min_similarity = 0.55
+    yield
+    settings.answer_min_similarity = original

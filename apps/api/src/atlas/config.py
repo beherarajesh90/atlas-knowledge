@@ -31,6 +31,25 @@ class Settings(BaseSettings):
     index_name: str = "atlas-chunks-v1"
     max_upload_bytes: int = 20 * 1024 * 1024
 
+    # Answer generation. "ollama" talks to a local Ollama; "openai" is any OpenAI-style endpoint
+    # such as OpenRouter; "fake" is for tests. The remote key is write-only, is sent only to
+    # llm_base_url, and has its own name so no unrelated variable can be picked up by mistake.
+    llm_provider: str = "ollama"
+    llm_base_url: str = "http://localhost:11434"
+    llm_model: str = "qwen3.5:4b"
+    llm_remote_api_key: str = Field(default="", repr=False)
+    llm_num_ctx: int = 8192
+    llm_max_tokens: int = 700
+    llm_keep_alive: str = "30m"
+    llm_connect_timeout: float = 5.0
+    llm_first_token_timeout: float = 180.0  # a cold local model can take a minute to load
+    llm_idle_timeout: float = 60.0
+    llm_total_timeout: float = 300.0
+    # Evidence handed to the model, in rough tokens, and the similarity below which nothing is
+    # considered relevant. The threshold is calibrated on evals/datasets, not guessed.
+    answer_context_tokens: int = 2800
+    answer_min_similarity: float = 0.80
+
     # Readiness probes must answer quickly or be reported as failed.
     readiness_timeout_seconds: float = 2.0
 

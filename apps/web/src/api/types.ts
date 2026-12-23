@@ -120,3 +120,47 @@ export interface AuditEvent {
   detail: Record<string, unknown>;
   created_at: string;
 }
+
+export interface AnswerSource {
+  n: number;
+  document_id: string;
+  chunk_id: string;
+  title: string;
+  section: string | null;
+  page: number | null;
+  text: string | null;
+  similarity: number | null;
+  cited: boolean;
+}
+export type MessageStatus = "complete" | "abstained" | "ungrounded" | "failed" | "cancelled";
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  status: MessageStatus;
+  created_at: string;
+  withheld: boolean;
+  sources: AnswerSource[];
+}
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+export interface ConversationDetail extends ConversationSummary {
+  messages: ChatMessage[];
+}
+export interface ConversationPage {
+  items: ConversationSummary[];
+  next_cursor: string | null;
+}
+export interface Passage {
+  chunk_id: string;
+  document_id: string;
+  document_title: string;
+  filename: string | null;
+  section: string | null;
+  page: number | null;
+  text: string;
+}

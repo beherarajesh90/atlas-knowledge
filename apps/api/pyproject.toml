@@ -65,6 +65,7 @@ ignore = ["S101", "B008"]
 # caller-supplied value is a bound parameter.
 "src/atlas/api/v1/*.py" = ["S608"]
 "src/atlas/authz/documents.py" = ["S608"]
+"src/atlas/rag/*.py" = ["S608"]
 
 [tool.mypy]
 python_version = "3.12"

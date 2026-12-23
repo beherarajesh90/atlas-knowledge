@@ -24,6 +24,21 @@ interface Options {
   noTenant?: boolean;
 }
 
+/** Headers every API call needs. Streaming calls build their own request, so they share this. */
+export async function authHeaders(): Promise<Record<string, string>> {
+  const token = await getAccessToken();
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (activeTenant) headers["X-Tenant-ID"] = activeTenant;
+  return headers;
+}
+
+/** Turn a problem+json error body into an ApiError. */
+export function problemToError(status: number, data: unknown, requestId: string | null): ApiError {
+  const p = (data ?? {}) as { code?: string; detail?: string; title?: string; request_id?: string };
+  return new ApiError(status, p.code ?? "error", p.detail || p.title || "The request failed.", p.request_id ?? requestId);
+}
+
 export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   const token = await getAccessToken();
   const headers: Record<string, string> = {};

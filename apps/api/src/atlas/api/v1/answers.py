@@ -1,0 +1,330 @@
+"""Questions and answers, conversation history, and opening a cited passage."""
+
+import asyncio
+import json
+import uuid
+from collections.abc import AsyncIterator
+from datetime import datetime
+from typing import Any
+
+import structlog
+from fastapi import APIRouter, Depends, Query
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+
+from atlas.api.pagination import decode_cursor, encode_cursor
+from atlas.api.v1.ingest import get_runtime
+from atlas.auth.deps import DB, RequestContext, get_context, get_engine
+from atlas.authz import documents as acl_sql
+from atlas.authz.policy import can_read_content_by_role
+from atlas.config import Settings, get_settings
+from atlas.errors import ProblemError, not_found
+from atlas.ingestion.runtime import Runtime
+from atlas.rag.history import load_messages
+from atlas.rag.service import Event, prepare_and_stream
+
+log = structlog.get_logger()
+router = APIRouter(tags=["answers"])
+HEARTBEAT_SECONDS = 10.0
+
+
+class AnswerIn(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    conversation_id: uuid.UUID | None = None
+
+
+class SourceOut(BaseModel):
+    n: int
+    document_id: uuid.UUID
+    chunk_id: uuid.UUID
+    title: str
+    section: str | None
+    page: int | None
+    text: str | None
+    similarity: float | None
+    cited: bool = False
+
+
+class AnswerOut(BaseModel):
+    conversation_id: uuid.UUID
+    message_id: uuid.UUID
+    status: str
+    text: str
+    citations: list[int]
+    withheld: bool
+    model: str
+    prompt_version: str | None = None
+    latency_ms: int | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    sources: list[SourceOut]
+
+
+def _sse(event: Event) -> bytes:
+    data = json.dumps(event["data"], default=str, ensure_ascii=False)
+    return f"event: {event['event']}\ndata: {data}\n\n".encode()
+
+
+async def _with_heartbeat(events: AsyncIterator[Event]) -> AsyncIterator[bytes]:
+    """Send a comment line while the model is silent, so proxies keep the connection open."""
+    pending: asyncio.Task[Event] | None = None
+    try:
+        while True:
+            if pending is None:
+                pending = asyncio.ensure_future(events.__anext__())
+            done, _ = await asyncio.wait({pending}, timeout=HEARTBEAT_SECONDS)
+            if not done:
+                yield b": keep-alive\n\n"
+                continue
+            try:
+                event = pending.result()
+            except StopAsyncIteration:
+                return
+            pending = None
+            yield _sse(event)
+    finally:
+        if pending is not None and not pending.done():
+            pending.cancel()
+        aclose = getattr(events, "aclose", None)
+        if aclose is not None:
+            await aclose()
+
+
+@router.post("/answers/stream")
+async def answer_stream(
+    body: AnswerIn,
+    ctx: RequestContext = Depends(get_context),
+    engine: AsyncEngine = Depends(get_engine),
+    rt: Runtime = Depends(get_runtime),
+    settings: Settings = Depends(get_settings),
+) -> StreamingResponse:
+    # Access, workspace and conversation checks all happen here, before the stream opens, so
+    # they return proper status codes. Once it opens, problems arrive as `error` events.
+    _prep, events = await prepare_and_stream(
+        engine, rt, settings, ctx, body.question, body.conversation_id
+    )
+    return StreamingResponse(
+        _with_heartbeat(events),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
+
+
+@router.post("/answers", response_model=AnswerOut)
+async def answer(
+    body: AnswerIn,
+    ctx: RequestContext = Depends(get_context),
+    engine: AsyncEngine = Depends(get_engine),
+    rt: Runtime = Depends(get_runtime),
+    settings: Settings = Depends(get_settings),
+) -> AnswerOut:
+    prep, events = await prepare_and_stream(
+        engine, rt, settings, ctx, body.question, body.conversation_id
+    )
+    sources: list[dict[str, Any]] = []
+    done: dict[str, Any] | None = None
+    prompt_version: str | None = None
+    async for event in events:
+        if event["event"] == "meta":
+            prompt_version = event["data"]["prompt_version"]
+        elif event["event"] == "sources":
+            sources = event["data"]["sources"]
+        elif event["event"] == "error":
+            raise ProblemError(
+                503, event["data"]["code"], "Answer unavailable", event["data"]["message"]
+            )
+        elif event["event"] == "done":
+            done = event["data"]
+    assert done is not None
+    cited = set(done["citations"])
+    shown = [] if done["withheld"] or done["status"] == "abstained" else sources
+    return AnswerOut(
+        conversation_id=prep.conversation_id,
+        message_id=done["message_id"],
+        status=done["status"],
+        text=done["text"],
+        citations=done["citations"],
+        withheld=done["withheld"],
+        model=done["model"],
+        prompt_version=prompt_version,
+        latency_ms=done["latency_ms"],
+        prompt_tokens=done["prompt_tokens"],
+        completion_tokens=done["completion_tokens"],
+        sources=[SourceOut(**{**s, "cited": s["n"] in cited}) for s in shown],
+    )
+
+
+class ConversationOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ConversationPage(BaseModel):
+    items: list[ConversationOut]
+    next_cursor: str | None
+
+
+class MessageOut(BaseModel):
+    id: uuid.UUID
+    role: str
+    content: str
+    status: str
+    created_at: datetime
+    withheld: bool
+    sources: list[SourceOut]
+
+
+class ConversationDetail(ConversationOut):
+    messages: list[MessageOut]
+
+
+class RenameIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+@router.get("/conversations", response_model=ConversationPage)
+async def list_conversations(
+    limit: int = Query(30, ge=1, le=100),
+    cursor: str | None = None,
+    db: AsyncSession = DB,
+) -> ConversationPage:
+    after = decode_cursor(cursor)
+    params: dict[str, Any] = {"n": limit + 1}
+    cond = ""
+    if after:
+        cond = " WHERE (updated_at, id) < (:ts, :cid)"
+        params.update(ts=after[0], cid=after[1])
+    rows = (
+        await db.execute(
+            text(
+                "SELECT id, title, created_at, updated_at FROM conversations"
+                f"{cond} ORDER BY updated_at DESC, id DESC LIMIT :n"
+            ),
+            params,
+        )
+    ).all()
+    items = [ConversationOut(id=r[0], title=r[1], created_at=r[2], updated_at=r[3]) for r in rows]
+    nxt = (
+        encode_cursor(items[limit - 1].updated_at, items[limit - 1].id)
+        if len(items) > limit
+        else None
+    )
+    return ConversationPage(items=items[:limit], next_cursor=nxt)
+
+
+async def _conversation(db: AsyncSession, conversation_id: uuid.UUID) -> ConversationOut:
+    row = (
+        await db.execute(
+            text("SELECT id, title, created_at, updated_at FROM conversations WHERE id = :c"),
+            {"c": conversation_id},
+        )
+    ).first()
+    if row is None:
+        raise not_found("conversation")
+    return ConversationOut(id=row[0], title=row[1], created_at=row[2], updated_at=row[3])
+
+
+@router.get("/conversations/{conversation_id}", response_model=ConversationDetail)
+async def get_conversation(
+    conversation_id: uuid.UUID,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = DB,
+) -> ConversationDetail:
+    base = await _conversation(db, conversation_id)
+    messages = await load_messages(db, ctx, conversation_id)
+    return ConversationDetail(
+        **base.model_dump(),
+        messages=[
+            MessageOut(
+                id=m.id,
+                role=m.role,
+                content=m.content,
+                status=m.status,
+                created_at=m.created_at,
+                withheld=m.withheld,
+                sources=[
+                    SourceOut(
+                        n=s.rank,
+                        document_id=s.document_id,
+                        chunk_id=s.chunk_id,
+                        title=s.title,
+                        section=s.section,
+                        page=s.page,
+                        text=s.text,
+                        similarity=s.similarity,
+                        cited=s.cited,
+                    )
+                    for s in m.sources
+                ],
+            )
+            for m in messages
+        ],
+    )
+
+
+@router.patch("/conversations/{conversation_id}", response_model=ConversationOut)
+async def rename_conversation(
+    conversation_id: uuid.UUID, body: RenameIn, db: AsyncSession = DB
+) -> ConversationOut:
+    await _conversation(db, conversation_id)
+    title = " ".join(body.title.split())
+    if not title:
+        raise ProblemError(422, "invalid_title", "Invalid title", "Give the conversation a name.")
+    await db.execute(
+        text("UPDATE conversations SET title = :t WHERE id = :c"),
+        {"t": title, "c": conversation_id},
+    )
+    return await _conversation(db, conversation_id)
+
+
+@router.delete("/conversations/{conversation_id}", status_code=204)
+async def delete_conversation(conversation_id: uuid.UUID, db: AsyncSession = DB) -> None:
+    await _conversation(db, conversation_id)
+    await db.execute(text("DELETE FROM conversations WHERE id = :c"), {"c": conversation_id})
+
+
+class PassageOut(BaseModel):
+    chunk_id: uuid.UUID
+    document_id: uuid.UUID
+    document_title: str
+    filename: str | None
+    section: str | None
+    page: int | None
+    text: str
+
+
+@router.get("/sources/{chunk_id}", response_model=PassageOut)
+async def open_source(
+    chunk_id: uuid.UUID, ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
+) -> PassageOut:
+    """A cited passage, with the permission checked again now. Denied and missing look alike."""
+    if not can_read_content_by_role(ctx.role):
+        raise not_found("source")
+    row = (
+        await db.execute(
+            text(
+                "SELECT c.id, c.document_id, d.title, v.filename, c.section, c.page, c.text"
+                " FROM chunks c JOIN documents d ON d.id = c.document_id"
+                " AND d.tenant_id = c.tenant_id"
+                " JOIN document_versions v ON v.id = c.version_id"
+                " WHERE c.id = :c AND c.tenant_id = app_tenant() AND d.status = 'active'"
+                f" AND d.current_version_id = c.version_id AND {acl_sql.CAN_READ}"
+            ),
+            {"c": chunk_id},
+        )
+    ).first()
+    if row is None:
+        raise not_found("source")
+    return PassageOut(
+        chunk_id=row[0],
+        document_id=row[1],
+        document_title=row[2],
+        filename=row[3],
+        section=row[4],
+        page=row[5],
+        text=row[6],
+    )
