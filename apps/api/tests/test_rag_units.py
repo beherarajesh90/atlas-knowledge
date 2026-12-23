@@ -211,3 +211,13 @@ async def test_a_dropped_connection_is_reported_as_a_failure_not_a_cancel() -> N
     with pytest.raises(LLMError) as err:
         await collect(llm, [ChatMessage("user", "hi")])
     assert err.value.code == "llm_failed"
+
+
+def test_the_answer_checker_ignores_look_alike_characters() -> None:
+    from atlas.evaluation.answer_run import mentions
+
+    assert mentions("Use form PO\u201117 now", "PO-17")
+    assert mentions("within\u202f15\u202fminutes", "15 minutes")
+    assert mentions("It\u2019s 31 March", "it's 31 march")
+    assert mentions("three days", "3|three")
+    assert not mentions("PO-18", "PO-17")

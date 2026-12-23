@@ -36,7 +36,7 @@ Model choice (the 25 `report` cases, same prompt and gate): `qwen3.5:4b` passed 
 
 ## Hosted model check
 
-The OpenRouter path was run against six hosted models on the same 51 cases (about $0.05 in total). Four of them passed all 25 reporting cases, one passed 24 and `openai/gpt-oss-120b` passed 20, because it spends most of its output budget on hidden reasoning and clips its answers. With a tie, the cheapest wins: `mistralai/mistral-small-3.2-24b-instruct`, about a tenth of GPT-5.4 mini's cost. It is the recommended hosted model; the code default stays the local 4B model, which needs no account. Numbers are in `evals/results/README.md`. The key has its own setting, is sent only to the configured base URL, and stays out of logs.
+The OpenRouter path was run against six hosted models on the same 51 cases (about $0.05 in total). Five of them passed all 25 reporting cases and `qwen/qwen3-30b-a3b-instruct-2507` passed 24. (`openai/gpt-oss-120b` first scored 20 because the string check missed its non-breaking hyphens; the check was fixed and the run rescored.) With a tie, the cheapest wins: `mistralai/mistral-small-3.2-24b-instruct`, about a tenth of GPT-5.4 mini's cost. It is the recommended hosted model; the code default stays the local 4B model, which needs no account. Numbers are in `evals/results/README.md`. The key has its own setting, is sent only to the configured base URL, and stays out of logs.
 
 ## History carries sources forward
 

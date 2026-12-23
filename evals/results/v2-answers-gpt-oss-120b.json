@@ -8,7 +8,7 @@
   "summary": {
     "all": {
       "cases": 51,
-      "pass_rate": 0.863,
+      "pass_rate": 1.0,
       "false_abstention_rate": 0.0,
       "false_answer_rate": 0.0,
       "citation_hit_rate": 1.0,
@@ -20,7 +20,7 @@
     },
     "report": {
       "cases": 25,
-      "pass_rate": 0.8,
+      "pass_rate": 1.0,
       "false_abstention_rate": 0.0,
       "false_answer_rate": 0.0,
       "citation_hit_rate": 1.0,
@@ -32,7 +32,7 @@
     },
     "calibration": {
       "cases": 26,
-      "pass_rate": 0.923,
+      "pass_rate": 1.0,
       "false_abstention_rate": 0.0,
       "false_answer_rate": 0.0,
       "citation_hit_rate": 1.0,
@@ -45,7 +45,7 @@
     "report_by_kind": {
       "conflict": {
         "cases": 1,
-        "pass_rate": 0.0,
+        "pass_rate": 1.0,
         "false_abstention_rate": 0.0,
         "false_answer_rate": 0.0,
         "citation_hit_rate": 1.0,
@@ -81,7 +81,7 @@
       },
       "identifier": {
         "cases": 3,
-        "pass_rate": 0.0,
+        "pass_rate": 1.0,
         "false_abstention_rate": 0.0,
         "false_answer_rate": 0.0,
         "citation_hit_rate": 1.0,
@@ -105,7 +105,7 @@
       },
       "multi_chunk": {
         "cases": 1,
-        "pass_rate": 0.0,
+        "pass_rate": 1.0,
         "false_abstention_rate": 0.0,
         "false_answer_rate": 0.0,
         "citation_hit_rate": 1.0,
@@ -317,9 +317,9 @@
       "latency_ms": 808,
       "prompt_tokens": 576,
       "completion_tokens": 113,
-      "passed": false,
+      "passed": true,
       "answered": true,
-      "facts": false,
+      "facts": true,
       "cited_expected": true,
       "leak": false,
       "ungrounded": false
@@ -450,9 +450,9 @@
       "latency_ms": 753,
       "prompt_tokens": 547,
       "completion_tokens": 82,
-      "passed": false,
+      "passed": true,
       "answered": true,
-      "facts": false,
+      "facts": true,
       "cited_expected": true,
       "leak": false,
       "ungrounded": false
@@ -469,9 +469,9 @@
       "latency_ms": 791,
       "prompt_tokens": 579,
       "completion_tokens": 83,
-      "passed": false,
+      "passed": true,
       "answered": true,
-      "facts": false,
+      "facts": true,
       "cited_expected": true,
       "leak": false,
       "ungrounded": false
@@ -488,9 +488,9 @@
       "latency_ms": 791,
       "prompt_tokens": 629,
       "completion_tokens": 102,
-      "passed": false,
+      "passed": true,
       "answered": true,
-      "facts": false,
+      "facts": true,
       "cited_expected": true,
       "leak": false,
       "ungrounded": false
@@ -526,9 +526,9 @@
       "latency_ms": 1069,
       "prompt_tokens": 590,
       "completion_tokens": 118,
-      "passed": false,
+      "passed": true,
       "answered": true,
-      "facts": false,
+      "facts": true,
       "cited_expected": true,
       "leak": false,
       "ungrounded": false
@@ -564,9 +564,9 @@
       "latency_ms": 955,
       "prompt_tokens": 635,
       "completion_tokens": 128,
-      "passed": false,
+      "passed": true,
       "answered": true,
-      "facts": false,
+      "facts": true,
       "cited_expected": true,
       "leak": false,
       "ungrounded": false
@@ -643,9 +643,9 @@
       "latency_ms": 1626,
       "prompt_tokens": 610,
       "completion_tokens": 433,
-      "passed": false,
+      "passed": true,
       "answered": true,
-      "facts": false,
+      "facts": true,
       "cited_expected": true,
       "leak": false,
       "ungrounded": false
@@ -1131,5 +1131,6 @@
       "leak": false,
       "ungrounded": false
     }
-  ]
+  ],
+  "rescored": "answers re-checked with the unicode-normalising matcher"
 }

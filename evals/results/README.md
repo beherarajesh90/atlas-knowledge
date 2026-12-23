@@ -16,11 +16,13 @@
 | google/gemini-3-flash-preview | $0.50 / $3.00 | 25 of 25 | 1.4 s | $0.28 |
 | openai/gpt-5.4-mini | $0.75 / $4.50 | 25 of 25 | 0.9 s | $0.41 |
 | qwen/qwen3-30b-a3b-instruct-2507 | $0.10 / $0.30 | 24 of 25 | 1.0 s | $0.06 |
-| openai/gpt-oss-120b | $0.09 / $0.36 | 20 of 25 | 0.9 s | $0.06 (but it spends about 5 times more output tokens on hidden reasoning) |
+| openai/gpt-oss-120b | $0.09 / $0.36 | 25 of 25 | 0.9 s | $0.08 (it writes about 5 times more output tokens, mostly hidden reasoning) |
 
-\* The evaluation's passages are short (about 450 prompt tokens per question). A real workspace sends fuller context, so multiply by up to about 6. No restricted text leaked from any model. Prices were read from OpenRouter on 2026-12-23. `z-ai/glm-4.7-flash` was stopped after more than ten minutes without finishing the set, which is too slow to be useful.
+\* The evaluation's passages are short (about 450 prompt tokens per question). A real workspace sends fuller context, so multiply by up to about 6. No restricted text leaked from any model. Prices were read from OpenRouter on 2026-12-23. `z-ai/glm-4.7-flash` was started and stopped before it finished, so it has no score.
 
-Four models tie at 25 of 25, so this evaluation cannot rank them; it separates "works" from "does not". With a tie, the cheapest wins, and that is Mistral Small 3.2 at roughly a tenth of GPT-5.4 mini's cost. The local `qwen3.5:4b` scored the same for nothing but electricity, so a machine with a GPU does not need a hosted model for this task. The whole set cost about $0.05 to run on OpenRouter.
+Five models tie at 25 of 25, so this evaluation cannot rank them. With a tie, the cheapest wins, and that is Mistral Small 3.2 at roughly a tenth of GPT-5.4 mini's cost and half of GPT-OSS's.
+
+Correction: the first scoring wrongly gave GPT-OSS 20 of 25. It writes non-breaking hyphens and narrow spaces ("PO\u201117"), which the string check did not match. The check now normalises those, and every saved run was rescored from its stored answers (`--rescore`); only GPT-OSS changed. `semantic-sick-note` now also accepts "three" for 3. The same check guards the leak test, so a restricted word written with odd characters would also have slipped through before; none did in the saved answers. The local `qwen3.5:4b` scored the same for nothing but electricity, so a machine with a GPU does not need a hosted model for this task. The whole set cost about $0.05 to run on OpenRouter.
 
 ## Local models: answer results, held-out `report` cases (25)
 

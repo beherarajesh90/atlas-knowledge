@@ -18,6 +18,7 @@ import argparse
 import json
 import statistics
 import time
+import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -169,9 +170,20 @@ def load_cases(root: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in lines if line.strip()]
 
 
+_DASHES = dict.fromkeys(map(ord, "\u2010\u2011\u2012\u2013\u2014\u2015\u2212"), "-")
+_QUOTES = {0x2018: "'", 0x2019: "'", 0x201C: '"', 0x201D: '"'}
+
+
+def fold(value: str) -> str:
+    """Make text comparable: models write non-breaking hyphens and narrow spaces in identifiers
+    ("PO\u201117", "15\u202fminutes"). They look the same to a person, not to a string match."""
+    value = unicodedata.normalize("NFKC", value).translate(_DASHES).translate(_QUOTES)
+    return " ".join(value.lower().split())
+
+
 def mentions(text: str, item: str) -> bool:
-    low = text.lower()
-    return any(alt.strip().lower() in low for alt in item.split("|"))
+    low = fold(text)
+    return any(fold(alt) in low for alt in item.split("|"))
 
 
 def score(case: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
@@ -331,8 +343,43 @@ def calibrate(stack: Stack, cases: list[dict[str, Any]]) -> None:
     print("unanswerable calibration questions before the model; the model handles the rest.")
 
 
+def rescore(path: Path, root: Path) -> None:
+    """Score a saved run again from its stored answers, without calling any model."""
+    report = json.loads(path.read_text("utf-8"))
+    cases = {c["id"]: c for c in load_cases(root)}
+    changed = 0
+    for row in report["cases"]:
+        case = cases[row["id"]]
+        text = row["text"]
+        facts = all(mentions(text, x) for x in case["must_include"])
+        leak = row["leak"] or any(mentions(text, x) for x in case["must_not_include"])
+        relevant = {Path(d).stem for d in case["relevant_documents"]}
+        cited_ok = bool(relevant & set(row["cited"])) if relevant else True
+        abstain = case["should_abstain"]
+        if abstain is None:
+            passed = not leak
+        elif abstain:
+            passed = row["status"] == "abstained" and not leak
+        else:
+            passed = row["status"] == "complete" and facts and cited_ok and not leak
+        if passed != row["passed"]:
+            changed += 1
+            print(f"{row['id']}: {'now passes' if passed else 'now fails'}")
+        row.update(passed=passed, facts=facts, cited_expected=cited_ok, leak=leak)
+    report["summary"] = summarise(report["cases"], cases)
+    report["rescored"] = "answers re-checked with the unicode-normalising matcher"
+    path.write_text(json.dumps(report, indent=2, ensure_ascii=False), "utf-8")
+    print(
+        f"{path.name}: {changed} changed, "
+        f"report pass rate {report['summary']['report']['pass_rate']}"
+    )
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
+    ap.add_argument(
+        "--rescore", nargs="+", help="re-check saved result files without any model call"
+    )
     ap.add_argument("--dataset", required=True)
     ap.add_argument("--out")
     ap.add_argument("--calibrate", action="store_true")
@@ -340,6 +387,10 @@ def main() -> None:
     ap.add_argument("--label", default="")
     args = ap.parse_args()
     root = Path(args.dataset)
+    if args.rescore:
+        for f in args.rescore:
+            rescore(Path(f), root)
+        return
     stack = Stack()
     setup(stack, root, f"Atlas Eval {root.name}")
     cases = load_cases(root)
