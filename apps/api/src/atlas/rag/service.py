@@ -12,7 +12,7 @@ import contextlib
 import time
 import uuid
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import structlog
@@ -39,6 +39,16 @@ from atlas.rag.prompt import (
     Source,
     build_messages,
 )
+from atlas.usage import (
+    Limits,
+    Pricing,
+    cost_of,
+    estimate_tokens,
+    finish,
+    load_limits,
+    pricing_from,
+    reserve,
+)
 
 log = structlog.get_logger()
 Event = dict[str, Any]
@@ -56,6 +66,10 @@ class Prepared:
     # (document id, chunk id) behind earlier turns shown to the model as history.
     inherited: list[tuple[uuid.UUID, uuid.UUID]]
     early_abstain: bool
+    usage_id: uuid.UUID | None = None
+    model: str | None = None  # the workspace's chosen model, if it set one
+    pricing: Pricing = field(default_factory=Pricing)
+    prompt_chars: int = 0
 
 
 def _title(question: str) -> str:
@@ -97,6 +111,10 @@ async def prepare(
     if not can_read_content_by_role(ctx.role):
         raise forbidden("Your role cannot ask questions about document content.")
     async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
+        # First thing: the limit check. A refusal rolls this transaction back, so a rejected
+        # question leaves no conversation or message behind.
+        limits: Limits = await load_limits(db)
+        usage_id = await reserve(db, limits)
         previous: list[Any] = []
         if conversation_id is not None:
             found = (
@@ -160,6 +178,12 @@ async def prepare(
         history=history,
         inherited=inherited,
         early_abstain=not _relevant(sources, settings.answer_min_similarity),
+        usage_id=usage_id,
+        model=limits.model,
+        pricing=pricing_from(settings),
+        prompt_chars=len(question)
+        + sum(len(s.text) for s in sources)
+        + sum(len(m.content) for m in history),
     )
 
 
@@ -194,6 +218,7 @@ async def _save_answer(
     started: float,
     model: str,
     require_access: bool,
+    generated_chars: int = 0,
 ) -> tuple[uuid.UUID, str, str, bool]:
     """Save the assistant message. Returns (id, final status, final text, withheld)."""
     async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
@@ -256,6 +281,32 @@ async def _save_answer(
             text("UPDATE conversations SET updated_at = now() WHERE id = :c"),
             {"c": prep.conversation_id},
         )
+        if prep.usage_id is not None:
+            # Tokens the provider did not report are estimated from text length and flagged.
+            estimated = model != "none" and (
+                usage.prompt_tokens is None or usage.completion_tokens is None
+            )
+            counted = Usage(
+                usage.prompt_tokens
+                if usage.prompt_tokens is not None
+                else estimate_tokens(prep.prompt_chars if model != "none" else 0),
+                usage.completion_tokens
+                if usage.completion_tokens is not None
+                else estimate_tokens(generated_chars),
+                usage.cost,
+            )
+            cost, source = cost_of(prep.pricing, model, counted)
+            await finish(
+                db,
+                prep.usage_id,
+                status=status,
+                model=model,
+                usage=counted,
+                estimated=estimated,
+                cost=cost,
+                cost_source=source,
+                latency_ms=int((time.monotonic() - started) * 1000),
+            )
     return message_id, status, content, withheld
 
 
@@ -366,6 +417,7 @@ async def answer_events(
                 started=started,
                 model=model,
                 require_access=False,
+                generated_chars=sum(map(len, parts)),
             )
             finished = True
             yield {
@@ -396,6 +448,7 @@ async def answer_events(
             started=started,
             model=model,
             require_access=True,
+            generated_chars=len(raw),
         )
         finished = True
         yield _done(
@@ -418,6 +471,7 @@ async def answer_events(
                         started=started,
                         model=model,
                         require_access=False,
+                        generated_chars=sum(map(len, parts)),
                     )
                 )
 
@@ -432,4 +486,4 @@ async def prepare_and_stream(
 ) -> tuple[Prepared, AsyncIterator[Event]]:
     started = time.monotonic()
     prep = await prepare(engine, rt, settings, ctx, question, conversation_id)
-    return prep, answer_events(engine, rt.llm, ctx, prep, mark_started=started)
+    return prep, answer_events(engine, rt.llm_for(prep.model), ctx, prep, mark_started=started)

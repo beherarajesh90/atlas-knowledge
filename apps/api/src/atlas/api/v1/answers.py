@@ -6,7 +6,7 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 import structlog
 from fastapi import APIRouter, Depends, Query
@@ -192,6 +192,7 @@ class MessageOut(BaseModel):
     created_at: datetime
     withheld: bool
     sources: list[SourceOut]
+    feedback: int | None = None  # this person's rating of the answer: 1, -1 or none
 
 
 class ConversationDetail(ConversationOut):
@@ -252,6 +253,19 @@ async def get_conversation(
 ) -> ConversationDetail:
     base = await _conversation(db, conversation_id)
     messages = await load_messages(db, ctx, conversation_id)
+    rated = {
+        r[0]: r[1]
+        for r in (
+            await db.execute(
+                text(
+                    "SELECT f.message_id, f.rating FROM message_feedback f JOIN messages m"
+                    " ON m.id = f.message_id WHERE m.conversation_id = :c"
+                    " AND f.user_id = app_user()"
+                ),
+                {"c": conversation_id},
+            )
+        ).all()
+    }
     return ConversationDetail(
         **base.model_dump(),
         messages=[
@@ -262,6 +276,7 @@ async def get_conversation(
                 status=m.status,
                 created_at=m.created_at,
                 withheld=m.withheld,
+                feedback=rated.get(m.id),
                 sources=[
                     SourceOut(
                         n=s.rank,
@@ -301,6 +316,62 @@ async def rename_conversation(
 async def delete_conversation(conversation_id: uuid.UUID, db: AsyncSession = DB) -> None:
     await _conversation(db, conversation_id)
     await db.execute(text("DELETE FROM conversations WHERE id = :c"), {"c": conversation_id})
+
+
+class FeedbackIn(BaseModel):
+    rating: Literal[1, -1]
+    reason: Literal["wrong", "incomplete", "wrong_source", "unclear", "other"] | None = None
+    comment: str | None = Field(default=None, max_length=500)
+
+
+@router.put("/messages/{message_id}/feedback", status_code=204)
+async def rate_answer(
+    message_id: uuid.UUID,
+    body: FeedbackIn,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = DB,
+) -> None:
+    """Rate one of your own answers. Admins see the rating, reason and comment, never the chat."""
+    row = (
+        await db.execute(
+            text(
+                "SELECT conversation_id, model, prompt_version FROM messages"
+                " WHERE id = :m AND role = 'assistant'"
+            ),
+            {"m": message_id},
+        )
+    ).first()
+    if row is None:
+        raise not_found("answer")
+    shown = {m.id: m for m in await load_messages(db, ctx, row[0])}
+    if message_id not in shown or shown[message_id].withheld:
+        raise not_found("answer")  # an answer you can no longer see cannot be rated
+    comment = " ".join(body.comment.split()) if body.comment else None
+    reason = body.reason if body.rating == -1 else None
+    await db.execute(
+        text(
+            "INSERT INTO message_feedback (message_id, tenant_id, user_id, rating, reason,"
+            " comment, model, prompt_version) VALUES (:m, app_tenant(), app_user(), :r, :why,"
+            " :c, :model, :pv) ON CONFLICT (message_id) DO UPDATE SET rating = :r, reason = :why,"
+            " comment = :c, updated_at = now()"
+        ),
+        {
+            "m": message_id,
+            "r": body.rating,
+            "why": reason,
+            "c": comment or None,
+            "model": row[1],
+            "pv": row[2],
+        },
+    )
+
+
+@router.delete("/messages/{message_id}/feedback", status_code=204)
+async def clear_feedback(message_id: uuid.UUID, db: AsyncSession = DB) -> None:
+    await db.execute(
+        text("DELETE FROM message_feedback WHERE message_id = :m AND user_id = app_user()"),
+        {"m": message_id},
+    )
 
 
 class PassageOut(BaseModel):

@@ -15,8 +15,10 @@ Needs the Compose stack, the bundled Keycloak users (development only) and a mod
 """
 
 import argparse
+import hashlib
 import json
 import statistics
+import subprocess
 import time
 import unicodedata
 from datetime import UTC, datetime
@@ -62,7 +64,13 @@ class Stack:
         headers = {"Authorization": f"Bearer {self.token(user)}"}
         if self.tenant:
             headers["X-Tenant-ID"] = self.tenant
-        r = self.http.request(method, API + path, headers=headers, **kw)
+        for _ in range(6):
+            r = self.http.request(method, API + path, headers=headers, **kw)
+            if r.status_code != 429:
+                break
+            wait = min(int(r.headers.get("retry-after", "5")), 120)
+            print(f"rate limited; waiting {wait}s")
+            time.sleep(wait)
         if r.status_code >= 400:
             raise SystemExit(f"{user} {method} {path} -> {r.status_code} {r.text[:300]}")
         return r.json() if r.content else None
@@ -96,6 +104,17 @@ def setup(stack: Stack, root: Path, name: str) -> None:
             )
         for user in ("kim", "emma", "finn", "eve"):
             stack.call(user, "GET", "/me")  # signing in claims the invitation
+    # The evaluation asks many questions in a minute, so give this workspace room to do it.
+    stack.call(
+        "alice",
+        "PUT",
+        "/admin/settings",
+        json={
+            "answers_per_user_hour": 5000,
+            "answers_per_tenant_day": 100000,
+            "answer_model": None,
+        },
+    )
     groups = {g["name"]: g["id"] for g in stack.call("alice", "GET", "/groups")}
     for group, members in GROUP_MEMBERS.items():
         if group not in groups:
@@ -343,6 +362,55 @@ def calibrate(stack: Stack, cases: list[dict[str, Any]]) -> None:
     print("unanswerable calibration questions before the model; the model handles the rest.")
 
 
+def dataset_hash(root: Path) -> str:
+    """A short fingerprint of the questions and the corpus, so two runs can be known to match."""
+    digest = hashlib.sha256()
+    for path in sorted(p for p in root.rglob("*") if p.is_file() and p.name != "README.md"):
+        digest.update(path.relative_to(root).as_posix().encode())
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:16]
+
+
+def git_commit() -> str | None:
+    try:
+        out = subprocess.run(  # noqa: S603
+            ["git", "rev-parse", "--short", "HEAD"],  # noqa: S607
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        )
+        return out.stdout.strip() or None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def publish(stack: Stack, report: dict[str, Any], root: Path) -> str:
+    """Store a finished run in the workspace so the Quality screen can show and compare it."""
+    summary = {
+        **report["summary"],
+        "ran_at": report.get("date"),
+        "duration_s": report.get("duration_s"),
+    }
+    made = stack.call(
+        "kim",
+        "POST",
+        "/admin/eval-runs",
+        json={
+            "dataset": report["dataset"],
+            "dataset_hash": dataset_hash(root),
+            "label": report.get("label") or "",
+            "model": report.get("model"),
+            "prompt_version": report.get("prompt_version") or "answer-2",
+            "answer_min_similarity": report.get("answer_min_similarity"),
+            "git_commit": git_commit(),
+            "summary": summary,
+            "cases": report["cases"],
+        },
+    )
+    return str(made["id"])
+
+
 def rescore(path: Path, root: Path) -> None:
     """Score a saved run again from its stored answers, without calling any model."""
     report = json.loads(path.read_text("utf-8"))
@@ -380,6 +448,8 @@ def main() -> None:
     ap.add_argument(
         "--rescore", nargs="+", help="re-check saved result files without any model call"
     )
+    ap.add_argument("--publish", nargs="+", help="store saved result files in the workspace")
+    ap.add_argument("--upload", action="store_true", help="store this run in the workspace")
     ap.add_argument("--dataset", required=True)
     ap.add_argument("--out")
     ap.add_argument("--calibrate", action="store_true")
@@ -393,6 +463,11 @@ def main() -> None:
         return
     stack = Stack()
     setup(stack, root, f"Atlas Eval {root.name}")
+    if args.publish:
+        for f in args.publish:
+            saved = json.loads(Path(f).read_text("utf-8"))
+            print(f"{Path(f).name}: stored as {publish(stack, saved, root)}")
+        return
     cases = load_cases(root)
     if args.calibrate:
         calibrate(stack, cases)
@@ -418,6 +493,8 @@ def main() -> None:
     if args.out:
         Path(args.out).write_text(json.dumps(report, indent=2, ensure_ascii=False), "utf-8")
         print(f"Wrote {args.out}")
+    if args.upload:
+        print(f"Stored in the workspace as run {publish(stack, report, root)}")
 
 
 if __name__ == "__main__":

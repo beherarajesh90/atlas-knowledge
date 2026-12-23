@@ -1,0 +1,495 @@
+"""Workspace administration: usage and cost, settings, feedback and stored evaluation runs."""
+
+import json
+import uuid
+from datetime import datetime
+from typing import Any
+from urllib.parse import urlparse
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from atlas.api.pagination import decode_cursor, encode_cursor
+from atlas.audit import audit_in
+from atlas.auth.deps import DB, RequestContext, get_context
+from atlas.authz.policy import (
+    can_manage_settings,
+    can_view_quality,
+    can_view_usage,
+)
+from atlas.config import Settings, get_settings
+from atlas.errors import ProblemError, forbidden, not_found
+from atlas.usage import (
+    DEFAULT_PER_TENANT_DAY,
+    DEFAULT_PER_USER_HOUR,
+    allowed_models,
+)
+
+router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+# ---- usage -----------------------------------------------------------------------------------
+
+
+class UsageTotals(BaseModel):
+    questions: int
+    answered: int
+    abstained: int
+    failed: int
+    cancelled: int
+    prompt_tokens: int
+    completion_tokens: int
+    cost_usd: float
+    unpriced: int  # calls whose cost is unknown, so cost_usd is a lower bound when above zero
+    estimated: int  # calls whose token counts were estimated
+
+
+class UsageDay(BaseModel):
+    day: str
+    questions: int
+    cost_usd: float
+
+
+class UsageModel(BaseModel):
+    model: str
+    questions: int
+    cost_usd: float
+    median_latency_ms: int | None
+
+
+class UsageUser(BaseModel):
+    email: str
+    questions: int
+    cost_usd: float
+
+
+class UsageOut(BaseModel):
+    days: int
+    totals: UsageTotals
+    by_day: list[UsageDay]
+    by_model: list[UsageModel]
+    by_user: list[UsageUser]
+
+
+@router.get("/usage", response_model=UsageOut)
+async def usage(
+    days: int = Query(30, ge=1, le=365),
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = DB,
+) -> UsageOut:
+    if not can_view_usage(ctx.role):
+        raise forbidden()
+    since = "created_at > now() - make_interval(days => :d)"
+    t = (
+        await db.execute(
+            text(
+                "SELECT count(*), count(*) FILTER (WHERE status IN ('complete', 'ungrounded')),"
+                " count(*) FILTER (WHERE status = 'abstained'),"
+                " count(*) FILTER (WHERE status = 'failed'),"
+                " count(*) FILTER (WHERE status IN ('cancelled', 'started')),"
+                " COALESCE(sum(prompt_tokens), 0), COALESCE(sum(completion_tokens), 0),"
+                " COALESCE(sum(cost_usd), 0), count(*) FILTER (WHERE cost_source = 'unknown'),"
+                " count(*) FILTER (WHERE tokens_estimated)"
+                f" FROM usage_events WHERE tenant_id = app_tenant() AND {since}"
+            ),
+            {"d": days},
+        )
+    ).one()
+    by_day = (
+        await db.execute(
+            text(
+                "SELECT to_char(date_trunc('day', created_at), 'YYYY-MM-DD'), count(*),"
+                " COALESCE(sum(cost_usd), 0) FROM usage_events"
+                f" WHERE tenant_id = app_tenant() AND {since} GROUP BY 1 ORDER BY 1"
+            ),
+            {"d": days},
+        )
+    ).all()
+    by_model = (
+        await db.execute(
+            text(
+                "SELECT COALESCE(model, 'unknown'), count(*), COALESCE(sum(cost_usd), 0),"
+                " percentile_disc(0.5) WITHIN GROUP (ORDER BY latency_ms) FROM usage_events"
+                f" WHERE tenant_id = app_tenant() AND {since} AND model IS DISTINCT FROM 'none'"
+                " GROUP BY 1 ORDER BY 2 DESC"
+            ),
+            {"d": days},
+        )
+    ).all()
+    by_user = (
+        await db.execute(
+            text(
+                "SELECT u.email, count(*), COALESCE(sum(e.cost_usd), 0) FROM usage_events e"
+                " JOIN users u ON u.id = e.user_id"
+                f" WHERE e.tenant_id = app_tenant() AND e.{since} GROUP BY u.email"
+                " ORDER BY 2 DESC LIMIT 10"
+            ),
+            {"d": days},
+        )
+    ).all()
+    return UsageOut(
+        days=days,
+        totals=UsageTotals(
+            questions=t[0],
+            answered=t[1],
+            abstained=t[2],
+            failed=t[3],
+            cancelled=t[4],
+            prompt_tokens=int(t[5]),
+            completion_tokens=int(t[6]),
+            cost_usd=float(t[7]),
+            unpriced=t[8],
+            estimated=t[9],
+        ),
+        by_day=[UsageDay(day=r[0], questions=r[1], cost_usd=float(r[2])) for r in by_day],
+        by_model=[
+            UsageModel(model=r[0], questions=r[1], cost_usd=float(r[2]), median_latency_ms=r[3])
+            for r in by_model
+        ],
+        by_user=[UsageUser(email=r[0], questions=r[1], cost_usd=float(r[2])) for r in by_user],
+    )
+
+
+# ---- settings --------------------------------------------------------------------------------
+
+
+class SettingsOut(BaseModel):
+    answers_per_user_hour: int
+    answers_per_tenant_day: int
+    answer_model: str | None
+    default_model: str
+    available_models: list[str]
+    provider: str
+    provider_host: str  # host only, never the full address or the key
+    key_configured: bool
+
+
+class SettingsIn(BaseModel):
+    answers_per_user_hour: int = Field(ge=1, le=10000)
+    answers_per_tenant_day: int = Field(ge=1, le=1_000_000)
+    answer_model: str | None = Field(default=None, max_length=200)
+
+
+async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
+    row = (
+        await db.execute(
+            text(
+                "SELECT answers_per_user_hour, answers_per_tenant_day, answer_model"
+                " FROM tenant_settings WHERE tenant_id = app_tenant()"
+            )
+        )
+    ).first()
+    per_hour, per_day, model = row or (DEFAULT_PER_USER_HOUR, DEFAULT_PER_TENANT_DAY, None)
+    return SettingsOut(
+        answers_per_user_hour=per_hour,
+        answers_per_tenant_day=per_day,
+        answer_model=model,
+        default_model=settings.llm_model,
+        available_models=allowed_models(settings),
+        provider=settings.llm_provider,
+        provider_host=urlparse(settings.llm_base_url).netloc,
+        key_configured=bool(settings.llm_remote_api_key),
+    )
+
+
+@router.get("/settings", response_model=SettingsOut)
+async def get_workspace_settings(
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = DB,
+    settings: Settings = Depends(get_settings),
+) -> SettingsOut:
+    if not can_manage_settings(ctx.role):
+        raise forbidden()
+    return await _settings_out(db, settings)
+
+
+@router.put("/settings", response_model=SettingsOut)
+async def update_workspace_settings(
+    body: SettingsIn,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = DB,
+    settings: Settings = Depends(get_settings),
+) -> SettingsOut:
+    if not can_manage_settings(ctx.role):
+        raise forbidden()
+    model = body.answer_model or None
+    if model is not None and model not in allowed_models(settings):
+        raise ProblemError(
+            422, "model_not_allowed", "Model not allowed", "Choose one of the listed models."
+        )
+    before = await _settings_out(db, settings)
+    await db.execute(
+        text(
+            "INSERT INTO tenant_settings (tenant_id, answers_per_user_hour,"
+            " answers_per_tenant_day, answer_model, updated_by) VALUES (app_tenant(), :h, :d,"
+            " :m, app_user()) ON CONFLICT (tenant_id) DO UPDATE SET"
+            " answers_per_user_hour = :h, answers_per_tenant_day = :d, answer_model = :m,"
+            " updated_by = app_user(), updated_at = now()"
+        ),
+        {"h": body.answers_per_user_hour, "d": body.answers_per_tenant_day, "m": model},
+    )
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action="settings.update",
+        resource_type="settings",
+        correlation_id=ctx.request_id,
+        detail={
+            "before": {
+                "answers_per_user_hour": before.answers_per_user_hour,
+                "answers_per_tenant_day": before.answers_per_tenant_day,
+                "answer_model": before.answer_model,
+            },
+            "after": {
+                "answers_per_user_hour": body.answers_per_user_hour,
+                "answers_per_tenant_day": body.answers_per_tenant_day,
+                "answer_model": model,
+            },
+        },
+    )
+    return await _settings_out(db, settings)
+
+
+# ---- feedback --------------------------------------------------------------------------------
+
+
+class FeedbackItem(BaseModel):
+    message_id: uuid.UUID
+    rating: int
+    reason: str | None
+    comment: str | None
+    model: str | None
+    prompt_version: str | None
+    created_at: datetime
+
+
+class FeedbackSummary(BaseModel):
+    up: int
+    down: int
+    by_reason: dict[str, int]
+    by_model: dict[str, dict[str, int]]
+
+
+class FeedbackPage(BaseModel):
+    summary: FeedbackSummary
+    items: list[FeedbackItem]
+    next_cursor: str | None
+
+
+@router.get("/feedback", response_model=FeedbackPage)
+async def feedback(
+    limit: int = Query(30, ge=1, le=100),
+    cursor: str | None = None,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = DB,
+) -> FeedbackPage:
+    """Ratings with their reasons. The question and the answer are never part of this."""
+    if not can_view_quality(ctx.role):
+        raise forbidden()
+    totals = (
+        await db.execute(
+            text(
+                "SELECT COALESCE(model, 'unknown'), rating, COALESCE(reason, ''), count(*)"
+                " FROM message_feedback WHERE tenant_id = app_tenant() GROUP BY 1, 2, 3"
+            )
+        )
+    ).all()
+    up = sum(r[3] for r in totals if r[1] == 1)
+    down = sum(r[3] for r in totals if r[1] == -1)
+    by_reason: dict[str, int] = {}
+    by_model: dict[str, dict[str, int]] = {}
+    for model, rating, reason, n in totals:
+        slot = by_model.setdefault(model, {"up": 0, "down": 0})
+        slot["up" if rating == 1 else "down"] += n
+        if rating == -1 and reason:
+            by_reason[reason] = by_reason.get(reason, 0) + n
+    params: dict[str, object] = {"n": limit + 1}
+    cond = "tenant_id = app_tenant()"
+    after = decode_cursor(cursor)
+    if after:
+        cond += " AND (created_at, message_id) < (:ts, :cid)"
+        params.update(ts=after[0], cid=after[1])
+    rows = (
+        await db.execute(
+            text(
+                "SELECT message_id, rating, reason, comment, model, prompt_version, created_at"
+                f" FROM message_feedback WHERE {cond}"
+                " ORDER BY created_at DESC, message_id DESC LIMIT :n"
+            ),
+            params,
+        )
+    ).all()
+    items = [
+        FeedbackItem(
+            message_id=r[0],
+            rating=r[1],
+            reason=r[2],
+            comment=r[3],
+            model=r[4],
+            prompt_version=r[5],
+            created_at=r[6],
+        )
+        for r in rows[:limit]
+    ]
+    nxt = encode_cursor(items[-1].created_at, items[-1].message_id) if len(rows) > limit else None
+    return FeedbackPage(
+        summary=FeedbackSummary(up=up, down=down, by_reason=by_reason, by_model=by_model),
+        items=items,
+        next_cursor=nxt,
+    )
+
+
+# ---- evaluation runs -------------------------------------------------------------------------
+
+MAX_RUN_BYTES = 2_000_000
+MAX_RUN_CASES = 500
+
+
+class EvalRunIn(BaseModel):
+    dataset: str = Field(min_length=1, max_length=100)
+    dataset_hash: str | None = Field(default=None, max_length=100)
+    label: str = Field(default="", max_length=200)
+    model: str | None = Field(default=None, max_length=200)
+    prompt_version: str | None = Field(default=None, max_length=50)
+    answer_min_similarity: float | None = None
+    git_commit: str | None = Field(default=None, max_length=64)
+    summary: dict[str, Any]
+    cases: list[dict[str, Any]] = Field(max_length=MAX_RUN_CASES)
+
+
+class EvalRunOut(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    dataset: str
+    dataset_hash: str | None
+    label: str
+    model: str | None
+    prompt_version: str | None
+    answer_min_similarity: float | None
+    git_commit: str | None
+    summary: dict[str, Any]
+
+
+class EvalRunDetail(EvalRunOut):
+    cases: list[dict[str, Any]]
+
+
+_RUN_COLS = (
+    "id, created_at, dataset, dataset_hash, label, model, prompt_version,"
+    " answer_min_similarity, git_commit, summary"
+)
+
+
+def _run(r: Any) -> EvalRunOut:
+    return EvalRunOut(
+        id=r[0],
+        created_at=r[1],
+        dataset=r[2],
+        dataset_hash=r[3],
+        label=r[4],
+        model=r[5],
+        prompt_version=r[6],
+        answer_min_similarity=r[7],
+        git_commit=r[8],
+        summary=r[9],
+    )
+
+
+@router.post("/eval-runs", response_model=EvalRunOut, status_code=201)
+async def create_eval_run(
+    body: EvalRunIn, ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
+) -> EvalRunOut:
+    if not can_view_quality(ctx.role):
+        raise forbidden()
+    if len(json.dumps(body.model_dump())) > MAX_RUN_BYTES:
+        raise ProblemError(413, "too_large", "Too large", "That run is too large to store.")
+    row = (
+        await db.execute(
+            text(
+                "INSERT INTO eval_runs (tenant_id, created_by, dataset, dataset_hash, label, model,"
+                " prompt_version, answer_min_similarity, git_commit, summary, cases) VALUES"
+                " (app_tenant(), app_user(), :ds, :dh, :label, :model, :pv, :sim, :git,"
+                " CAST(:summary AS jsonb), CAST(:cases AS jsonb)) RETURNING " + _RUN_COLS
+            ),
+            {
+                "ds": body.dataset,
+                "dh": body.dataset_hash,
+                "label": body.label,
+                "model": body.model,
+                "pv": body.prompt_version,
+                "sim": body.answer_min_similarity,
+                "git": body.git_commit,
+                "summary": json.dumps(body.summary),
+                "cases": json.dumps(body.cases),
+            },
+        )
+    ).one()
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action="eval_run.create",
+        resource_type="eval_run",
+        resource_id=str(row[0]),
+        correlation_id=ctx.request_id,
+        detail={"dataset": body.dataset, "model": body.model, "cases": len(body.cases)},
+    )
+    return _run(row)
+
+
+@router.get("/eval-runs", response_model=list[EvalRunOut])
+async def list_eval_runs(
+    ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
+) -> list[EvalRunOut]:
+    if not can_view_quality(ctx.role):
+        raise forbidden()
+    rows = (
+        await db.execute(
+            text(
+                f"SELECT {_RUN_COLS} FROM eval_runs WHERE tenant_id = app_tenant()"
+                " ORDER BY created_at DESC LIMIT 100"
+            )
+        )
+    ).all()
+    return [_run(r) for r in rows]
+
+
+@router.get("/eval-runs/{run_id}", response_model=EvalRunDetail)
+async def get_eval_run(
+    run_id: uuid.UUID, ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
+) -> EvalRunDetail:
+    if not can_view_quality(ctx.role):
+        raise forbidden()
+    row = (
+        await db.execute(
+            text(f"SELECT {_RUN_COLS}, cases FROM eval_runs WHERE id = :i"), {"i": run_id}
+        )
+    ).first()
+    if row is None:
+        raise not_found("evaluation run")
+    return EvalRunDetail(**_run(row).model_dump(), cases=row[10])
+
+
+@router.delete("/eval-runs/{run_id}", status_code=204)
+async def delete_eval_run(
+    run_id: uuid.UUID, ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
+) -> None:
+    if not can_view_quality(ctx.role):
+        raise forbidden()
+    done = (
+        await db.execute(text("DELETE FROM eval_runs WHERE id = :i RETURNING id"), {"i": run_id})
+    ).first()
+    if done is None:
+        raise not_found("evaluation run")
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action="eval_run.delete",
+        resource_type="eval_run",
+        resource_id=str(run_id),
+        correlation_id=ctx.request_id,
+    )

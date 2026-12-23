@@ -26,6 +26,24 @@ class Runtime:
     dispatch: Dispatch
     llm: LLM = field(default_factory=FakeLLM)
     reranker: Reranker = field(default_factory=NoopReranker)
+    settings: Settings | None = None
+    _by_model: dict[str, LLM] = field(default_factory=dict)
+
+    def llm_for(self, model: str | None) -> LLM:
+        """The model a workspace chose, if it is on the server's allow-list; otherwise the default.
+
+        Provider, address and key always come from the server's settings, so a workspace can pick
+        a model name but never send requests, or the key, anywhere else.
+        """
+        from atlas.usage import allowed_models
+
+        if not model or self.settings is None or model == self.llm.model:
+            return self.llm
+        if model not in allowed_models(self.settings):
+            return self.llm
+        if model not in self._by_model:
+            self._by_model[model] = make_llm(self.settings, model)
+        return self._by_model[model]
 
 
 def default_dispatch(tenant_id: uuid.UUID, job_id: uuid.UUID) -> None:
@@ -51,4 +69,5 @@ def build_runtime(settings: Settings) -> Runtime:
         embedder=embedder,
         dispatch=default_dispatch,
         llm=make_llm(settings),
+        settings=settings,
     )

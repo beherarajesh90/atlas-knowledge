@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     # Evidence handed to the model, in rough tokens, and the similarity below which nothing is
     # considered relevant. The threshold is calibrated on evals/datasets, not guessed.
     answer_context_tokens: int = 2800
+    # Models a workspace admin may choose in Settings, besides llm_model (comma separated), and
+    # prices in dollars per million tokens as JSON {"model": [input, output]} for cost estimates
+    # when the provider does not report a cost.
+    llm_allowed_models: str = ""
+    llm_prices: str = "{}"
     answer_min_similarity: float = 0.80
 
     # Readiness probes must answer quickly or be reported as failed.

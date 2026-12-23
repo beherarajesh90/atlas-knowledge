@@ -35,6 +35,7 @@ class ChatMessage:
 class Usage:
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
+    cost: float | None = None  # dollars, when the provider reports it
 
 
 class LLMError(Exception):
@@ -250,11 +251,18 @@ class OpenAICompatLLM:
                         yield piece
                 if item.get("usage"):
                     u = item["usage"]
-                    usage = Usage(u.get("prompt_tokens"), u.get("completion_tokens"))
+                    cost = u.get("cost")
+                    usage = Usage(
+                        u.get("prompt_tokens"),
+                        u.get("completion_tokens"),
+                        float(cost) if isinstance(cost, int | float) else None,
+                    )
         yield usage
 
 
-def make_llm(settings: Settings) -> LLM:
+def make_llm(settings: Settings, model: str | None = None) -> LLM:
+    if model and model != settings.llm_model:
+        settings = settings.model_copy(update={"llm_model": model})
     provider = settings.llm_provider
     if provider == "fake":
         return FakeLLM()

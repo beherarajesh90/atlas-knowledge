@@ -1,0 +1,183 @@
+"""Usage records, cost estimates and per-user and per-workspace limits.
+
+A row is reserved in the same transaction that starts an answer, under a lock per user, so two
+simultaneous questions cannot both slip under the hourly limit. The row holds no text. It is
+finished when the answer is saved, or marked cancelled or failed, so every attempt that reached
+the model has a record.
+
+Limits live in Postgres rather than Redis on purpose: Postgres is already required for every
+request, so there is no second system whose outage changes what is enforced. The workspace-wide
+daily budget is not locked, so a burst of simultaneous questions can pass it by a few.
+"""
+
+import json
+import math
+import uuid
+from dataclasses import dataclass, field
+from datetime import timedelta
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from atlas.config import Settings
+from atlas.errors import ProblemError
+from atlas.rag.llm import Usage
+
+DEFAULT_PER_USER_HOUR = 60
+DEFAULT_PER_TENANT_DAY = 2000
+CHARS_PER_TOKEN = 3
+
+
+@dataclass(frozen=True)
+class Limits:
+    per_user_hour: int = DEFAULT_PER_USER_HOUR
+    per_tenant_day: int = DEFAULT_PER_TENANT_DAY
+    model: str | None = None  # the workspace's chosen model, if any
+
+
+@dataclass(frozen=True)
+class Pricing:
+    """Where a cost comes from when the provider does not report one."""
+
+    provider: str = "fake"
+    per_million: dict[str, tuple[float, float]] = field(default_factory=dict)  # model -> in, out
+
+
+def pricing_from(settings: Settings) -> Pricing:
+    try:
+        raw = json.loads(settings.llm_prices or "{}")
+        table = {str(k): (float(v[0]), float(v[1])) for k, v in raw.items()}
+    except (ValueError, TypeError, IndexError, AttributeError):
+        table = {}
+    return Pricing(provider=settings.llm_provider, per_million=table)
+
+
+def allowed_models(settings: Settings) -> list[str]:
+    extra = [m.strip() for m in settings.llm_allowed_models.split(",") if m.strip()]
+    return list(dict.fromkeys([settings.llm_model, *extra]))
+
+
+def estimate_tokens(chars: int) -> int:
+    return max(1, math.ceil(chars / CHARS_PER_TOKEN)) if chars else 0
+
+
+def cost_of(pricing: Pricing, model: str, usage: Usage) -> tuple[float | None, str]:
+    """(dollars, where the figure came from). Local and test models cost nothing to call."""
+    if usage.cost is not None:
+        return usage.cost, "provider"
+    if pricing.provider in ("ollama", "fake"):
+        return 0.0, "local"
+    price = pricing.per_million.get(model)
+    if price and usage.prompt_tokens is not None and usage.completion_tokens is not None:
+        return (usage.prompt_tokens * price[0] + usage.completion_tokens * price[1]) / 1e6, (
+            "price_table"
+        )
+    return None, "unknown"
+
+
+async def load_limits(db: AsyncSession) -> Limits:
+    row = (
+        await db.execute(
+            text(
+                "SELECT answers_per_user_hour, answers_per_tenant_day, answer_model"
+                " FROM tenant_settings WHERE tenant_id = app_tenant()"
+            )
+        )
+    ).first()
+    return Limits() if row is None else Limits(row[0], row[1], row[2])
+
+
+def rate_limited(seconds: int, what: str) -> ProblemError:
+    seconds = max(1, seconds)
+    return ProblemError(
+        429,
+        "rate_limited",
+        "Too many questions",
+        f"{what} Try again in about {seconds} seconds.",
+        headers={"Retry-After": str(seconds)},
+    )
+
+
+async def _wait_for_slot(
+    db: AsyncSession, where: str, window: timedelta, limit: int, params: dict[str, object]
+) -> int | None:
+    """None when under the limit, otherwise seconds until the oldest counted event ages out."""
+    row = (
+        await db.execute(
+            text(
+                "SELECT count(*), EXTRACT(EPOCH FROM (min(created_at) + CAST(:w AS interval)"
+                " - now())) FROM (SELECT created_at FROM usage_events WHERE "
+                f"{where} AND created_at > now() - CAST(:w AS interval)"
+                " ORDER BY created_at DESC LIMIT :n) recent"
+            ),
+            {**params, "w": window, "n": limit},
+        )
+    ).one()
+    if row[0] < limit:
+        return None
+    return int(math.ceil(float(row[1] or 1)))
+
+
+async def reserve(db: AsyncSession, limits: Limits) -> uuid.UUID:
+    """Check the limits and record the start of an answer. Raises 429 when over a limit."""
+    await db.execute(
+        text(
+            "SELECT pg_advisory_xact_lock(hashtextextended('usage:' || app_tenant()::text"
+            " || ':' || app_user()::text, 0))"
+        )
+    )
+    wait = await _wait_for_slot(
+        db,
+        "tenant_id = app_tenant() AND user_id = app_user()",
+        timedelta(hours=1),
+        limits.per_user_hour,
+        {},
+    )
+    if wait is not None:
+        raise rate_limited(wait, f"You can ask {limits.per_user_hour} questions an hour.")
+    wait = await _wait_for_slot(
+        db, "tenant_id = app_tenant()", timedelta(days=1), limits.per_tenant_day, {}
+    )
+    if wait is not None:
+        raise rate_limited(wait, "This workspace reached its daily question limit.")
+    row = (
+        await db.execute(
+            text(
+                "INSERT INTO usage_events (tenant_id, user_id) VALUES (app_tenant(), app_user())"
+                " RETURNING id"
+            )
+        )
+    ).one()
+    return uuid.UUID(str(row[0]))
+
+
+async def finish(
+    db: AsyncSession,
+    usage_id: uuid.UUID,
+    *,
+    status: str,
+    model: str,
+    usage: Usage,
+    estimated: bool,
+    cost: float | None,
+    cost_source: str,
+    latency_ms: int,
+) -> None:
+    await db.execute(
+        text(
+            "UPDATE usage_events SET status = :s, model = :m, prompt_tokens = :pt,"
+            " completion_tokens = :ct, tokens_estimated = :est, cost_usd = :cost,"
+            " cost_source = :src, latency_ms = :ms WHERE id = :id"
+        ),
+        {
+            "s": status,
+            "m": model,
+            "pt": usage.prompt_tokens,
+            "ct": usage.completion_tokens,
+            "est": estimated,
+            "cost": cost,
+            "src": cost_source,
+            "ms": latency_ms,
+            "id": usage_id,
+        },
+    )
