@@ -14,10 +14,10 @@ import json
 import math
 import uuid
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from atlas.config import Settings
 from atlas.errors import ProblemError
@@ -199,3 +199,17 @@ async def finish(
             "id": usage_id,
         },
     )
+
+
+async def prune(engine: AsyncEngine, retention_days: int, *, now: datetime | None = None) -> int:
+    """Delete usage rows older than the retention period. Returns how many went. 0 days keeps all.
+
+    The app role cannot delete usage rows, so this goes through one narrow database function that
+    takes only a cutoff time.
+    """
+    if retention_days <= 0:
+        return 0
+    cutoff = (now or datetime.now(UTC)) - timedelta(days=retention_days)
+    async with engine.begin() as conn:
+        row = await conn.execute(text("SELECT atlas_prune_usage(:cutoff)"), {"cutoff": cutoff})
+        return int(row.scalar_one())

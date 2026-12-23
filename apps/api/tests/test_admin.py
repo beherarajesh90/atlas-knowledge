@@ -349,3 +349,27 @@ def test_the_wait_is_written_for_people() -> None:
     assert (
         "1 question an hour" not in rate_limited(5, "x").detail
     )  # the wording comes from the caller
+
+
+async def test_old_usage_rows_are_pruned_and_recent_ones_stay(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    from datetime import UTC, datetime, timedelta
+
+    from atlas.usage import prune
+
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    await ask(org["kim"], t)
+    await ask(org["kim"], t)
+    kim_id = uuid.UUID(await org["kim"].user_id())
+
+    async def count() -> int:
+        async with request_session(engine, user_id=kim_id, tenant_id=t) as db:
+            return int((await db.execute(text("SELECT count(*) FROM usage_events"))).scalar_one())
+
+    assert await count() == 2
+    assert await prune(engine, 0) == 0  # zero days means keep everything
+    assert await prune(engine, 400) == 0  # nothing is that old yet
+    assert await count() == 2
+    later = datetime.now(UTC) + timedelta(days=500)
+    assert await prune(engine, 400, now=later) == 2
+    assert await count() == 0

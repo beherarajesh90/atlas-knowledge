@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     # Embeddings and the search index. The vector size must match the model.
     embedding_provider: str = "fastembed"  # "fastembed" runs locally; "hash" is for tests
     embedding_model: str = "BAAI/bge-small-en-v1.5"
+    usage_retention_days: int = 400  # usage rows older than this are deleted; 0 keeps them
     embedding_threads: int = 2  # math threads one embedding call may use
     embedding_concurrency: int = 4  # embedding calls allowed to run at the same moment
     embedding_dimension: int = 384

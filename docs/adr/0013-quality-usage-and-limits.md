@@ -24,4 +24,4 @@ Caching answers: answers take about a second, and a cache shared across people r
 
 ## Consequences
 
-Every question now costs one extra short transaction step and one row. The usage table grows with traffic and needs a retention policy before real use. Limits count attempts, including ones that fail or are stopped, which is deliberate: they cost the same.
+Every question now costs one extra short transaction step and one row. The usage table grows with traffic, so rows older than `ATLAS_USAGE_RETENTION_DAYS` (default 400, 0 keeps them) are deleted. The maintenance service does this hourly through one database function that takes only a cutoff time (migration 0008); the app role still cannot delete usage rows, so nobody can erase their own usage to get around a limit. Limits count attempts, including ones that fail or are stopped, which is deliberate: they cost the same.

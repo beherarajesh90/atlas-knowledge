@@ -1,9 +1,10 @@
-"""Background maintenance: apply index changes and re-send stuck ingestion jobs.
+"""Background maintenance: apply index changes, re-send stuck ingestion jobs, prune old usage.
 
 Run:  python -m atlas.maintenance
 """
 
 import asyncio
+import time
 
 import structlog
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -13,6 +14,7 @@ from atlas.config import get_settings
 from atlas.ingestion.pipeline import recover_jobs, relay_outbox
 from atlas.ingestion.runtime import build_runtime
 from atlas.observability.logging import configure_logging
+from atlas.usage import prune
 
 log = structlog.get_logger()
 
@@ -23,8 +25,14 @@ async def main(interval: float = 5.0) -> None:
     rt = build_runtime(settings)
     engine = create_async_engine(settings.database_url, poolclass=NullPool)
     log.info("maintenance_started")
+    next_prune = 0.0
     while True:
         try:
+            if time.monotonic() >= next_prune:
+                removed = await prune(engine, settings.usage_retention_days)
+                next_prune = time.monotonic() + 3600  # retention needs no more than hourly
+                if removed:
+                    log.info("usage_pruned", rows=removed, days=settings.usage_retention_days)
             applied = await relay_outbox(engine, rt)
             resent = await recover_jobs(engine, rt)
             if applied or resent:
