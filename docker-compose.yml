@@ -33,6 +33,7 @@ x-api-env: &api-env
   # Models workspace admins may pick besides ATLAS_LLM_MODEL (comma separated), and prices in
   # dollars per million tokens as JSON, used for cost estimates when the provider gives none.
   ATLAS_LLM_ALLOWED_MODELS: ${ATLAS_LLM_ALLOWED_MODELS:-}
+  ATLAS_ANSWER_MIN_SIMILARITY: ${ATLAS_ANSWER_MIN_SIMILARITY:-0.75}
   ATLAS_LLM_PRICES: ${ATLAS_LLM_PRICES:-{}}
 
 services:

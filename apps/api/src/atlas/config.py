@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     # when the provider does not report a cost.
     llm_allowed_models: str = ""
     llm_prices: str = "{}"
-    answer_min_similarity: float = 0.80
+    answer_min_similarity: float = 0.75
 
     # Readiness probes must answer quickly or be reported as failed.
     readiness_timeout_seconds: float = 2.0

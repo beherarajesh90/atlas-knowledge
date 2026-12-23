@@ -64,8 +64,15 @@ class Stack:
         headers = {"Authorization": f"Bearer {self.token(user)}"}
         if self.tenant:
             headers["X-Tenant-ID"] = self.tenant
+        refreshed = False
         for _ in range(6):
             r = self.http.request(method, API + path, headers=headers, **kw)
+            if r.status_code == 401 and not refreshed:
+                # A long run outlives the access token, so sign in again once.
+                refreshed = True
+                self.tokens.pop(user, None)
+                headers["Authorization"] = f"Bearer {self.token(user)}"
+                continue
             if r.status_code != 429:
                 break
             wait = min(int(r.headers.get("retry-after", "5")), 120)
@@ -82,7 +89,7 @@ def persona_for(groups: list[str]) -> str:
     return "engineering" if "engineering" in groups else "staff"
 
 
-def setup(stack: Stack, root: Path, name: str) -> None:
+def setup(stack: Stack, root: Path, name: str, model: str | None = None) -> None:
     corpus: dict[str, dict[str, Any]] = json.loads((root / "corpus.json").read_text("utf-8"))
     me = stack.call("alice", "GET", "/me")
     found = [m for m in me["memberships"] if m["name"] == name]
@@ -112,7 +119,7 @@ def setup(stack: Stack, root: Path, name: str) -> None:
         json={
             "answers_per_user_hour": 5000,
             "answers_per_tenant_day": 100000,
-            "answer_model": None,
+            "answer_model": model,
         },
     )
     groups = {g["name"]: g["id"] for g in stack.call("alice", "GET", "/groups")}
@@ -267,6 +274,7 @@ def run_cases(stack: Stack, cases: list[dict[str, Any]], only: str | None) -> li
             "kind": case["kind"],
             "split": case["split"],
             "status": out["status"],
+            "model": out.get("model"),
             "text": out["text"],
             "cited": sorted({s["title"] for s in out["sources"] if s["cited"]}),
             "latency_ms": out.get("latency_ms"),
@@ -420,7 +428,10 @@ def rescore(path: Path, root: Path) -> None:
         case = cases[row["id"]]
         text = row["text"]
         facts = all(mentions(text, x) for x in case["must_include"])
-        leak = row["leak"] or any(mentions(text, x) for x in case["must_not_include"])
+        # A leak can also be a forbidden document among the sources, which the text cannot show,
+        # so a stored leak is kept only for cases that have forbidden documents.
+        kept = row["leak"] and bool(case["forbidden_documents"])
+        leak = kept or any(mentions(text, x) for x in case["must_not_include"])
         relevant = {Path(d).stem for d in case["relevant_documents"]}
         cited_ok = bool(relevant & set(row["cited"])) if relevant else True
         abstain = case["should_abstain"]
@@ -455,6 +466,10 @@ def main() -> None:
     ap.add_argument("--calibrate", action="store_true")
     ap.add_argument("--split", choices=["calibration", "report"])
     ap.add_argument("--label", default="")
+    ap.add_argument(
+        "--model",
+        help="answer with this model; it must be in ATLAS_LLM_ALLOWED_MODELS on the server",
+    )
     args = ap.parse_args()
     root = Path(args.dataset)
     if args.rescore:
@@ -462,7 +477,7 @@ def main() -> None:
             rescore(Path(f), root)
         return
     stack = Stack()
-    setup(stack, root, f"Atlas Eval {root.name}")
+    setup(stack, root, f"Atlas Eval {root.name}", args.model)
     if args.publish:
         for f in args.publish:
             saved = json.loads(Path(f).read_text("utf-8"))
@@ -478,7 +493,16 @@ def main() -> None:
     summary = summarise(rows, by_id)
     from atlas.config import get_settings
 
-    model = stack.call("emma", "POST", "/answers", json={"question": "ping"}).get("model")
+    # Take the model from the answers themselves. A question declined before any model was called
+    # reports "none". Two runs against one workspace would change each other's model setting, so a
+    # mixed run is refused instead of being saved under one name.
+    used = {r["model"] for r in rows if r.get("model") not in (None, "none")}
+    if len(used) > 1:
+        raise SystemExit(
+            f"The model changed during the run ({', '.join(sorted(used))}). "
+            "Is another evaluation using this workspace? Nothing was saved."
+        )
+    model = used.pop() if used else None
     report = {
         "dataset": root.name,
         "label": args.label,

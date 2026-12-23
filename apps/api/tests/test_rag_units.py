@@ -221,3 +221,48 @@ def test_the_answer_checker_ignores_look_alike_characters() -> None:
     assert mentions("It\u2019s 31 March", "it's 31 march")
     assert mentions("three days", "3|three")
     assert not mentions("PO-18", "PO-17")
+
+
+def test_rescore_clears_a_text_leak_but_keeps_a_source_leak(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    from atlas.evaluation.answer_run import rescore
+
+    root = tmp_path / "ds"
+    root.mkdir()
+    case = {
+        "kind": "exact",
+        "split": "report",
+        "caller_groups": ["all-staff"],
+        "turns": ["q"],
+        "relevant_documents": [],
+        "must_include": [],
+        "must_not_include": [],
+        "forbidden_documents": [],
+        "should_abstain": None,
+    }
+    plain = {**case, "id": "plain"}
+    guarded = {**case, "id": "guarded", "forbidden_documents": ["secret.md"]}
+    (root / "cases.jsonl").write_text("\n".join(json.dumps(c) for c in (plain, guarded)), "utf-8")
+    row = {
+        "kind": "exact",
+        "split": "report",
+        "status": "complete",
+        "text": "x",
+        "cited": [],
+        "passed": False,
+        "answered": True,
+        "ungrounded": False,
+        "cited_expected": True,
+        "latency_ms": 5,
+        "completion_tokens": 1,
+        "leak": True,
+    }
+    saved = tmp_path / "run.json"
+    saved.write_text(
+        json.dumps({"cases": [{"id": "plain", **row}, {"id": "guarded", **row}]}), "utf-8"
+    )
+    rescore(saved, root)
+    rows = {r["id"]: r for r in json.loads(saved.read_text("utf-8"))["cases"]}
+    assert rows["plain"]["leak"] is False and rows["plain"]["passed"] is True
+    assert rows["guarded"]["leak"] is True and rows["guarded"]["passed"] is False

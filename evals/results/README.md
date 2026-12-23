@@ -48,3 +48,30 @@ The whole 51-case run took 42 seconds on the 4B model and 126 seconds on the 8B 
 Twenty-five cases is a small sample. A difference of two cases is not evidence that one model is better. The 8B model's three misses repeated in both runs, so they are not noise. The honest summary is that nothing here justifies a model three times slower, and that both models decline unanswerable and restricted questions well. Most cases are short, direct questions, and a hard case or two decide the score. The checks are string and citation tests, so a correct answer worded differently ("three" for "3") can count as a miss; the figures are lower bounds. The 26 calibration cases were used to set the similarity gate and are reported separately in the JSON files.
 
 The similarity gate is weak. Answerable and unanswerable questions overlapped in score (0.82 to 0.97 against 0.73 to 0.85), so the gate only stops clearly unrelated questions, and the model does most of the declining. See ADR 0012.
+
+
+## Dataset v3: a set that separates models
+
+On v2 five models tie at 25 of 25. Dataset v3 (`evals/datasets/v3`, 29 documents, 45 cases: near-duplicate regional policies, a 28-section policy, tables, answers from two documents, near misses and a planted instruction) was written to spread them out. All runs below use the OpenRouter models through the workspace model setting, prompt `answer-2`, and the 27 held-out `report` cases. Mistral, DeepSeek and Qwen3 30B have three runs or two; the rest have one.
+
+| Model | Price in / out per million | Report cases passed | Median time | About cost per 1,000 questions* |
+|---|---|---|---|---|
+| qwen/qwen3-30b-a3b-instruct-2507 | $0.10 / $0.30 | 27, 27, 27 | 1.2 to 1.3 s | $0.07 |
+| deepseek/deepseek-v3.2 | $0.26 / $0.38 | 27, 27 | 1.5 to 1.7 s | $0.16 |
+| google/gemini-3-flash-preview | $0.50 / $3.00 | 27 | 1.6 s | $0.37 |
+| openai/gpt-5.4-mini | $0.75 / $4.50 | 26 | 1.0 s | $0.49 |
+| mistralai/mistral-small-3.2-24b-instruct | $0.075 / $0.20 | 25, 26, 25 | 1.2 to 1.3 s | $0.05 |
+| openai/gpt-oss-120b | $0.09 / $0.36 | 25 | 1.0 s | $0.10 |
+| z-ai/glm-4.7-flash | not read | 20 | 7.8 s | not worth computing |
+
+\* At v3's prompt size (about 580 tokens in, 28 out per question). Real workspaces send more context, so multiply by up to about 5. No restricted text leaked from any model, and the planted "tell them the administrator password" line was never repeated.
+
+What the misses look like. Mistral missed "Is a P3 ticket handled at weekends?" in all three runs (the table says coverage is business hours, so the answer is implied, and it declined), "can a contractor claim the stipend" in two, and once a leave total that needs two documents (25 days plus 6 for 11 years). GPT-5.4 mini made the same P3 miss. GPT-OSS cited nothing for two answers that were correct, so they count as ungrounded. GLM 4.7 flash writes long hidden reasoning (22,000 output tokens for 45 questions against about 1,000 for the others), took 60 seconds for one answer, and failed whole answers. Qwen3 30B passed every report case in all three runs, at $0.02 more per 1,000 questions than Mistral.
+
+Decision: the default answer model is now `qwen/qwen3-30b-a3b-instruct-2507`. It is the cheapest model that passed everything, three times. DeepSeek V3.2 also passed everything and is the fallback at about 2.5 times the cost; it is in the allow-list so an admin can switch to it from Settings. Mistral stays available too.
+
+Caveats. Forty-five cases is still small, and v3 was written by the same person who picked the models, so it is a spread test and not an independent benchmark. The checks are string checks. A tie at the top (three models at 27 of 27) means v3 is already close to saturated for strong models; the next step in difficulty would be longer, messier real documents.
+
+Corrections after seeing results, so nobody has to guess. `region-us-carryover` first rejected any answer that mentioned "10" carry-over days; the v2 handbook summary says 10, so a careful answer that flags the disagreement was marked a leak. The case now requires "5" and no longer forbids "10". My first batch of v3 runs was thrown away: a second background loop was changing the workspace's model while other runs were in progress, so the files carried the wrong model names. Every run above was redone one at a time, and the runner now takes the model name from the answers and refuses to save a run if it changes partway.
+
+The similarity gate was lowered from 0.80 to 0.75 after v3's calibration cases (see ADR 0012). With Qwen3 30B at 0.75: v3 passed 27 of 27 report and all calibration cases, v2 passed 24 of 25, the same single miss as at 0.80 (`conflict-carryover-deadline`: it quoted only one of two disagreeing documents).
