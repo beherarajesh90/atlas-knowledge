@@ -51,7 +51,8 @@ test("sharing and people", async ({ browser }) => {
 
   const alice = await newSession(browser, "alice", WORKSPACE);
   await open(alice, "Groups");
-  await expect(alice.getByText("Engineering").first()).toBeVisible();
+  await alice.getByRole("button", { name: /Engineering/ }).click();
+  await expect(alice.getByText("emma@atlas.demo").first()).toBeVisible();
   await shot(alice, "05-groups");
   await open(alice, "Usage");
   await expect(alice.getByRole("heading", { level: 1, name: "Usage" })).toBeVisible();
@@ -71,7 +72,13 @@ test("comparing two evaluation runs, and the phone layout", async ({ browser }) 
   await open(alice, "Quality");
   await expect(alice.getByRole("heading", { name: "Compare two runs" })).toBeVisible();
   await expect(alice.getByText("What changed in the setup")).toBeVisible();
-  await alice.getByRole("heading", { name: "Compare two runs" }).scrollIntoViewIfNeeded();
+  // A run that did worse as the baseline makes the comparison worth looking at.
+  const baseline = alice.getByLabel("Baseline");
+  const weak = baseline.locator("option", { hasText: /glm-4.7-flash/ }).first();
+  await baseline.selectOption((await weak.getAttribute("value")) ?? "");
+  await expect(alice.getByText("What changed in the setup")).toBeVisible();
+  await alice.getByRole("heading", { name: "What changed in the setup" }).scrollIntoViewIfNeeded();
+  await alice.mouse.wheel(0, 380);
   await shot(alice, "09-quality-compare");
 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });

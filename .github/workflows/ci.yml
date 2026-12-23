@@ -50,7 +50,8 @@ jobs:
         run: |
           psql "$ATLAS_TEST_ADMIN_URL" -c "CREATE ROLE atlas_owner NOLOGIN NOBYPASSRLS" \
                                        -c "CREATE ROLE atlas_app NOLOGIN NOBYPASSRLS"
-      - run: ruff check src tests
+      - run: ruff check . && ruff format --check .
+          # the whole tree, including the demo seed and export scripts
       - run: mypy
       - run: pytest -q
       - name: OpenAPI schema is current

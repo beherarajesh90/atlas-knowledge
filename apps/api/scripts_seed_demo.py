@@ -97,7 +97,9 @@ def main() -> None:
     members = {m["email"] for m in call(alice, "GET", "/members", tenant)}
     for name, role in PEOPLE:
         if f"{name}@atlas.demo" not in members:
-            call(alice, "POST", "/invitations", tenant, {"email": f"{name}@atlas.demo", "role": role})
+            call(
+                alice, "POST", "/invitations", tenant, {"email": f"{name}@atlas.demo", "role": role}
+            )
         call(tokens[name], "GET", "/me")  # signing in claims the invitation
     ids = {name: call(tokens[name], "GET", "/me")["user_id"] for name, _ in PEOPLE}
 
