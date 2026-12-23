@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { ApiError, api } from "../api/client";
+import { api } from "../api/client";
 import type { Directory, Doc, Grant, Permission, PrincipalType, Reader, Version } from "../api/types";
 import { Badge, Banner, Button, ErrorState, SkeletonRows, errorText, formatDate } from "../components/ui";
 import { useWorkspace } from "../workspace/WorkspaceContext";
@@ -57,6 +57,7 @@ const KB = 1024;
 const size = (n: number) => (n < KB * KB ? `${Math.max(1, Math.round(n / KB))} KB` : `${(n / KB / KB).toFixed(1)} MB`);
 
 function Files({ doc }: { doc: Doc }) {
+  const canChange = doc.can_manage;
   const qc = useQueryClient();
   const versions = useQuery({
     queryKey: ["versions", doc.id],
@@ -106,6 +107,7 @@ function Files({ doc }: { doc: Doc }) {
           ))}
         </ul>
       )}
+      {canChange ? (
       <div className="inline-form">
         <div className="field grow">
           <label htmlFor="new-version">Upload a new version</label>
@@ -115,6 +117,7 @@ function Files({ doc }: { doc: Doc }) {
           <Button busy={again.isPending} onClick={() => again.mutate()}>Process again</Button>
         ) : null}
       </div>
+      ) : null}
       {upload.isError ? <Banner tone="danger">{errorText(upload.error)}</Banner> : null}
       {again.isError ? <Banner tone="danger">{errorText(again.error)}</Banner> : null}
     </section>
@@ -180,8 +183,15 @@ const key = (g: Pick<Grant, "principal_type" | "principal_id" | "permission">) =
 function Sharing({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
   const { current, role } = useWorkspace();
   const qc = useQueryClient();
-  const acl = useQuery({ queryKey: ["acl", doc.id], queryFn: () => api<Grant[]>(`/documents/${doc.id}/acl`), retry: false });
-  const canManage = !(acl.error instanceof ApiError && acl.error.status === 403);
+  // Only people who can change sharing ask for it. Asking anyway would be refused and logged as
+  // a denied access attempt.
+  const canManage = doc.can_manage || role === "admin";
+  const acl = useQuery({
+    queryKey: ["acl", doc.id],
+    queryFn: () => api<Grant[]>(`/documents/${doc.id}/acl`),
+    retry: false,
+    enabled: canManage,
+  });
   const directory = useQuery({ queryKey: ["directory"], queryFn: () => api<Directory>("/directory"), retry: false, enabled: acl.isSuccess });
   const readers = useQuery({
     queryKey: ["readers", doc.id],
@@ -214,12 +224,12 @@ function Sharing({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
   });
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  if (acl.isPending) return <SkeletonRows rows={3} cols={2} />;
   if (!canManage) {
     return (
       <p className="locked"><Lock size={14} aria-hidden="true" /> You can read this document. Only its owner and people with manage access can see or change who else can.</p>
     );
   }
+  if (acl.isPending) return <SkeletonRows rows={3} cols={2} />;
   if (acl.isError) return <ErrorState error={acl.error} retry={() => void acl.refetch()} />;
   if (!draft) return null;
 

@@ -44,30 +44,88 @@ async def _claim(engine: AsyncEngine, tenant_id: uuid.UUID, job_id: uuid.UUID): 
         ).first()
 
 
-async def _finish_failed(
-    engine: AsyncEngine,
-    tenant_id: uuid.UUID,
-    job_id: uuid.UUID,
-    version_id: uuid.UUID,
-    code: str,
-    message: str,
-) -> None:
+async def _fail_exhausted(engine: AsyncEngine, tenant_id: uuid.UUID, job_id: uuid.UUID) -> bool:
+    """A job whose workers keep dying (the file crashes the parser, or the machine runs out of
+    memory) never reports its own failure. Once its last lease has expired with no attempts
+    left, mark it failed so it stops being re-sent and shows up as failed."""
     async with request_session(engine, tenant_id=tenant_id) as db:
-        await db.execute(
-            text(
-                "UPDATE ingestion_jobs SET status = 'failed', error_code = :c, error_message = :m,"
-                " locked_until = NULL, finished_at = now(), updated_at = now()"
-                " WHERE id = :j AND tenant_id = app_tenant()"
-            ),
-            {"j": job_id, "c": code, "m": message[:300]},
-        )
+        row = (
+            await db.execute(
+                text(
+                    "UPDATE ingestion_jobs SET status = 'failed', error_code = 'worker_crashed',"
+                    " error_message = 'Processing kept stopping unexpectedly.',"
+                    " locked_until = NULL, finished_at = now(), updated_at = now()"
+                    " WHERE id = :j AND tenant_id = app_tenant() AND status = 'running'"
+                    " AND locked_until < now() AND attempt_count >= max_attempts"
+                    " RETURNING version_id"
+                ),
+                {"j": job_id},
+            )
+        ).first()
+        if row is None:
+            return False
         await db.execute(
             text(
                 "UPDATE document_versions SET status = 'failed'"
                 " WHERE id = :v AND tenant_id = app_tenant()"
             ),
-            {"v": version_id},
+            {"v": row[0]},
         )
+        return True
+
+
+async def _renew(
+    engine: AsyncEngine, tenant_id: uuid.UUID, job_id: uuid.UUID, attempt: int
+) -> None:
+    """Extend the lease, and stop this worker if it has been replaced by a newer attempt."""
+    async with request_session(engine, tenant_id=tenant_id) as db:
+        n = (
+            await db.execute(
+                text(
+                    "UPDATE ingestion_jobs SET locked_until = now() + make_interval(mins => :lock)"
+                    " WHERE id = :j AND tenant_id = app_tenant() AND status = 'running'"
+                    " AND attempt_count = :a RETURNING 1"
+                ),
+                {"j": job_id, "lock": LOCK_MINUTES, "a": attempt},
+            )
+        ).first()
+    if n is None:
+        raise LeaseLost
+
+
+class LeaseLost(Exception):
+    """Another worker has taken over this job."""
+
+
+async def _finish_failed(
+    engine: AsyncEngine,
+    tenant_id: uuid.UUID,
+    job_id: uuid.UUID,
+    attempt: int,
+    version_id: uuid.UUID,
+    code: str,
+    message: str,
+) -> None:
+    async with request_session(engine, tenant_id=tenant_id) as db:
+        done = (
+            await db.execute(
+                text(
+                    "UPDATE ingestion_jobs SET status = 'failed', error_code = :c,"
+                    " error_message = :m, locked_until = NULL, finished_at = now(),"
+                    " updated_at = now() WHERE id = :j AND tenant_id = app_tenant()"
+                    " AND attempt_count = :a RETURNING 1"
+                ),
+                {"j": job_id, "c": code, "m": message[:300], "a": attempt},
+            )
+        ).first()
+        if done is not None:
+            await db.execute(
+                text(
+                    "UPDATE document_versions SET status = 'failed'"
+                    " WHERE id = :v AND tenant_id = app_tenant()"
+                ),
+                {"v": version_id},
+            )
 
 
 async def process_job(
@@ -75,19 +133,30 @@ async def process_job(
 ) -> Outcome:
     claimed = await _claim(engine, tenant_id, job_id)
     if claimed is None:
+        if await _fail_exhausted(engine, tenant_id, job_id):
+            log.warning("ingestion_gave_up", job_id=str(job_id))
+            return "failed"
         return "skipped"
     version_id, document_id, attempt, max_attempts = claimed
     try:
-        await _run(engine, rt, tenant_id, document_id, version_id)
+        await _run(engine, rt, tenant_id, job_id, attempt, document_id, version_id)
+    except LeaseLost:
+        return "skipped"
     except ParseError as exc:
-        await _finish_failed(engine, tenant_id, job_id, version_id, exc.code, exc.message)
+        await _finish_failed(engine, tenant_id, job_id, attempt, version_id, exc.code, exc.message)
         log.info("ingestion_failed", job_id=str(job_id), code=exc.code)
         return "failed"
     except Exception as exc:
         log.warning("ingestion_error", job_id=str(job_id), attempt=attempt, exc_info=True)
         if attempt >= max_attempts:
             await _finish_failed(
-                engine, tenant_id, job_id, version_id, "processing_error", type(exc).__name__
+                engine,
+                tenant_id,
+                job_id,
+                attempt,
+                version_id,
+                "processing_error",
+                type(exc).__name__,
             )
             return "failed"
         async with request_session(engine, tenant_id=tenant_id) as db:
@@ -95,27 +164,36 @@ async def process_job(
                 text(
                     "UPDATE ingestion_jobs SET status = 'queued', locked_until = NULL,"
                     " error_code = 'retrying', error_message = :m, updated_at = now()"
-                    " WHERE id = :j AND tenant_id = app_tenant()"
+                    " WHERE id = :j AND tenant_id = app_tenant() AND attempt_count = :a"
                 ),
-                {"j": job_id, "m": type(exc).__name__},
+                {"j": job_id, "m": type(exc).__name__, "a": attempt},
             )
         return "retry"
     async with request_session(engine, tenant_id=tenant_id) as db:
-        await db.execute(
-            text(
-                "UPDATE ingestion_jobs SET status = 'succeeded', locked_until = NULL,"
-                " finished_at = now(), updated_at = now()"
-                " WHERE id = :j AND tenant_id = app_tenant()"
-            ),
-            {"j": job_id},
-        )
-    return "succeeded"
+        done = (
+            await db.execute(
+                text(
+                    "UPDATE ingestion_jobs SET status = 'succeeded', locked_until = NULL,"
+                    " finished_at = now(), updated_at = now()"
+                    " WHERE id = :j AND tenant_id = app_tenant() AND attempt_count = :a"
+                    " RETURNING 1"
+                ),
+                {"j": job_id, "a": attempt},
+            )
+        ).first()
+    return "succeeded" if done is not None else "skipped"
+
+
+EMBED_BATCH = 64
+INDEX_BATCH = 200
 
 
 async def _run(
     engine: AsyncEngine,
     rt: Runtime,
     tenant_id: uuid.UUID,
+    job_id: uuid.UUID,
+    attempt: int,
     document_id: uuid.UUID,
     version_id: uuid.UUID,
 ) -> None:
@@ -134,13 +212,15 @@ async def _run(
     storage_key, mime, number = v
 
     data = await rt.store.get(storage_key)
-    sections = parse(mime, data)
-    chunks = chunk_sections(sections)
+    chunks = chunk_sections(parse(mime, data))
     # Headings go into the embedded text so a passage keeps its context in vector space.
-    vectors = await rt.embedder.embed_documents(
-        [f"{c.section}\n{c.text}" if c.section else c.text for c in chunks]
-    )
+    inputs = [f"{c.section}\n{c.text}" if c.section else c.text for c in chunks]
+    vectors: list[list[float]] = []
+    for i in range(0, len(inputs), EMBED_BATCH):
+        await _renew(engine, tenant_id, job_id, attempt)
+        vectors += await rt.embedder.embed_documents(inputs[i : i + EMBED_BATCH])
 
+    await _renew(engine, tenant_id, job_id, attempt)
     async with request_session(engine, tenant_id=tenant_id) as db:
         await db.execute(
             text("DELETE FROM chunks WHERE version_id = :v AND tenant_id = app_tenant()"),
@@ -164,23 +244,25 @@ async def _run(
                 },
             )
 
-    await rt.index.upsert(
-        [
-            IndexedChunk(
-                chunk_id=chunk_id(version_id, c.ordinal),
-                tenant_id=tenant_id,
-                document_id=document_id,
-                version_id=version_id,
-                ordinal=c.ordinal,
-                text=c.text,
-                section=c.section,
-                principals=principals,
-                embedding=vec,
-            )
-            for c, vec in zip(chunks, vectors, strict=True)
-        ]
-    )
+    indexed = [
+        IndexedChunk(
+            chunk_id=chunk_id(version_id, c.ordinal),
+            tenant_id=tenant_id,
+            document_id=document_id,
+            version_id=version_id,
+            ordinal=c.ordinal,
+            text=c.text,
+            section=c.section,
+            principals=principals,
+            embedding=vec,
+        )
+        for c, vec in zip(chunks, vectors, strict=True)
+    ]
+    for i in range(0, len(indexed), INDEX_BATCH):
+        await _renew(engine, tenant_id, job_id, attempt)
+        await rt.index.upsert(indexed[i : i + INDEX_BATCH])
 
+    await _renew(engine, tenant_id, job_id, attempt)
     async with request_session(engine, tenant_id=tenant_id) as db:
         await db.execute(
             text(
@@ -241,6 +323,13 @@ async def relay_outbox(engine: AsyncEngine, rt: Runtime, limit: int = 50) -> int
                 ).scalar_one_or_none()
                 if op == "delete_document" or status in (None, "deleted"):
                     await rt.index.delete_document(tenant_id, document_id)
+                    # The passages are copies of the document's text, so they go with it.
+                    await db.execute(
+                        text(
+                            "DELETE FROM chunks WHERE document_id = :d AND tenant_id = app_tenant()"
+                        ),
+                        {"d": document_id},
+                    )
                 else:
                     await rt.index.set_principals(
                         tenant_id, document_id, await document_principals(db, document_id)

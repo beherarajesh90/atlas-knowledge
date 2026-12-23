@@ -2,7 +2,8 @@
 
 `fastembed` runs a small open model locally (ONNX, no GPU needed). `hash` is a deterministic
 bag-of-words projection used by tests and CI, so they need no model download. The model id is
-stored with every index so a change forces a rebuild rather than mixing vector spaces.
+stored in the index mapping, and the index refuses a different model, so a change forces a
+rebuild rather than mixing vector spaces.
 """
 
 import asyncio

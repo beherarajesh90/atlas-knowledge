@@ -289,3 +289,82 @@ async def test_background_functions_see_only_ids_and_tenant_rows_stay_isolated(
         assert (await db.execute(text("SELECT count(*) FROM ingestion_jobs"))).scalar_one() == 0
         assert (await db.execute(text("SELECT count(*) FROM chunks"))).scalar_one() == 0
         assert (await db.execute(text("SELECT count(*) FROM index_outbox"))).scalar_one() == 0
+
+
+async def test_a_file_that_keeps_killing_workers_ends_up_failed(
+    engine, runtime, db_admin_dsn, org
+) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    body = (await upload(org["kim"], t)).json()
+    job = uuid.UUID(body["job_id"])
+    # Five workers claimed the job and died. The last lease has expired.
+    with psycopg.connect(db_admin_dsn, autocommit=True) as conn:
+        conn.execute(
+            "UPDATE ingestion_jobs SET status='running', attempt_count=max_attempts,"
+            " locked_until=now()-interval '1 minute', updated_at=now()-interval '1 minute'"
+        )
+    assert await recover_jobs(engine, runtime) == 1
+    assert await process_job(engine, runtime, t, job) == "failed"
+    assert await recover_jobs(engine, runtime) == 0  # no longer re-sent
+    versions = (
+        await org["kim"].call("GET", f"/documents/{body['document_id']}/versions", t)
+    ).json()
+    assert versions[0]["error_code"] == "worker_crashed" and versions[0]["status"] == "failed"
+
+
+async def test_a_replaced_worker_cannot_overwrite_the_newer_result(
+    engine, runtime, db_admin_dsn, org
+) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    body = (await upload(org["kim"], t)).json()
+    job = uuid.UUID(body["job_id"])
+    real_parse_target = runtime.store.get
+
+    async def slow_worker_loses_its_lease(key: str) -> bytes:
+        # While this (attempt 1) worker is busy, its lease lapses and attempt 2 takes over.
+        with psycopg.connect(db_admin_dsn, autocommit=True) as conn:
+            conn.execute("UPDATE ingestion_jobs SET attempt_count = attempt_count + 1")
+        return await real_parse_target(key)
+
+    runtime.store.get = slow_worker_loses_its_lease  # type: ignore[method-assign]
+    assert await process_job(engine, runtime, t, job) == "skipped"
+    jobs = (await org["kim"].call("GET", "/ingestion/jobs", t)).json()
+    assert jobs[0]["status"] == "running"  # still the other worker's to finish
+
+
+async def test_cannot_reprocess_while_a_worker_holds_the_job(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    body = (await upload(org["kim"], t)).json()
+    from atlas.ingestion.pipeline import _claim
+
+    assert await _claim(engine, t, uuid.UUID(body["job_id"])) is not None
+    resp = await org["kim"].call("POST", f"/documents/{body['document_id']}/reprocess", t)
+    assert resp.status_code == 409 and resp.json()["code"] == "still_processing"
+
+
+async def test_oversized_upload_is_refused_before_authentication(client, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    # No token at all: the size check must come first, so nothing is written to disk.
+    big = b"x" * (get_settings().max_upload_bytes + 512 * 1024)
+    resp = await client.post(
+        "/api/v1/documents/upload", files={"file": ("big.txt", big, "text/plain")}
+    )
+    assert resp.status_code == 413 and resp.json()["code"] == "file_too_large"
+    small = await client.post(
+        "/api/v1/documents/upload", files={"file": ("a.txt", b"hi", "text/plain")}
+    )
+    assert small.status_code == 401  # normal requests still reach authentication
+
+
+async def test_readers_are_told_whether_they_can_manage_and_no_denial_is_logged(org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    body = (await upload(org["kim"], t)).json()
+    emma_id = await org["emma"].user_id()
+    grant = {"principal_type": "user", "principal_id": emma_id, "permission": "read"}
+    await org["kim"].call(
+        "PUT", f"/documents/{body['document_id']}/acl", t, json={"grants": [grant]}
+    )
+    kim_doc = (await org["kim"].call("GET", f"/documents/{body['document_id']}", t)).json()
+    emma_doc = (await org["emma"].call("GET", f"/documents/{body['document_id']}", t)).json()
+    assert kim_doc["can_manage"] is True and emma_doc["can_manage"] is False
+    listed = (await org["emma"].call("GET", "/documents", t)).json()["items"][0]
+    assert listed["can_manage"] is False

@@ -21,6 +21,8 @@ export interface Doc {
   /** State of the newest upload: none, pending, ready or failed. */
   ingest_status: "none" | "pending" | "ready" | "failed";
   searchable: boolean;
+  /** The caller owns the document or holds a manage grant. */
+  can_manage: boolean;
 }
 export interface Version {
   id: string;

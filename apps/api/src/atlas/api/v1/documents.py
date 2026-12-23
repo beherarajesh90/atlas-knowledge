@@ -39,6 +39,8 @@ class DocumentOut(BaseModel):
     # State of the newest upload: none (no file yet), pending, ready or failed.
     ingest_status: str = "none"
     searchable: bool = False
+    # Whether the caller owns the document or holds a manage grant (content controls).
+    can_manage: bool = False
 
 
 class DocumentPage(BaseModel):
@@ -57,6 +59,7 @@ def _row(r: Sequence[Any]) -> DocumentOut:
         filename=r[6],
         ingest_status=r[7] or "none",
         searchable=bool(r[8]),
+        can_manage=bool(r[9]),
     )
 
 
@@ -67,7 +70,7 @@ _LATEST = (
 _COLS = (
     "d.id, d.title, d.owner_id, d.status, d.created_at, o.email,"
     f" ({_LATEST.format(c='v.filename')}), ({_LATEST.format(c='v.status')}),"
-    " d.current_version_id IS NOT NULL"
+    f" d.current_version_id IS NOT NULL, {acl_sql.CAN_MANAGE}"
 )
 _FROM = "documents d JOIN users o ON o.id = d.owner_id"
 
@@ -205,8 +208,8 @@ async def _load_for_access(
     if r is None:
         raise not_found("document", audit=True)
     content_ok = can_read_content_by_role(ctx.role)
-    can_manage = bool(r[9]) and content_ok
-    can_read = bool(r[10]) and content_ok
+    can_manage = bool(r[10]) and content_ok
+    can_read = bool(r[11]) and content_ok
     allowed = (
         can_manage or can_manage_workspace(ctx.role) or (level == "view" and ctx.role == "auditor")
     )
@@ -214,7 +217,7 @@ async def _load_for_access(
         if can_read:
             raise forbidden("You can read this document but not manage it.")
         raise not_found("document", audit=True)
-    return _row(r), bool(r[11])
+    return _row(r), bool(r[12])
 
 
 @router.get("/documents/{document_id}", response_model=DocumentOut)

@@ -35,7 +35,9 @@ CANDIDATES = 50
 async def run(dataset: Dataset, root: Path, embedder: Embedder, opensearch_url: str) -> dict:  # type: ignore[type-arg]
     tenant = uuid.uuid4()
     name = f"atlas-eval-{uuid.uuid4().hex[:8]}"
-    index = OpenSearchIndex(opensearch_url, name, embedder.dimension, refresh=True)
+    index = OpenSearchIndex(
+        opensearch_url, name, embedder.dimension, refresh=True, model_id=embedder.model_id
+    )
     await index.ensure()
     chunk_doc: dict[uuid.UUID, str] = {}
     try:
@@ -79,10 +81,12 @@ async def run(dataset: Dataset, root: Path, embedder: Embedder, opensearch_url: 
             semantic = await index.knn(
                 tenant, principals, await embedder.embed_query(case.question), CANDIDATES
             )
+            lex_ids = [i for i, _ in lexical]
+            sem_ids = [i for i, _ in semantic]
             rankings = {
-                "bm25": lexical,
-                "vector": semantic,
-                "hybrid": [cid for cid, _ in fuse([lexical, semantic])],
+                "bm25": lex_ids,
+                "vector": sem_ids,
+                "hybrid": [cid for cid, _ in fuse([lex_ids, sem_ids])],
             }
             visible = dataset.visible_to(case.caller_groups)
             row: dict = {"id": case.id, "kind": case.kind}  # type: ignore[type-arg]

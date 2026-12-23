@@ -9,6 +9,7 @@ from atlas.config import get_settings
 from atlas.db.session import make_engine
 from atlas.errors import install_error_handlers
 from atlas.ingestion.runtime import build_runtime
+from atlas.observability.body_limit import UploadSizeLimit
 from atlas.observability.logging import configure_logging
 from atlas.observability.middleware import RequestIdMiddleware
 from atlas.observability.tracing import setup_tracing
@@ -36,6 +37,7 @@ def create_app() -> FastAPI:
         redoc_url=None,
         lifespan=lifespan,
     )
+    app.add_middleware(UploadSizeLimit, max_file_bytes=settings.max_upload_bytes)
     app.add_middleware(RequestIdMiddleware)
     install_error_handlers(app)
     app.include_router(health.router)

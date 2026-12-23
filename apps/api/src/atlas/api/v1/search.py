@@ -33,6 +33,9 @@ class Hit(BaseModel):
     page: int | None
     text: str
     score: float
+    # Cosine similarity of the passage to the question (0 to 1), or None when only keyword search
+    # found it. Answer generation uses this to decide when nothing relevant was found.
+    similarity: float | None = None
 
 
 class SearchOut(BaseModel):
@@ -68,10 +71,12 @@ async def search_chunks(
     db: AsyncSession, rt: Runtime, ctx: RequestContext, query: str, limit: int
 ) -> list[Hit]:
     principals = await caller_principals(db, ctx)
+    await rt.index.ensure()
     vector = await rt.embedder.embed_query(query)
     lexical = await rt.index.bm25(ctx.tenant_id, principals, query, CANDIDATES)
     semantic = await rt.index.knn(ctx.tenant_id, principals, vector, CANDIDATES)
-    fused = fuse([lexical, semantic])
+    similarity = dict(semantic)
+    fused = fuse([[i for i, _ in lexical], [i for i, _ in semantic]])
     if not fused:
         return []
     ids = [cid for cid, _ in fused]
@@ -104,6 +109,7 @@ async def search_chunks(
                     page=r[4],
                     text=r[5],
                     score=round(score, 5),
+                    similarity=round(similarity[cid], 4) if cid in similarity else None,
                 )
             )
         if len(hits) == limit:

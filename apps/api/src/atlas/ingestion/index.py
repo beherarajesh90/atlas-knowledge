@@ -42,10 +42,10 @@ class SearchIndex(Protocol):
     ) -> None: ...
     async def bm25(
         self, tenant_id: uuid.UUID, principals: list[str], query: str, k: int
-    ) -> list[uuid.UUID]: ...
+    ) -> list[tuple[uuid.UUID, float]]: ...
     async def knn(
         self, tenant_id: uuid.UUID, principals: list[str], vector: list[float], k: int
-    ) -> list[uuid.UUID]: ...
+    ) -> list[tuple[uuid.UUID, float]]: ...
 
 
 def _filter(tenant_id: uuid.UUID, principals: list[str]) -> dict[str, Any]:
@@ -60,7 +60,10 @@ def _filter(tenant_id: uuid.UUID, principals: list[str]) -> dict[str, Any]:
 
 
 class OpenSearchIndex:
-    def __init__(self, url: str, name: str, dimension: int, *, refresh: bool = False) -> None:
+    def __init__(
+        self, url: str, name: str, dimension: int, *, refresh: bool = False, model_id: str = ""
+    ) -> None:
+        self._model_id = model_id
         self._url = url.rstrip("/")
         self._name = name
         self._dim = dimension
@@ -76,6 +79,9 @@ class OpenSearchIndex:
         body = {
             "settings": {"index": {"knn": True, "number_of_shards": 1, "number_of_replicas": 0}},
             "mappings": {
+                # The embedding model is part of the index: vectors from two models in one
+                # index would be compared as if they meant the same thing.
+                "_meta": {"embedding_model": self._model_id},
                 "properties": {
                     "tenant_id": {"type": "keyword"},
                     "document_id": {"type": "keyword"},
@@ -93,13 +99,21 @@ class OpenSearchIndex:
                             "engine": "lucene",
                         },
                     },
-                }
+                },
             },
         }
         async with self._client() as c:
             r = await c.put(f"/{self._name}", json=body)
-            if r.status_code >= 400 and "resource_already_exists" not in r.text:
-                r.raise_for_status()
+            if r.status_code >= 400:
+                if "resource_already_exists" not in r.text:
+                    r.raise_for_status()
+                existing = (await c.get(f"/{self._name}/_mapping")).json()
+                meta = existing[self._name]["mappings"].get("_meta", {})
+                if self._model_id and meta.get("embedding_model") != self._model_id:
+                    raise RuntimeError(
+                        f"index {self._name} holds vectors from {meta.get('embedding_model')!r}, "
+                        f"not {self._model_id!r}. Use a new index name and re-ingest."
+                    )
         self._ready = True
 
     async def upsert(self, chunks: list[IndexedChunk]) -> None:
@@ -133,11 +147,19 @@ class OpenSearchIndex:
                 raise RuntimeError("bulk indexing reported item errors")
 
     async def _by_query(self, path: str, body: dict[str, Any]) -> None:
+        """Apply a change to every matching chunk, or raise so the caller retries.
+
+        A by-query request only sees refreshed documents, so refresh first: chunks written a
+        moment ago must not be skipped. Version conflicts and shard failures are errors too, never
+        silently ignored, because the outbox row is marked done when this returns.
+        """
         async with self._client() as c:
-            r = await c.post(
-                f"/{self._name}/{path}?refresh={self._refresh}&conflicts=proceed", json=body
-            )
+            (await c.post(f"/{self._name}/_refresh")).raise_for_status()
+            r = await c.post(f"/{self._name}/{path}?refresh={self._refresh}", json=body)
             r.raise_for_status()
+            out = r.json()
+            if out.get("failures") or out.get("version_conflicts"):
+                raise RuntimeError(f"{path} on {self._name} did not apply to every chunk")
 
     async def delete_other_versions(
         self, tenant_id: uuid.UUID, document_id: uuid.UUID, keep_version: uuid.UUID
@@ -193,15 +215,17 @@ class OpenSearchIndex:
             },
         )
 
-    async def _ids(self, body: dict[str, Any]) -> list[uuid.UUID]:
+    async def _ids(self, body: dict[str, Any]) -> list[tuple[uuid.UUID, float]]:
         async with self._client() as c:
             r = await c.post(f"/{self._name}/_search", json={**body, "_source": False})
+            if r.status_code == 404 and "index_not_found" in r.text:
+                return []  # nothing has been ingested yet
             r.raise_for_status()
-        return [uuid.UUID(h["_id"]) for h in r.json()["hits"]["hits"]]
+        return [(uuid.UUID(h["_id"]), float(h["_score"])) for h in r.json()["hits"]["hits"]]
 
     async def bm25(
         self, tenant_id: uuid.UUID, principals: list[str], query: str, k: int
-    ) -> list[uuid.UUID]:
+    ) -> list[tuple[uuid.UUID, float]]:
         return await self._ids(
             {
                 "size": k,
@@ -223,7 +247,8 @@ class OpenSearchIndex:
 
     async def knn(
         self, tenant_id: uuid.UUID, principals: list[str], vector: list[float], k: int
-    ) -> list[uuid.UUID]:
+    ) -> list[tuple[uuid.UUID, float]]:
+        """Scores are cosine similarity mapped to 0..1 (OpenSearch's cosinesimil convention)."""
         return await self._ids(
             {
                 "size": k,
@@ -290,17 +315,17 @@ class MemoryIndex:
 
     async def bm25(
         self, tenant_id: uuid.UUID, principals: list[str], query: str, k: int
-    ) -> list[uuid.UUID]:
+    ) -> list[tuple[uuid.UUID, float]]:
         q = set(re.findall(r"\w+", query.lower()))
         scored = [
             (len(q & set(re.findall(r"\w+", v.text.lower()))), v.chunk_id)
             for v in self._visible(tenant_id, principals)
         ]
-        return [i for s, i in sorted(scored, key=lambda x: -x[0])[:k] if s > 0]
+        return [(i, float(s)) for s, i in sorted(scored, key=lambda x: -x[0])[:k] if s > 0]
 
     async def knn(
         self, tenant_id: uuid.UUID, principals: list[str], vector: list[float], k: int
-    ) -> list[uuid.UUID]:
+    ) -> list[tuple[uuid.UUID, float]]:
         def cos(a: list[float], b: list[float]) -> float:
             return sum(x * y for x, y in zip(a, b, strict=True)) / (
                 math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)) or 1.0
@@ -309,4 +334,4 @@ class MemoryIndex:
         scored = [
             (cos(vector, v.embedding), v.chunk_id) for v in self._visible(tenant_id, principals)
         ]
-        return [i for _, i in sorted(scored, key=lambda x: -x[0])[:k]]
+        return [(i, (1.0 + s) / 2.0) for s, i in sorted(scored, key=lambda x: -x[0])[:k]]

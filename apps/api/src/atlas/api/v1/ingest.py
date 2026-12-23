@@ -295,7 +295,9 @@ async def reprocess(
     r = (
         await db.execute(
             text(
-                "SELECT v.id, v.version_number, j.id FROM document_versions v"
+                "SELECT v.id, v.version_number, j.id,"
+                " (j.status = 'running' AND j.locked_until > now())"
+                " FROM document_versions v"
                 " JOIN ingestion_jobs j ON j.version_id = v.id WHERE v.document_id = :d"
                 " AND v.tenant_id = app_tenant() ORDER BY v.version_number DESC LIMIT 1"
             ),
@@ -305,6 +307,10 @@ async def reprocess(
     if r is None:
         raise ProblemError(
             409, "no_file", "Nothing to process", "This document has no uploaded file."
+        )
+    if r[3]:
+        raise ProblemError(
+            409, "still_processing", "Still processing", "This file is being processed right now."
         )
     await db.execute(
         text(

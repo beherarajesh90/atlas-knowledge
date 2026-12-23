@@ -45,7 +45,8 @@ async def test_filter_inside_knn_still_returns_a_full_page(index) -> None:  # ty
     await index.upsert(mine)
     await index.upsert([chunk(b, uuid.uuid4(), far, ["user:me"]) for _ in range(3)])
     got = await index.knn(a, ["user:me"], near, 3)
-    assert set(got) == {c.chunk_id for c in mine}
+    assert {i for i, _ in got} == {c.chunk_id for c in mine}
+    assert all(0.0 <= score <= 1.0 for _, score in got)
     assert await index.knn(a, ["user:nobody"], near, 3) == []
 
 
@@ -54,7 +55,7 @@ async def test_bm25_filters_by_tenant_and_principal(index) -> None:  # type: ign
     ca = chunk(a, uuid.uuid4(), [1, 0, 0, 0], ["group:g"], text="annual leave policy")
     cb = chunk(b, uuid.uuid4(), [1, 0, 0, 0], ["group:g"], text="annual leave policy")
     await index.upsert([ca, cb])
-    assert await index.bm25(a, ["group:g"], "annual leave", 10) == [ca.chunk_id]
+    assert [i for i, _ in await index.bm25(a, ["group:g"], "annual leave", 10)] == [ca.chunk_id]
     assert await index.bm25(a, ["group:x"], "annual leave", 10) == []
 
 
@@ -65,8 +66,67 @@ async def test_principal_updates_versions_and_deletes(index) -> None:  # type: i
     await index.upsert([old, new])
     await index.set_principals(t, doc, ["user:b"])
     assert await index.bm25(t, ["user:a"], "text", 10) == []
-    assert set(await index.bm25(t, ["user:b"], "text", 10)) == {old.chunk_id, new.chunk_id}
+    ids = {i for i, _ in await index.bm25(t, ["user:b"], "text", 10)}
+    assert ids == {old.chunk_id, new.chunk_id}
     await index.delete_other_versions(t, doc, new.version_id)
-    assert await index.bm25(t, ["user:b"], "text", 10) == [new.chunk_id]
+    assert [i for i, _ in await index.bm25(t, ["user:b"], "text", 10)] == [new.chunk_id]
     await index.delete_document(t, doc)
     assert await index.bm25(t, ["user:b"], "text", 10) == []
+
+
+async def test_searching_before_anything_was_indexed_returns_nothing() -> None:
+    try:
+        async with httpx.AsyncClient(timeout=2) as c:
+            (await c.get(URL)).raise_for_status()
+    except httpx.HTTPError:
+        pytest.skip("OpenSearch not reachable")
+    never_created = OpenSearchIndex(URL, f"atlas-test-{uuid.uuid4().hex[:8]}", 4)
+    t = uuid.uuid4()
+    assert await never_created.bm25(t, ["user:a"], "anything", 5) == []
+    assert await never_created.knn(t, ["user:a"], [1, 0, 0, 0], 5) == []
+
+
+async def test_changes_apply_to_chunks_written_a_moment_ago() -> None:
+    """Production indexes without forcing a refresh. A principal update that arrives right after
+    the upsert must still reach those chunks, or the document would stay unreadable."""
+    try:
+        async with httpx.AsyncClient(timeout=2) as c:
+            (await c.get(URL)).raise_for_status()
+    except httpx.HTTPError:
+        pytest.skip("OpenSearch not reachable")
+    name = f"atlas-test-{uuid.uuid4().hex[:8]}"
+    idx = OpenSearchIndex(URL, name, 4, refresh=False)
+    await idx.ensure()
+    try:
+        t, doc = uuid.uuid4(), uuid.uuid4()
+        ch = chunk(t, doc, [1, 0, 0, 0], ["user:a"], text="late arrival")
+        await idx.upsert([ch])
+        await idx.set_principals(t, doc, ["user:b"])  # immediately, no sleep
+        async with httpx.AsyncClient(timeout=5) as c:
+            await c.post(f"{URL}/{name}/_refresh")
+        assert await idx.bm25(t, ["user:a"], "arrival", 5) == []
+        assert [i for i, _ in await idx.bm25(t, ["user:b"], "arrival", 5)] == [ch.chunk_id]
+        await idx.delete_document(t, doc)
+        async with httpx.AsyncClient(timeout=5) as c:
+            await c.post(f"{URL}/{name}/_refresh")
+        assert await idx.bm25(t, ["user:b"], "arrival", 5) == []
+    finally:
+        async with httpx.AsyncClient(timeout=5) as c:
+            await c.delete(f"{URL}/{name}")
+
+
+async def test_an_index_built_with_another_model_is_refused() -> None:
+    try:
+        async with httpx.AsyncClient(timeout=2) as c:
+            (await c.get(URL)).raise_for_status()
+    except httpx.HTTPError:
+        pytest.skip("OpenSearch not reachable")
+    name = f"atlas-test-{uuid.uuid4().hex[:8]}"
+    try:
+        await OpenSearchIndex(URL, name, 4, model_id="model-a").ensure()
+        await OpenSearchIndex(URL, name, 4, model_id="model-a").ensure()  # same model is fine
+        with pytest.raises(RuntimeError, match="model-a"):
+            await OpenSearchIndex(URL, name, 4, model_id="model-b").ensure()
+    finally:
+        async with httpx.AsyncClient(timeout=5) as c:
+            await c.delete(f"{URL}/{name}")

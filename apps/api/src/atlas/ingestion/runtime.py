@@ -35,11 +35,15 @@ def default_dispatch(tenant_id: uuid.UUID, job_id: uuid.UUID) -> None:
 
 
 def build_runtime(settings: Settings) -> Runtime:
+    embedder = make_embedder(settings)
     return Runtime(
         store=S3Store(settings),
         index=OpenSearchIndex(
-            settings.opensearch_url, settings.index_name, settings.embedding_dimension
+            settings.opensearch_url,
+            settings.index_name,
+            settings.embedding_dimension,
+            model_id=embedder.model_id,
         ),
-        embedder=make_embedder(settings),
+        embedder=embedder,
         dispatch=default_dispatch,
     )
