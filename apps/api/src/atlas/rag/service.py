@@ -53,6 +53,8 @@ class Prepared:
     question: str
     sources: list[Source]
     history: list[Any]
+    # (document id, chunk id) behind earlier turns shown to the model as history.
+    inherited: list[tuple[uuid.UUID, uuid.UUID]]
     early_abstain: bool
 
 
@@ -119,8 +121,9 @@ async def prepare(
         last_question = next((m.content for m in reversed(previous) if m.role == "user"), None)
         query = question
         if last_question and len(question.split()) < 8:
-            query = f"{last_question} {question}"[:500]
-        hits = await search_chunks(db, rt, ctx, query, 12)
+            # Shorten the old question, never the new one.
+            query = f"{last_question[: 500 - len(question) - 1]} {question}"
+        hits = await rt.reranker.rerank(question, await search_chunks(db, rt, ctx, query, 12))
         chosen = select_passages(hits, settings.answer_context_tokens)
         sources = [
             Source(
@@ -148,18 +151,22 @@ async def prepare(
             text("UPDATE conversations SET updated_at = now() WHERE id = :c"),
             {"c": conversation_id},
         )
+    history, inherited = history_for_model(previous)
     return Prepared(
         conversation_id=conversation_id,
         user_message_id=user_message_id,
         question=question,
         sources=sources,
-        history=history_for_model(previous),
+        history=history,
+        inherited=inherited,
         early_abstain=not _relevant(sources, settings.answer_min_similarity),
     )
 
 
-async def _still_readable(db: AsyncSession, sources: list[Source]) -> bool:
-    ids = sorted({uuid.UUID(s.document_id) for s in sources})
+async def _still_readable(db: AsyncSession, prep: "Prepared") -> bool:
+    ids = sorted(
+        {uuid.UUID(s.document_id) for s in prep.sources} | {doc for doc, _ in prep.inherited}
+    )
     if not ids:
         return True
     count = (
@@ -191,7 +198,7 @@ async def _save_answer(
     """Save the assistant message. Returns (id, final status, final text, withheld)."""
     async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
         withheld = False
-        if require_access and record_sources and not await _still_readable(db, prep.sources):
+        if require_access and record_sources and not await _still_readable(db, prep):
             # Access changed while the model was writing. Nothing it wrote is kept or shown.
             content, status, withheld = WITHHELD_TEXT, "cancelled", True
         message_id = uuid.uuid4()
@@ -219,8 +226,8 @@ async def _save_answer(
                 await db.execute(
                     text(
                         "INSERT INTO answer_sources (message_id, tenant_id, user_id, rank,"
-                        " document_id, chunk_id, cited, score, similarity)"
-                        " VALUES (:m, app_tenant(), app_user(), :r, :d, :ch, :ci, :sc, :si)"
+                        " document_id, chunk_id, cited, score, similarity, inherited)"
+                        " VALUES (:m, app_tenant(), app_user(), :r, :d, :ch, :ci, :sc, :si, false)"
                     ),
                     {
                         "m": message_id,
@@ -231,6 +238,19 @@ async def _save_answer(
                         "sc": s.score,
                         "si": s.similarity,
                     },
+                )
+            # Passages behind earlier turns the model was shown as history. They are checked
+            # when this answer is read, but never displayed as its own citations.
+            shown = {(uuid.UUID(s.document_id), uuid.UUID(s.chunk_id)) for s in prep.sources}
+            extra = [ref for ref in prep.inherited if ref not in shown]
+            for offset, (doc_id, chunk_id) in enumerate(extra, start=len(prep.sources) + 1):
+                await db.execute(
+                    text(
+                        "INSERT INTO answer_sources (message_id, tenant_id, user_id, rank,"
+                        " document_id, chunk_id, cited, inherited)"
+                        " VALUES (:m, app_tenant(), app_user(), :r, :d, :ch, false, true)"
+                    ),
+                    {"m": message_id, "r": offset, "d": doc_id, "ch": chunk_id},
                 )
         await db.execute(
             text("UPDATE conversations SET updated_at = now() WHERE id = :c"),

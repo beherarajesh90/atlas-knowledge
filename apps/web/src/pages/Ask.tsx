@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { MessageSquarePlus, Pencil, Send, Square, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -242,6 +242,18 @@ function Title({ convo }: { convo: ConversationDetail }) {
   );
 }
 
+// The server saves a stopped answer a moment after the connection closes, so look again shortly.
+function refreshSoon(qc: QueryClient) {
+  void qc.invalidateQueries({ queryKey: ["conversation"] });
+  void qc.invalidateQueries({ queryKey: ["conversations"] });
+  for (const ms of [700, 2500]) {
+    window.setTimeout(() => {
+      void qc.invalidateQueries({ queryKey: ["conversation"] });
+      void qc.invalidateQueries({ queryKey: ["conversations"] });
+    }, ms);
+  }
+}
+
 export function AskPage() {
   const { role, current } = useWorkspace();
   const { conversationId } = useParams<{ conversationId?: string }>();
@@ -259,6 +271,8 @@ export function AskPage() {
   // How many saved messages the conversation had when the current question was asked, so the
   // live bubble and the saved copy are never both on screen.
   const baseCount = useRef(0);
+  // The conversation the answer in progress belongs to (undefined until the server names it).
+  const liveFor = useRef<string | undefined>(undefined);
 
   const convo = useQuery({
     queryKey: ["conversation", conversationId],
@@ -269,8 +283,19 @@ export function AskPage() {
 
   // Stop any answer in progress when the page is left.
   useEffect(() => () => abort.current?.abort(), []);
-  // Another conversation means another set of sources.
-  useEffect(() => setSelected(null), [conversationId]);
+  // Another conversation means another set of sources, and an answer still being written for the
+  // old one must not appear in the new one.
+  useEffect(() => {
+    setSelected(null);
+    setNotice(null);
+    if (abort.current && liveFor.current !== conversationId) {
+      abort.current.abort();
+      abort.current = null;
+      setLive(null);
+      refreshSoon(qc);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId]);
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [live?.text, live?.phase, convo.data?.messages.length]);
@@ -282,6 +307,7 @@ export function AskPage() {
   async function ask(question: string) {
     const controller = new AbortController();
     abort.current = controller;
+    liveFor.current = idRef.current;
     baseCount.current = convo.data?.messages.length ?? 0;
     setNotice(null);
     setLive({ question, sources: [], text: "", phase: "searching" });
@@ -297,6 +323,7 @@ export function AskPage() {
         {
           onMeta: (id) => {
             newId = id;
+            liveFor.current = id;
             if (!idRef.current) nav(`/ask/${id}`, { replace: true });
           },
           onSources: (sources) => setLive((l) => (l ? { ...l, sources } : l)),
@@ -311,8 +338,11 @@ export function AskPage() {
         controller.signal,
       );
     } catch (err) {
-      fail("error", errorText(err));
+      if (!controller.signal.aborted) fail("error", errorText(err));
     }
+    // Stopped, or the person moved to another conversation: whoever did that already tidied up.
+    if (abort.current !== controller) return;
+    abort.current = null;
     // Reload what the server saved. It is the validated version: unknown citations removed, and
     // an answer whose source access changed is withheld.
     await qc.invalidateQueries({ queryKey: ["conversations"] });
@@ -322,9 +352,10 @@ export function AskPage() {
 
   function stop() {
     abort.current?.abort();
+    abort.current = null;
     setAnnounce("Stopped");
     setLive(null);
-    void qc.invalidateQueries({ queryKey: ["conversation"] });
+    refreshSoon(qc);
   }
 
   function submit(e?: FormEvent) {
@@ -355,7 +386,7 @@ export function AskPage() {
         description="Answers come only from documents you can read, and every claim points to its source."
       />
       <div className={`ask${selected ? " with-source" : ""}`}>
-        <History activeId={conversationId} onNew={() => { abort.current?.abort(); setLive(null); setNotice(null); nav("/ask"); }} />
+        <History activeId={conversationId} onNew={() => { abort.current?.abort(); abort.current = null; setLive(null); setNotice(null); refreshSoon(qc); nav("/ask"); }} />
         <section className="thread-wrap" aria-label="Conversation">
           {convo.isError ? (
             <ErrorState error={convo.error} />

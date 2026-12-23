@@ -11,6 +11,7 @@ from atlas.ingestion.embeddings import Embedder, make_embedder
 from atlas.ingestion.index import OpenSearchIndex, SearchIndex
 from atlas.ingestion.storage import ObjectStore, S3Store
 from atlas.rag.llm import LLM, FakeLLM, make_llm
+from atlas.rag.rerank import NoopReranker, Reranker
 
 log = structlog.get_logger()
 
@@ -24,6 +25,7 @@ class Runtime:
     embedder: Embedder
     dispatch: Dispatch
     llm: LLM = field(default_factory=FakeLLM)
+    reranker: Reranker = field(default_factory=NoopReranker)
 
 
 def default_dispatch(tenant_id: uuid.UUID, job_id: uuid.UUID) -> None:

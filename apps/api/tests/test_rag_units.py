@@ -195,3 +195,19 @@ async def test_adapter_failures_become_stable_codes(make, code: str) -> None:  #
         await collect(llm, [ChatMessage("user", "hi")])
     assert err.value.code == code
     assert "model not found" not in err.value.message  # provider text is not passed through
+
+
+class _DropsMidStream(httpx.AsyncByteStream):
+    async def __aiter__(self):  # type: ignore[no-untyped-def]
+        yield b'{"message": {"content": "Hello "}, "done": false}\n'
+        raise httpx.ReadError("connection reset")
+
+
+async def test_a_dropped_connection_is_reported_as_a_failure_not_a_cancel() -> None:
+    llm = OllamaLLM(
+        _settings(),
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, stream=_DropsMidStream())),
+    )
+    with pytest.raises(LLMError) as err:
+        await collect(llm, [ChatMessage("user", "hi")])
+    assert err.value.code == "llm_failed"

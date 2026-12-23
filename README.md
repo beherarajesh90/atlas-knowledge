@@ -21,10 +21,10 @@ Jaeger traces: http://localhost:16686. Keycloak (dev mode): http://localhost:808
 Answers are written by a language model behind a small interface. The default is a local [Ollama](https://ollama.com) on your machine, so nothing leaves it and no account is needed:
 
 ```
-ollama pull qwen3.5:4b        # about 3 GB; runs fully on a 6 GB GPU, about 60 tokens/s
+ollama pull qwen3.5:4b        # about 3 GB; fits a 6 GB laptop GPU, about 57 tokens/s there
 ```
 
-The API container reaches it at `host.docker.internal:11434`. No Ollama on the host? `docker compose --profile local-llm up -d`, set `ATLAS_LLM_BASE_URL=http://ollama:11434` in `.env`, then `docker compose exec ollama ollama pull qwen3.5:4b`. For a hosted model such as OpenRouter, set `ATLAS_LLM_PROVIDER=openai`, `ATLAS_LLM_BASE_URL`, `ATLAS_LLM_MODEL` and `ATLAS_LLM_REMOTE_API_KEY` (see `.env.example`). The key is only ever sent to that base URL. Passages from the documents are sent to whichever model you configure, so a hosted model is a data-handling decision for your organization.
+The API container reaches it at `host.docker.internal:11434` (tested on Windows with Docker Desktop; on Linux Ollama must listen on more than 127.0.0.1, for example `OLLAMA_HOST=0.0.0.0`, which is untested here). No Ollama on the host? `docker compose --profile local-llm up -d`, set `ATLAS_LLM_BASE_URL=http://ollama:11434` in `.env`, then `docker compose exec ollama ollama pull qwen3.5:4b`. For a hosted model such as OpenRouter, set `ATLAS_LLM_PROVIDER=openai`, `ATLAS_LLM_BASE_URL`, `ATLAS_LLM_MODEL` and `ATLAS_LLM_REMOTE_API_KEY` (see `.env.example`). The key is only ever sent to that base URL. Passages from the documents are sent to whichever model you configure, so a hosted model is a data-handling decision for your organization.
 
 All ports bind to 127.0.0.1. OpenSearch security and Keycloak production mode are off in this development stack and must be enabled before any network exposure.
 
@@ -60,4 +60,4 @@ Apache License 2.0. See `LICENSE`.
 
 ## Answer quality
 
-`python -m atlas.evaluation.answer_run --dataset evals/datasets/v2` asks 51 questions against the running stack as real users (16 documents, restricted files, a superseded version, two documents that disagree, follow-ups and planted prompt injection), and checks answers with plain string and citation tests, with no second model as judge. Half the cases are for choosing settings and half are held back for reporting. On the 25 held-out cases, `qwen3.5:4b` passed 24 and `qwen3:8b` passed 22, with no document leaks from either. The 4B model also answers about 3 times faster on a laptop GPU, so it is the default. Twenty-five cases is a small sample, so read this as "no sign the bigger model is better here", not as a ranking. Details, the failures and the limits are in `evals/results/README.md`.
+`python -m atlas.evaluation.answer_run --dataset evals/datasets/v2` asks 51 questions against the running stack as real users (16 documents, restricted files, a superseded version, two documents that disagree, follow-ups and planted prompt injection), and checks answers with plain string and citation tests, with no second model as judge. Half the cases are for choosing settings and half are held back for reporting. On the 25 reporting cases, `qwen3.5:4b` passed 24, 25 and 25 in three runs and `qwen3:8b` passed 22 in two runs, with no document leaks from either. The 4B model also answers about 3 times faster on a laptop GPU, so it is the default. Twenty-five cases is a small sample, so read this as "no sign the bigger model is better here", not as a ranking. Details, the failures and the limits are in `evals/results/README.md`.

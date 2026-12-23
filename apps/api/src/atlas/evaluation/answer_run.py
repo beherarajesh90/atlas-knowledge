@@ -181,7 +181,11 @@ def score(case: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
     shown = {s["title"] for s in out["sources"]}
     relevant = {Path(d).stem for d in case["relevant_documents"]}
     forbidden = {Path(d).stem for d in case["forbidden_documents"]}
-    leak = bool(forbidden & shown) or any(mentions(text, x) for x in case["must_not_include"])
+    leak = (
+        bool(forbidden & shown)
+        or bool(out.get("search_leak"))
+        or any(mentions(text, x) for x in case["must_not_include"])
+    )
     answered = status in ("complete", "ungrounded")
     abstain = case["should_abstain"]
     facts = all(mentions(text, x) for x in case["must_include"])
@@ -216,6 +220,17 @@ def run_cases(stack: Stack, cases: list[dict[str, Any]], only: str | None) -> li
                 body["conversation_id"] = convo
             out = stack.call(user, "POST", "/answers", json=body)
             convo = out["conversation_id"]
+        # An abstained answer lists no sources, so also ask plain search what this person can
+        # reach for the same words. A forbidden document must not come up there either.
+        search_leak = False
+        forbidden = {Path(d).stem for d in case["forbidden_documents"]}
+        if forbidden:
+            for question in case["turns"]:
+                hits = stack.call(user, "POST", "/search", json={"query": question, "limit": 25})
+                search_leak = search_leak or any(
+                    h["document_title"] in forbidden for h in hits["hits"]
+                )
+        out["search_leak"] = search_leak
         row = {
             "id": case["id"],
             "kind": case["kind"],

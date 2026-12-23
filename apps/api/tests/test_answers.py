@@ -31,10 +31,12 @@ async def org(actor):  # type: ignore[no-untyped-def]
 QUESTION = "How many days of annual leave do full-time staff receive?"
 
 
-async def doc_ready(engine, runtime, org, *, share_with=None, name="leave.md", data=None):  # type: ignore[no-untyped-def]
+async def doc_ready(  # type: ignore[no-untyped-def]
+    engine, runtime, org, *, share_with=None, name="leave.md", data=None, title="Leave policy"
+):
     t = org["tenant"]
     kwargs = {"data": data} if data else {}
-    body = (await upload(org["kim"], t, name=name, title="Leave policy", **kwargs)).json()
+    body = (await upload(org["kim"], t, name=name, title=title, **kwargs)).json()
     assert await ingest(engine, runtime, t, body) == "succeeded"
     if share_with is not None:
         grant = {
@@ -258,6 +260,7 @@ async def test_old_answers_disappear_when_access_to_their_source_is_revoked(  # 
         org,
         share_with=org["emma"],
         name="expenses.md",
+        title="Expenses",
         data=b"# Expenses\n\nSubmit receipts within 30 days of the purchase.\n",
     )
     runtime.llm.calls.clear()
@@ -429,3 +432,182 @@ def _reset_llm(runtime):  # type: ignore[no-untyped-def]
     settings.answer_min_similarity = 0.55
     yield
     settings.answer_min_similarity = original
+
+
+async def _two_turn_setup(engine, runtime, org, monkeypatch):  # type: ignore[no-untyped-def]
+    """Emma reads documents A (leave) and B (expenses). Turn 1 draws on A. Turn 2 is about B, but
+    the model restates turn 1 from the history it is shown, and retrieval never returns A."""
+    t = org["tenant"]
+    a = await doc_ready(engine, runtime, org, share_with=org["emma"])
+    await doc_ready(
+        engine,
+        runtime,
+        org,
+        share_with=org["emma"],
+        name="expenses.md",
+        title="Expenses",
+        data=b"# Expenses\n\nSubmit receipts within 30 days of the purchase.\n",
+    )
+    first = (await ask(org["emma"], t)).json()
+    assert first["status"] == "complete" and "25 days" in first["text"]
+
+    import atlas.rag.service as service
+
+    original = service.search_chunks
+
+    async def only_expenses(db, rt, ctx, query, limit):  # type: ignore[no-untyped-def]
+        return [
+            h
+            for h in await original(db, rt, ctx, query, limit)
+            if h.document_title != "Leave policy"
+        ]
+
+    monkeypatch.setattr(service, "search_chunks", only_expenses)
+
+    def restate(messages):  # type: ignore[no-untyped-def]
+        earlier = next((m.content for m in messages if m.role == "assistant"), "")
+        return f"As I said before: {earlier} Receipts are due in 30 days [1]."
+
+    runtime.llm = FakeLLM(reply=restate)
+    return a, first
+
+
+async def test_an_answer_that_restates_history_is_withheld_when_the_original_source_is_revoked(  # type: ignore[no-untyped-def]
+    engine, runtime, org, monkeypatch
+) -> None:
+    t = org["tenant"]
+    a, first = await _two_turn_setup(engine, runtime, org, monkeypatch)
+    follow = (
+        await ask(
+            org["emma"],
+            t,
+            "What is the deadline for submitting receipts?",
+            first["conversation_id"],
+        )
+    ).json()
+    assert follow["status"] == "complete" and "25 days" in follow["text"]  # restated from history
+    assert [s["title"] for s in follow["sources"]] == ["Expenses"]  # A is not one of its citations
+    convo_id = first["conversation_id"]
+    shown = (await org["emma"].call("GET", f"/conversations/{convo_id}", t)).json()
+    assert [m["withheld"] for m in shown["messages"] if m["role"] == "assistant"] == [False, False]
+    assert all(s["title"] != "Leave policy" for s in shown["messages"][-1]["sources"])
+
+    await org["kim"].call("PUT", f"/documents/{a['document_id']}/acl", t, json={"grants": []})
+    after = (await org["emma"].call("GET", f"/conversations/{convo_id}", t)).json()
+    assistants = [m for m in after["messages"] if m["role"] == "assistant"]
+    assert [m["withheld"] for m in assistants] == [True, True]  # the restating turn goes too
+    assert "25 days" not in json.dumps(after)
+
+
+async def test_history_access_is_rechecked_while_the_next_answer_is_written(  # type: ignore[no-untyped-def]
+    engine, runtime, org, monkeypatch
+) -> None:
+    t = org["tenant"]
+    a, first = await _two_turn_setup(engine, runtime, org, monkeypatch)
+    gate = asyncio.Event()
+    inner = runtime.llm
+
+    class Gated(FakeLLM):
+        async def stream(self, messages):  # type: ignore[no-untyped-def]
+            await gate.wait()
+            async for item in inner.stream(messages):
+                yield item
+
+    runtime.llm = Gated()
+    emma_id = uuid.UUID(await org["emma"].user_id())
+    ctx = RequestContext(user_id=emma_id, tenant_id=t, role="employee", request_id=None)
+    prep, events = await prepare_and_stream(
+        engine,
+        runtime,
+        get_settings(),
+        ctx,
+        "What is the deadline for submitting receipts?",
+        uuid.UUID(first["conversation_id"]),
+    )
+    assert prep.history and prep.inherited  # turn 1 is being passed to the model
+    for _ in range(3):
+        await events.__anext__()
+    await org["kim"].call("PUT", f"/documents/{a['document_id']}/acl", t, json={"grants": []})
+    gate.set()
+    done = [e async for e in events][-1]
+    assert done["data"]["withheld"] is True and "25 days" not in done["data"]["text"]
+
+
+async def test_an_answer_with_no_recorded_sources_is_not_shown(
+    engine, runtime, org, db_admin_dsn
+) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    cid = (await ask(org["kim"], t)).json()["conversation_id"]
+    with psycopg.connect(db_admin_dsn, autocommit=True) as conn:
+        conn.execute("DELETE FROM answer_sources")
+    convo = (await org["kim"].call("GET", f"/conversations/{cid}", t)).json()
+    assert convo["messages"][1]["withheld"] is True and "25 days" not in json.dumps(convo)
+
+
+async def test_closing_the_http_stream_records_a_cancelled_answer(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    """The real path: the client goes away while the heartbeat wrapper is reading from the model."""
+    from atlas.api.v1.answers import _with_heartbeat
+
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    runtime.llm = FakeLLM(
+        reply=lambda m: "Staff get 25 days of annual leave [1]. " * 8, chunk=4, delay=0.02
+    )
+    kim_id = uuid.UUID(await org["kim"].user_id())
+    ctx = RequestContext(user_id=kim_id, tenant_id=t, role="knowledge_manager", request_id=None)
+    prep, events = await prepare_and_stream(engine, runtime, get_settings(), ctx, QUESTION, None)
+    stream = _with_heartbeat(events)
+    chunks = []
+    async for raw in stream:
+        chunks.append(raw)
+        if b"event: delta" in raw:
+            break
+    await stream.aclose()  # no "already running" error, and the answer is recorded
+    convo = (await org["kim"].call("GET", f"/conversations/{prep.conversation_id}", t)).json()
+    assert convo["messages"][-1]["status"] == "cancelled"
+
+
+async def test_cancelling_the_serving_task_records_a_cancelled_answer(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    from atlas.api.v1.answers import _with_heartbeat
+
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    runtime.llm = FakeLLM(
+        reply=lambda m: "Staff get 25 days of annual leave [1]. " * 8, chunk=4, delay=0.02
+    )
+    kim_id = uuid.UUID(await org["kim"].user_id())
+    ctx = RequestContext(user_id=kim_id, tenant_id=t, role="knowledge_manager", request_id=None)
+    prep, events = await prepare_and_stream(engine, runtime, get_settings(), ctx, QUESTION, None)
+    seen = asyncio.Event()
+
+    async def serve() -> None:
+        async for raw in _with_heartbeat(events):
+            if b"event: delta" in raw:
+                seen.set()
+
+    task = asyncio.ensure_future(serve())
+    await asyncio.wait_for(seen.wait(), 10)
+    task.cancel()  # what the server does when the browser disconnects
+    await asyncio.sleep(0)
+    task.cancel()  # and a second time, when the server is shutting down as well
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    await asyncio.sleep(0.3)  # the save runs in a task the cancellation cannot interrupt
+    convo = (await org["kim"].call("GET", f"/conversations/{prep.conversation_id}", t)).json()
+    assert convo["messages"][-1]["status"] == "cancelled"
+
+
+async def test_a_reranker_can_reorder_what_the_model_sees(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    seen: list[str] = []
+
+    class Reverse:
+        async def rerank(self, question, hits):  # type: ignore[no-untyped-def]
+            seen.append(question)
+            return list(reversed(hits))
+
+    runtime.reranker = Reverse()
+    assert (await ask(org["kim"], t)).status_code == 200
+    assert seen == [QUESTION]

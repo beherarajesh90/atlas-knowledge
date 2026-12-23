@@ -46,7 +46,10 @@ class MessageView:
     status: str
     created_at: datetime
     withheld: bool = False
-    sources: list[SourceView] = field(default_factory=list)
+    sources: list[SourceView] = field(default_factory=list)  # what it cites (not inherited)
+    # Every passage behind the text, including those inherited from earlier turns. Used when
+    # this answer is itself passed on as history.
+    refs: list[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=list)
 
 
 async def load_messages(
@@ -70,7 +73,7 @@ async def load_messages(
             text(
                 "SELECT s.message_id, s.rank, s.document_id, s.chunk_id, s.cited, s.similarity,"
                 " d.title, c.section, c.page, c.text,"
-                f" COALESCE(d.status = 'active' AND {acl_sql.CAN_READ}, false) AS ok"
+                f" COALESCE(d.status = 'active' AND {acl_sql.CAN_READ}, false) AS ok, s.inherited"
                 " FROM answer_sources s"
                 " LEFT JOIN documents d ON d.id = s.document_id AND d.tenant_id = s.tenant_id"
                 " LEFT JOIN chunks c ON c.id = s.chunk_id AND c.tenant_id = s.tenant_id"
@@ -81,36 +84,47 @@ async def load_messages(
         )
     ).all()
     content_ok = can_read_content_by_role(ctx.role)
-    by_message: dict[uuid.UUID, list[tuple[SourceView, bool]]] = {}
+    by_message: dict[uuid.UUID, list[tuple[SourceView, bool, bool]]] = {}
     for r in source_rows:
         view = SourceView(r[1], r[2], r[3], r[4], r[5], r[6] or "", r[7], r[8], r[9])
-        by_message.setdefault(r[0], []).append((view, bool(r[10])))
+        by_message.setdefault(r[0], []).append((view, bool(r[10]), bool(r[11])))
     for m in messages:
         if m.role != "assistant":
             continue
         entries = by_message.get(m.id, [])
-        if not content_ok or any(not ok for _, ok in entries):
+        # An answer with text but no recorded sources cannot be checked, so it is not shown.
+        unverifiable = m.status in ("complete", "ungrounded") and not entries
+        if not content_ok or unverifiable or any(not ok for _, ok, _ in entries):
             m.withheld = True
             m.content = WITHHELD_TEXT
             m.sources = []
         else:
-            m.sources = [v for v, _ in entries]
+            m.sources = [v for v, _, inherited in entries if not inherited]
+            m.refs = [(v.document_id, v.chunk_id) for v, _, _ in entries]
     return messages
 
 
-def history_for_model(messages: list[MessageView]) -> list[ChatMessage]:
-    """Recent complete turns the caller can still see, without the old passage numbers."""
-    turns: list[tuple[str, str]] = []
+def history_for_model(
+    messages: list[MessageView],
+) -> tuple[list[ChatMessage], list[tuple[uuid.UUID, uuid.UUID]]]:
+    """Recent complete turns the caller can still see, without the old passage numbers.
+
+    Also returns the passages behind those turns. The model may restate them in its next answer,
+    so that answer must be withheld if any of them stops being readable.
+    """
+    turns: list[tuple[str, str, list[tuple[uuid.UUID, uuid.UUID]]]] = []
     pending: str | None = None
     for m in messages:
         if m.role == "user":
             pending = m.content
         elif pending is not None:
             if not m.withheld and m.status in ("complete", "abstained", "ungrounded"):
-                turns.append((pending, _CITATION.sub("", m.content).strip()))
+                turns.append((pending, _CITATION.sub("", m.content).strip(), m.refs))
             pending = None
     out: list[ChatMessage] = []
-    for question, answer in turns[-HISTORY_TURNS:]:
+    refs: list[tuple[uuid.UUID, uuid.UUID]] = []
+    for question, answer, turn_refs in turns[-HISTORY_TURNS:]:
         out.append(ChatMessage("user", question[:1000]))
         out.append(ChatMessage("assistant", answer[:1500]))
-    return out
+        refs.extend(turn_refs)
+    return out, list(dict.fromkeys(refs))

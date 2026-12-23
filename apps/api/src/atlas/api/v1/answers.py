@@ -1,6 +1,7 @@
 """Questions and answers, conversation history, and opening a cited passage."""
 
 import asyncio
+import contextlib
 import json
 import uuid
 from collections.abc import AsyncIterator
@@ -67,6 +68,20 @@ def _sse(event: Event) -> bytes:
     return f"event: {event['event']}\ndata: {data}\n\n".encode()
 
 
+async def _shutdown(pending: "asyncio.Task[Event] | None", events: AsyncIterator[Event]) -> None:
+    """Stop the reader task and wait for it to finish before closing the generator.
+
+    Closing a generator that another task is still running raises "already running", and the
+    cleanup inside the generator (saving the answer as cancelled) would be skipped.
+    """
+    if pending is not None and not pending.done():
+        pending.cancel()
+        await asyncio.wait({pending})
+    aclose = getattr(events, "aclose", None)
+    if aclose is not None:
+        await aclose()
+
+
 async def _with_heartbeat(events: AsyncIterator[Event]) -> AsyncIterator[bytes]:
     """Send a comment line while the model is silent, so proxies keep the connection open."""
     pending: asyncio.Task[Event] | None = None
@@ -81,15 +96,16 @@ async def _with_heartbeat(events: AsyncIterator[Event]) -> AsyncIterator[bytes]:
             try:
                 event = pending.result()
             except StopAsyncIteration:
+                pending = None
                 return
             pending = None
             yield _sse(event)
     finally:
-        if pending is not None and not pending.done():
-            pending.cancel()
-        aclose = getattr(events, "aclose", None)
-        if aclose is not None:
-            await aclose()
+        # The client may already be gone and this task may itself be cancelled, so the cleanup
+        # runs in its own task that cancellation of this one cannot interrupt.
+        cleanup = asyncio.ensure_future(_shutdown(pending, events))
+        with contextlib.suppress(asyncio.CancelledError):
+            await asyncio.shield(cleanup)
 
 
 @router.post("/answers/stream")

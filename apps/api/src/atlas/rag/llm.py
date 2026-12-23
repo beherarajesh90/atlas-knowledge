@@ -128,6 +128,8 @@ async def _lines(
         raise LLMError("llm_unavailable", "The language model is not reachable.") from exc
     except httpx.TimeoutException as exc:
         raise LLMError("llm_timeout", "The language model did not respond in time.") from exc
+    except httpx.HTTPError as exc:
+        raise LLMError("llm_failed", "The connection to the model failed.") from exc
     try:
         if response.status_code != 200:
             raise LLMError(
@@ -175,7 +177,9 @@ class OllamaLLM:
             "keep_alive": self._keep_alive,
             "options": self._options,
         }
-        timeout = httpx.Timeout(self._t.total, connect=self._t.connect)
+        timeout = httpx.Timeout(
+            connect=self._t.connect, read=self._t.first_token, write=10.0, pool=5.0
+        )
         async with httpx.AsyncClient(timeout=timeout, transport=self._transport) as client:
             request = client.build_request("POST", f"{self._base}/api/chat", json=body)
             deadline = time.monotonic() + self._t.total
@@ -217,7 +221,9 @@ class OpenAICompatLLM:
             "max_tokens": self._max_tokens,
         }
         headers = {"Authorization": f"Bearer {self._key}"} if self._key else {}
-        timeout = httpx.Timeout(self._t.total, connect=self._t.connect)
+        timeout = httpx.Timeout(
+            connect=self._t.connect, read=self._t.first_token, write=10.0, pool=5.0
+        )
         usage = Usage()
         async with httpx.AsyncClient(
             timeout=timeout, headers=headers, transport=self._transport
