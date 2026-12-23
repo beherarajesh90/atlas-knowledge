@@ -108,7 +108,7 @@ jobs:
           import re, secrets
           text = open(".env.example").read()
           text = re.sub(r"=change-me", lambda _: "=" + secrets.token_hex(16), text)
-          text += "\nATLAS_LLM_PROVIDER=fake\nATLAS_EMBEDDING_PROVIDER=hash\nATLAS_ANSWER_MIN_SIMILARITY=0.5\n"
+          text += "\nATLAS_LLM_PROVIDER=fake\nATLAS_EMBEDDING_PROVIDER=hash\nATLAS_ANSWER_MIN_SIMILARITY=0.5\nOPENSEARCH_DISK_THRESHOLD=false\n"
           open(".env", "w").write(text)
           PY
       - name: Start the stack
@@ -148,7 +148,9 @@ jobs:
           npx playwright test
       - name: Keep the report and the logs when it fails
         if: failure()
-        run: docker compose logs --tail 200 api worker maintenance > stack-logs.txt
+        run: |
+          df -h / > stack-logs.txt
+          docker compose logs --tail 200 api worker maintenance opensearch >> stack-logs.txt
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

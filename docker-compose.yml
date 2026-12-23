@@ -74,6 +74,9 @@ services:
       discovery.type: single-node
       DISABLE_SECURITY_PLUGIN: "true"
       DISABLE_INSTALL_DEMO_CONFIG: "true"
+      # A nearly full disk makes OpenSearch refuse writes (HTTP 403). CI runners are like that, so
+      # CI sets OPENSEARCH_DISK_THRESHOLD=false. Leave it on anywhere that matters.
+      cluster.routing.allocation.disk.threshold_enabled: ${OPENSEARCH_DISK_THRESHOLD:-true}
       OPENSEARCH_JAVA_OPTS: -Xms1g -Xmx1g
       bootstrap.memory_lock: "true"
     ulimits:
