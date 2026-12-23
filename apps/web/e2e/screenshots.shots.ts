@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mkdirSync } from "node:fs";
 import { newSession, open } from "./helpers";
 
 // Run with: npm run screenshots   (needs the seeded demo, the real model and `npm run dev`)
@@ -7,7 +6,6 @@ const OUT = "../../docs/screenshots";
 const WORKSPACE = "Northwind Demo";
 const QUESTION = "Who do I page if the primary on-call engineer does not answer?";
 
-mkdirSync(OUT, { recursive: true });
 /** Take the picture once nothing on the page is still loading. */
 async function shot(page: Page, name: string) {
   await page.waitForLoadState("networkidle");
