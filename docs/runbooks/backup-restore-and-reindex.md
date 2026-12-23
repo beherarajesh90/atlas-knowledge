@@ -26,9 +26,11 @@ It writes a folder named with the UTC time, containing `atlas.dump` (a Postgres 
 infra/ops/restore-drill.sh /path/to/backups/<timestamp>
 ```
 
-This restores into scratch copies (database `atlas_drill`, volume `atlas_s3drill`, index `atlas-drill`) and leaves live data alone. It checks the checksums, restores the dump, unpacks the files into a scratch volume, rebuilds a scratch index from the restored database, and compares row counts for ten tables, the number of files in the volume and the passage count with the live system. The file comparison counts files on disk, including SeaweedFS's own bookkeeping; it shows the copy is complete but does not prove an uploaded document can be read back from a restored store. That has not been tested. It also checks that the restored database still shows the app role nothing when no workspace is selected, which proves the row-level security policies came back. It removes the scratch copies and exits non-zero if anything differs. Run it after changing the schema and at least once a quarter.
+This restores into scratch copies (database `atlas_drill`, volume `atlas_s3drill`, index `atlas-drill`) and leaves live data alone. It checks the checksums, restores the dump, and unpacks the files into a scratch volume. It starts a second SeaweedFS on that volume and reads every stored document back through the app's own storage code, comparing each file's SHA-256 with the hash recorded in the restored database. It rebuilds a scratch search index from the restored database, then compares row counts for ten tables and the passage count with the live system. It also checks that the restored database still shows the app role nothing when no workspace is selected, which proves the row-level security policies came back. It removes everything scratch and exits non-zero if anything differs. Run it after changing the schema and at least once a quarter.
 
-Last run (2026-12-23, development data: 5 workspaces, 54 documents, 160 passages, 4,325 messages, dump 0.9 MB, files 1.3 MB): every comparison matched. Backup took about 1 second. Restore took 4 seconds for the database and 1 second for the files, and rebuilding the scratch index took 11 seconds. These sizes are tiny; expect the index rebuild to dominate on real data, since it embeds every passage again.
+Last run (2026-12-23, development data: 3 workspaces, 53 documents, 160 passages, 5,023 messages, dump 1.0 MB, files 1.3 MB): every comparison matched, and 50 of 50 stored files read back with the right hash. Backup took about 1 second. Restore took 4 seconds for the database and 1 second for the files, reading the files back took 8 seconds, and rebuilding the scratch index took 7 seconds. These sizes are tiny; expect the index rebuild to dominate on real data, since it embeds every passage again. The verifier was also checked against a wrong hash and a missing file, and reports both.
+
+The file copy is taken from a running SeaweedFS. That is fine when nobody is uploading, as in the runs above. On a busy system stop SeaweedFS for the copy (`docker compose stop seaweedfs`, back up, `docker compose start seaweedfs`), or the copy may catch a write half-done; the read-back check in the drill would then show it.
 
 ## Restore after losing the database
 
@@ -58,7 +60,7 @@ docker run --rm -v atlas_s3data:/data -v /path/to/backups/<timestamp>:/backup:ro
 docker compose restart seaweedfs
 ```
 
-Then spot-check by opening a document's cited passage and by reprocessing one document.
+Then check it the way the drill does: read the files back and compare hashes (`infra/ops/verify-files.py`, fed `storage_key|content_hash` lines from `document_versions`), and reprocess one document.
 
 ## Rebuild the search index
 
