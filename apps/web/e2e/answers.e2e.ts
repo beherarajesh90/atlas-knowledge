@@ -31,7 +31,7 @@ test("an employee gets a cited answer, and losing access removes it", async ({ b
     //    search index has not caught up yet.
     await ask(emma, QUESTION);
     await expect(emma.getByRole("button", { name: /^Source \d+: .*oncall/i })).toHaveCount(0);
-    await expect(emma.getByText(/secondary/i)).toHaveCount(0);
+    await expect(emma.getByText(/does not acknowledge within 10 minutes/i)).toHaveCount(0);
   } finally {
     // Put the sharing back so the test can run again against the same stack, but only if it was
     // really taken away (otherwise "Add" is disabled as a duplicate).
