@@ -1,0 +1,28 @@
+# Deploying beyond a laptop
+
+Version 0.1.0 ships a development stack (`docker-compose.yml`). It has been run on one Windows machine and in CI on Linux. It has not been deployed anywhere else, and the steps below are a checklist of what has to change, not a tested recipe.
+
+## What the development stack leaves open
+
+| Piece | In the development stack | Before any network exposure |
+|---|---|---|
+| Keycloak | `start-dev`, in-memory state, fixed demo users and password, realm imported from `infra/keycloak/atlas-realm.json` | Production mode with a real database, TLS, your own realm and users, no demo accounts, a registered client with exact redirect URIs, and an issuer URL users can reach (`ATLAS_OIDC_ISSUER`) |
+| OpenSearch | Security plugin off, no TLS, single node | Security plugin on with TLS and a service account for the API and worker; more than one node if you need availability |
+| Postgres | One container, the superuser password in `.env` | A managed database or a hardened one with TLS; keep the three roles (`atlas_admin` for bootstrap only, `atlas_owner` for migrations, `atlas_app` with no bypass of row-level security) |
+| Object storage | SeaweedFS with one key pair from `.env` | S3 or an equivalent with a key scoped to one bucket; set the `ATLAS_STORAGE_*` variables |
+| Redis | No password, append-only file | A password or private network; it only holds job messages |
+| Secrets | `.env` file | A secret store; nothing in the repository or image |
+| Network | Every port bound to 127.0.0.1 | Put the API and web app behind a TLS-terminating proxy; keep Postgres, OpenSearch, Redis and storage on a private network; serve the built web app (`npm run build`) from static hosting or the proxy, and route `/api` to the API |
+| Answer model | Ollama on the host, or a hosted model through an OpenAI-compatible URL | Decide whether passages may leave your network (see the threat model); set a hosted key only in the environment |
+
+## Things to do before you rely on it
+
+- Run `docker compose run --rm migrate` on every upgrade, after a backup (`docs/runbooks/backup-restore-and-reindex.md`), and run the restore drill once against your real backup location.
+- Decide who gets which role and who is allowed to create workspaces: the first person to create a workspace becomes its admin.
+- Set the question limits and the allowed models in Settings and in the environment.
+- Plan for deleted documents: they are hidden and removed from the index, but their text and file are kept until a purge is built.
+- Add what is not built: scheduled and off-machine backups, monitoring and alerts on the `/health` endpoints and the traces, dependency scanning, and a review of the threat model against your own data.
+
+## Scale
+
+The load test (`docs/performance.md`) ran one API process against a 160-passage index on a laptop. It says nothing about a large corpus or many API processes. Limits and locks live in Postgres, so more API processes are expected to share them correctly, but that has not been run.

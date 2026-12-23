@@ -1,12 +1,44 @@
 # Atlas Knowledge
 
-A multi-tenant enterprise knowledge platform. Employees ask questions and get cited answers drawn only from documents they are allowed to read. Tenant and document permissions are enforced inside the retrieval query, not after it.
+A multi-tenant enterprise knowledge platform. Employees ask questions and get cited answers drawn only from documents they are allowed to read. Tenant and document permissions are applied inside the retrieval query, and every result is checked against Postgres again before it is returned, so a lagging search index can hide a result but never reveal one.
 
 Status: version 0.1.0. You can sign in, create a workspace, invite people, manage groups, upload PDF, DOCX, Markdown and text files, search them, and ask questions. Answers stream in with numbered citations, each one opens the passage it came from, and a question the documents do not cover gets a plain "I couldn't find that" instead of a guess. Everything returned, including old conversations, is limited to documents the signed-in person can read right now, so a revoke takes effect at once. Admins also get usage and cost, question limits, a model setting, answer feedback, and a screen that stores evaluation runs and compares any two. It has an adversarial test suite, a rehearsed backup and restore, an index rebuild command, a load test and browser tests that run in CI. The full specification is in `01-enterprise-knowledge-intelligence.md`. Design decisions are in `docs/adr/`, and the threat model is in `docs/security/threat-model.md`.
 
 ![An answer with its cited source open](docs/screenshots/02-answer-with-source.png)
 
 A ten-minute tour with screenshots is in [`docs/walkthrough.md`](docs/walkthrough.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser: React app] -->|OIDC sign-in| K[Keycloak]
+  B -->|API calls with a token| A[API: FastAPI]
+  A -->|rows under row-level security| P[(Postgres)]
+  A -->|filtered hybrid search| O[(OpenSearch)]
+  A -->|uploaded files| S[(SeaweedFS, S3)]
+  A -->|queue jobs| R[(Redis)]
+  W[Worker: parse, chunk, embed] --> R
+  W --> P
+  W --> O
+  W --> S
+  M[Maintenance: index outbox, stuck jobs, usage retention] --> P
+  M --> O
+  A -->|passages and question| L[Answer model: local Ollama or hosted]
+```
+
+One modular monolith, with a separate worker for ingestion. Postgres is the source of truth for people, sharing rules, passage text, conversations and usage. OpenSearch only holds a searchable copy and can be rebuilt from Postgres (`python -m atlas.reindex`). The reasons for each choice are in `docs/adr/`.
+
+Choices worth knowing about:
+- Access is decided by one rule set in two places. The search query filters on who may read each passage, and Postgres is asked again before anything is returned or cited. The price is a second lookup per result. The gain is that a stale index cannot show someone a document they just lost.
+- Admins manage people and sharing but cannot read document content or other people's chats, and auditors see the audit log and usage only. This follows the specification and costs some convenience: an admin who wants to read a document has to be given access like anyone else.
+- Limits and usage live in Postgres, under a lock per person, not in Redis. That is slower than a counter in Redis and gives an exact limit under load (checked in `docs/performance.md`).
+- The answer model sits behind a small interface and defaults to a local one. A small local model is free and private but slower and less careful than a hosted one; the evaluation in `evals/results/README.md` compares them.
+- Not built, on purpose or for lack of time: caching of answers, Langfuse tracing, a verified purge of deleted documents (they are hidden and de-indexed, but their text and file are kept), upload quotas, vulnerability scanning in CI, and anything for running it on a network. `docs/deployment.md` and the threat model say what is missing.
+
+## Limits of this release
+
+It was built and tested on one Windows machine with Docker Desktop and a local model, plus CI on Linux. The Linux route to a host Ollama is untested. The identity provider is a development Keycloak. OpenSearch runs without its security plugin. Load figures come from one laptop. The evaluation datasets are small, and the better models score near the ceiling on them, so differences between them are small.
 
 ## Run the stack
 
@@ -28,7 +60,7 @@ Answers are written by a language model behind a small interface. The default is
 ollama pull qwen3.5:4b        # about 3 GB; fits a 6 GB laptop GPU, about 57 tokens/s there
 ```
 
-The API container reaches it at `host.docker.internal:11434` (tested on Windows with Docker Desktop; on Linux Ollama must listen on more than 127.0.0.1, for example `OLLAMA_HOST=0.0.0.0`, which is untested here). No Ollama on the host? `docker compose --profile local-llm up -d ollama` (a 5 GB image), set `ATLAS_LLM_BASE_URL=http://ollama:11434` in `.env`, then `docker compose exec ollama ollama pull qwen3.5:4b`. This route was checked on Windows with Docker Desktop using a tiny model (`qwen3:0.6b`): the API reached it and a question came back with its sources. Inside Docker it runs on the CPU unless Docker is set up for your GPU, so expect it to be much slower than the Ollama on your machine. For a hosted model such as OpenRouter, the cheapest one that matched the best score on our hardest evaluation set, three runs in a row, is `qwen/qwen3-30b-a3b-instruct-2507`, at about $0.07 per 1,000 questions on the evaluation's short passages. List more models in `ATLAS_LLM_ALLOWED_MODELS` and a workspace admin can switch between them in Settings. Set `ATLAS_LLM_PROVIDER=openai`, `ATLAS_LLM_BASE_URL`, `ATLAS_LLM_MODEL` and `ATLAS_LLM_REMOTE_API_KEY` (see `.env.example`). The key is only ever sent to that base URL. Passages from the documents are sent to whichever model you configure, so a hosted model is a data-handling decision for your organization.
+The API container reaches it at `host.docker.internal:11434` (tested on Windows with Docker Desktop; on Linux Ollama must listen on more than 127.0.0.1, for example `OLLAMA_HOST=0.0.0.0`, which is untested here). No Ollama on the host? `docker compose --profile local-llm up -d ollama` (a 5 GB image), set `ATLAS_LLM_BASE_URL=http://ollama:11434` in `.env`, then `docker compose exec ollama ollama pull qwen3.5:4b` and `docker compose up -d api` so the API picks up the new address. This route was checked on Windows with Docker Desktop using a tiny model (`qwen3:0.6b`): the API reached it and a question came back with its sources. Inside Docker it runs on the CPU unless Docker is set up for your GPU, so expect it to be much slower than the Ollama on your machine. For a hosted model such as OpenRouter, the cheapest one that matched the best score on our hardest evaluation set, three runs in a row, is `qwen/qwen3-30b-a3b-instruct-2507`, at about $0.07 per 1,000 questions on the evaluation's short passages. List more models in `ATLAS_LLM_ALLOWED_MODELS` and a workspace admin can switch between them in Settings. Set `ATLAS_LLM_PROVIDER=openai`, `ATLAS_LLM_BASE_URL`, `ATLAS_LLM_MODEL` and `ATLAS_LLM_REMOTE_API_KEY` (see `.env.example`). The key is only ever sent to that base URL. Passages from the documents are sent to whichever model you configure, so a hosted model is a data-handling decision for your organization.
 
 All ports bind to 127.0.0.1. OpenSearch security and Keycloak production mode are off in this development stack and must be enabled before any network exposure.
 
@@ -60,6 +92,10 @@ The tests need a reachable PostgreSQL (the Compose one works; they read the admi
 - `apps/web/e2e/` holds the browser tests (see its README). CI runs them in a fresh stack with a scripted model.
 - `docs/runbooks/backup-restore-and-reindex.md` has the backup, restore and search-index rebuild steps, and `infra/ops/restore-drill.sh` proves a backup restores. The first real run is recorded there.
 - `docs/performance.md` has the load test: results, the two things it found and fixed, and what it does not cover.
+
+## Contributing, security and conduct
+
+See `CONTRIBUTING.md`, `SECURITY.md` and `CODE_OF_CONDUCT.md`. Deploying beyond a laptop: `docs/deployment.md`.
 
 ## License
 

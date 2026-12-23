@@ -12,18 +12,28 @@ python apps/api/scripts_seed_demo.py
 cd apps/web && npm install && npm run dev
 ```
 
+The first upload downloads the embedding model (about 130 MB), so give the five documents a minute and wait until each shows "Searchable" in Documents before asking anything.
+
+Step 7 needs stored evaluation runs. They are not part of the seed; store two saved runs from the repository like this (it needs the API installed in a virtual environment, as in the README's "Develop the API"):
+
+```
+cd apps/api
+python -m atlas.evaluation.answer_run --dataset ../../evals/datasets/v3 --publish \
+  ../../evals/results/v3-answers-qwen3.5-4b-gate075.json ../../evals/results/v3-answers-qwen3-30b-a3b-run3.json
+```
+
 Open http://localhost:5173. All demo accounts use the password `demo-password`. They exist only in the bundled development realm.
 
 The seed script makes a workspace called "Northwind Demo" with six people and five documents:
 
 | Person | Role | Can read |
 |---|---|---|
-| alice | admin | nothing in the documents, by design; manages people, groups, sharing, settings |
+| alice | admin | only what is shared with everyone (leave policy, expenses). Being admin adds no access to documents; she manages people, groups, sharing and settings |
 | kim | knowledge manager | everything she uploaded, which is all five documents |
 | emma | employee | leave policy, expenses, the security handbook (as part of the Engineering group) and the on-call runbook (shared with her directly) |
 | finn | employee | leave policy, expenses, the security handbook (Engineering group) |
 | eve | employee | leave policy and expenses |
-| audrey | auditor | no content; sees the audit log and usage |
+| audrey | auditor | no document content at all (search is refused); sees the audit log and usage |
 
 The board compensation file is private to kim.
 
@@ -75,7 +85,7 @@ Sign in as audrey, the auditor.
 
 ![Audit log](screenshots/08-audit-log.png)
 
-The log lists who changed what: uploads, sharing changes, group edits and role changes. Auditors see this and usage, and no document content. Entries cannot be edited or deleted, which is checked by a test that tries it with direct SQL.
+The log lists who changed what: uploads, sharing changes, group edits and role changes. Auditors see this and usage, and no document content. The app cannot edit or delete entries, which a test checks by trying it with direct SQL as the app's database role.
 
 ## 7. Comparing answer quality
 

@@ -1,4 +1,4 @@
-# Threat model (Phase 0 draft)
+# Threat model
 
 Scope: the Atlas Knowledge platform as described in the specification. This is a working document. Each phase adds the tests that prove its controls, and nothing here claims a certification.
 
@@ -15,6 +15,8 @@ Authenticated employee, knowledge manager, workspace admin, auditor. Another ten
 Browser to API. API to Postgres, OpenSearch, Redis and object storage. Worker to parsers (untrusted file content). API to model providers (outbound data). Retrieved document text to the prompt (untrusted data inside a trusted prompt).
 
 ## Threats and planned controls
+
+These were the controls planned in Phase 0. The next section says which of them exist.
 
 Cross-tenant read. Controls: tenant_id everywhere, row-level security with a NOBYPASSRLS role, tenant-scoped repositories, mandatory tenant filter in the search query builder. Proof: adversarial tests in Phase 1 and Phase 5.
 
@@ -37,6 +39,17 @@ Sensitive data in telemetry. Controls: redaction layer for traces and logs, ques
 Denial of service and cost abuse. Controls: per-tenant and per-user rate limits, query cost caps, upload quotas, bounded retries, timeouts.
 
 Supply chain. Controls: pinned dependencies, license and vulnerability scans in CI, lockfiles.
+
+## Status of the planned controls (end of Phase 5, version 0.1.0)
+
+Built and tested: tenant isolation with row-level security; ACL filtering inside the search query with a Postgres recheck; 404 for hidden resources; untrusted-text handling for prompts and citations checked against what the model saw; upload type, size and expansion limits; per-user and per-workspace question limits with timeouts and bounded retries; secrets only in the environment, with secret scanning in CI; lockfiles for Python and Node dependencies; an append-only audit log.
+
+Built in part:
+- Stale access after delete. A deleted document is hidden at once, its index entries are removed and its passages can no longer be cited. The passage text in Postgres and the uploaded file in object storage are kept; the verified purge of those is not built. Someone deleting a document today should expect the data to remain in the database and the file store until a purge exists.
+- Sensitive data in telemetry. No question or answer text is written to logs, traces or the usage table (checked by reading the code, not by a test), but there is no redaction layer, and there are no per-workspace retention settings for conversation text. Conversations are kept until their owner deletes them. Usage rows are deleted after 400 days.
+- Hostile uploads. See "Uploads and search". Parsers run in the worker process, not in a sandbox without network access, and there is no malware scan.
+
+Not built: upload quotas per workspace, query cost caps beyond the question and passage limits, dependency vulnerability and license scanning in CI, and the "write-only secret settings in the UI" (the UI has no secret settings; provider keys live in the environment).
 
 ## Development stack caveats (known and accepted for local use only)
 
@@ -68,7 +81,7 @@ Hidden documents revealed by the answer. A document the caller cannot read never
 
 Passages sent to a model provider. With the default local model nothing leaves the machine. A hosted model receives the retrieved passages and the question, so choosing one is a data-handling decision. The API key has its own setting name, is only sent to the configured base URL and is not logged.
 
-Cost and abuse. Not done yet: per-user rate limits, token budgets and usage views are Phase 4. The question length (2,000 characters), the passage budget and the answer length are capped, and generation has connect, first-token, idle and total timeouts.
+Cost and abuse. Per-user and per-workspace limits and usage views were added in Phase 4 (see below). The question length (2,000 characters), the passage budget and the answer length are capped, and generation has connect, first-token, idle and total timeouts.
 
 ## Usage, feedback, settings and evaluation runs (added in Phase 4)
 
@@ -104,4 +117,4 @@ Found and fixed while writing it: a NUL character in any text field returned a 5
 
 Seen and left as designed: an admin can read a document's access list and change sharing, and delete it, by role, and still cannot read its content or anyone's chat; an auditor can list document metadata. Bodies are validated before the role check on a few write routes, so a caller without the role and with a malformed body sees 422 rather than 403; no data is exposed by this.
 
-Still not covered here: a real browser against the web app (planned end-to-end tests), the OpenSearch filter under hostile query strings against a live index (the integration test covers filtering, not query syntax abuse), dependency vulnerability scanning, and anything about the deployment (TLS, network policy), which the development stack deliberately leaves open.
+Still not covered here: the OpenSearch filter under hostile query strings against a live index (the integration test covers filtering, not query syntax abuse), dependency vulnerability scanning, and anything about the deployment (TLS, network policy), which the development stack deliberately leaves open. A real browser against the web app is now covered by `apps/web/e2e`, which checks the main sign-in, answer and revoke journey, not every screen.
