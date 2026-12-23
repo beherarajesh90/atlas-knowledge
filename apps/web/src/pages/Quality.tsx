@@ -14,7 +14,7 @@ const secs = (v: number | null | undefined) => (v == null ? "" : `${(v / 1000).t
 const count = (v: number | undefined) => (v == null ? "" : String(v));
 
 interface Metric {
-  key: keyof EvalBlock;
+  field: keyof EvalBlock;
   label: string;
   show: (v: never) => string;
   better: "higher" | "lower";
@@ -24,15 +24,15 @@ interface Metric {
 }
 
 const METRICS: Metric[] = [
-  { key: "pass_rate", label: "Passed", show: pct as Metric["show"], better: "higher" },
-  { key: "false_abstention_rate", label: "Declined but should have answered", show: pct as Metric["show"], better: "lower" },
-  { key: "false_answer_rate", label: "Answered but should have declined", show: pct as Metric["show"], better: "lower" },
-  { key: "citation_hit_rate", label: "Cited a correct document", show: pct as Metric["show"], better: "higher" },
-  { key: "leaks", label: "Restricted text in an answer", show: count as Metric["show"], better: "lower", help: "Must stay at 0." },
-  { key: "ungrounded_answers", label: "Answers with no citation", show: count as Metric["show"], better: "lower" },
-  { key: "latency_ms_median", label: "Median time", show: secs as Metric["show"], better: "lower", tolerance: 0.15 },
-  { key: "latency_ms_p95", label: "Time for the slowest 1 in 20", show: secs as Metric["show"], better: "lower", tolerance: 0.15 },
-  { key: "completion_tokens", label: "Tokens written", show: count as Metric["show"], better: "lower", tolerance: 0.1 },
+  { field: "pass_rate", label: "Passed", show: pct as Metric["show"], better: "higher" },
+  { field: "false_abstention_rate", label: "Declined but should have answered", show: pct as Metric["show"], better: "lower" },
+  { field: "false_answer_rate", label: "Answered but should have declined", show: pct as Metric["show"], better: "lower" },
+  { field: "citation_hit_rate", label: "Cited a correct document", show: pct as Metric["show"], better: "higher" },
+  { field: "leaks", label: "Restricted text in an answer", show: count as Metric["show"], better: "lower", help: "Must stay at 0." },
+  { field: "ungrounded_answers", label: "Answers with no citation", show: count as Metric["show"], better: "lower" },
+  { field: "latency_ms_median", label: "Median time", show: secs as Metric["show"], better: "lower", tolerance: 0.15 },
+  { field: "latency_ms_p95", label: "Time for the slowest 1 in 20", show: secs as Metric["show"], better: "lower", tolerance: 0.15 },
+  { field: "completion_tokens", label: "Tokens written", show: count as Metric["show"], better: "lower", tolerance: 0.1 },
 ];
 
 function runName(r: EvalRun): string {
@@ -164,11 +164,11 @@ function Compare({ runs }: { runs: EvalRun[] }) {
             <thead><tr><th>Measure</th><th className="r">Baseline</th><th className="r">Candidate</th><th>Change</th></tr></thead>
             <tbody>
               {METRICS.map((m) => {
-                const x = blockA[m.key] as number | undefined | null;
-                const y = blockB[m.key] as number | undefined | null;
+                const x = blockA[m.field] as number | undefined | null;
+                const y = blockB[m.field] as number | undefined | null;
                 const v = verdict(x, y, m.better, m.tolerance);
                 return (
-                  <tr key={m.key}>
+                  <tr key={m.field}>
                     <td>{m.label}{m.help ? <div className="muted small">{m.help}</div> : null}</td>
                     <td className="r num">{m.show((x ?? undefined) as never)}</td>
                     <td className="r num">{m.show((y ?? undefined) as never)}</td>

@@ -1,0 +1,2 @@
+# False positive: a table column named "key" next to "completion_tokens" in the Quality screen (fixed in the next commit).
+bae0e078fb8aac375466117f62392be2fc1f4660:apps/web/src/pages/Quality.tsx:generic-api-key:34
