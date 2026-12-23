@@ -5,8 +5,24 @@
 | `v1-phase2-baseline.json` | Retrieval only (BM25, vector, fused) on the 8-case v1 set. Every configuration is near the ceiling, so it says little beyond "no permission leaks". |
 | `v2-answers-qwen3.5-4b.json`, `...-4b-run2.json` | Full answers on the 51-case v2 set, model `qwen3.5:4b`, prompt `answer-2`, similarity gate 0.80, two runs. A first run (not kept) before the last code changes passed 24 of the 25 reporting cases. |
 | `v2-answers-qwen3-8b.json`, `...-8b-run2.json` | The same with `qwen3:8b`, two runs. |
+| `v2-answers-<model>.json` | One run each for the hosted models in the table below, through OpenRouter. |
 
-## Answer results, held-out `report` cases (25)
+## Hosted models through OpenRouter (one run each, same 51 cases)
+
+| Model | Price in / out per million tokens | Reporting cases passed | Median time | About cost per 1,000 questions* |
+|---|---|---|---|---|
+| mistralai/mistral-small-3.2-24b-instruct | $0.075 / $0.20 | 25 of 25 | 1.1 s | $0.04 |
+| deepseek/deepseek-v3.2 | $0.26 / $0.38 | 25 of 25 | 1.4 s | $0.12 |
+| google/gemini-3-flash-preview | $0.50 / $3.00 | 25 of 25 | 1.4 s | $0.28 |
+| openai/gpt-5.4-mini | $0.75 / $4.50 | 25 of 25 | 0.9 s | $0.41 |
+| qwen/qwen3-30b-a3b-instruct-2507 | $0.10 / $0.30 | 24 of 25 | 1.0 s | $0.06 |
+| openai/gpt-oss-120b | $0.09 / $0.36 | 20 of 25 | 0.9 s | $0.06 (but it spends about 5 times more output tokens on hidden reasoning) |
+
+\* The evaluation's passages are short (about 450 prompt tokens per question). A real workspace sends fuller context, so multiply by up to about 6. No restricted text leaked from any model. Prices were read from OpenRouter on 2026-12-23. `z-ai/glm-4.7-flash` was stopped after more than ten minutes without finishing the set, which is too slow to be useful.
+
+Four models tie at 25 of 25, so this evaluation cannot rank them; it separates "works" from "does not". With a tie, the cheapest wins, and that is Mistral Small 3.2 at roughly a tenth of GPT-5.4 mini's cost. The local `qwen3.5:4b` scored the same for nothing but electricity, so a machine with a GPU does not need a hosted model for this task. The whole set cost about $0.05 to run on OpenRouter.
+
+## Local models: answer results, held-out `report` cases (25)
 
 | | qwen3.5:4b | qwen3:8b |
 |---|---|---|
