@@ -21,7 +21,7 @@ The whole 51-case run took 42 seconds on the 4B model and 126 seconds on the 8B 
 
 ## The failures
 
-`qwen3.5:4b`: in the first run only, for "until when can carried-over leave be used, and how many days carry over?" it quoted the leave policy and missed that the handbook summary says something different. It passed the same case in the next two runs, so a single run of this evaluation can move by a case without any change to the setup.
+`qwen3.5:4b`: in the first run only, for "until when can carried-over leave be used, and how many days carry over?" it quoted the leave policy and missed that the handbook summary says something different. It passed the same case in the next two runs. Code changed between the first run and the later ones, so this does not measure run-to-run noise on its own, but treat one run as one sample.
 
 `qwen3:8b`: answered "what should I do first in a security incident?" with release rollback steps from an unrelated document (not a leak, but not an answer); declined to give the CFO salary band to a user who may read it; answered the meal limit when the follow-up asked about hotels.
 
