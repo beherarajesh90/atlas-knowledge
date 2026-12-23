@@ -29,14 +29,16 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (activeTenant && !opts.noTenant) headers["X-Tenant-ID"] = activeTenant;
-  if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = opts.body instanceof FormData;
+  // For form uploads the browser sets the multipart boundary itself.
+  if (opts.body !== undefined && !isForm) headers["Content-Type"] = "application/json";
 
   let resp: Response;
   try {
     resp = await fetch(`/api/v1${path}`, {
       method: opts.method ?? "GET",
       headers,
-      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+      body: opts.body === undefined ? undefined : isForm ? (opts.body as FormData) : JSON.stringify(opts.body),
     });
   } catch {
     throw new ApiError(0, "network", "Cannot reach the server. Check your connection and try again.", null);

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ApiError, api } from "../api/client";
-import type { Directory, Doc, Grant, Permission, PrincipalType, Reader } from "../api/types";
+import type { Directory, Doc, Grant, Permission, PrincipalType, Reader, Version } from "../api/types";
 import { Badge, Banner, Button, ErrorState, SkeletonRows, errorText, formatDate } from "../components/ui";
 import { useWorkspace } from "../workspace/WorkspaceContext";
 
@@ -44,9 +44,80 @@ export function DocumentPanel({ doc, mode, onClose, onChanged, onDeleted }: Prop
           ) : <AccessView doc={doc} />}
         </>
       ) : (
-        <Sharing doc={doc} onDeleted={onDeleted} />
+        <>
+          <Files doc={doc} />
+          <Sharing doc={doc} onDeleted={onDeleted} />
+        </>
       )}
     </aside>
+  );
+}
+
+const KB = 1024;
+const size = (n: number) => (n < KB * KB ? `${Math.max(1, Math.round(n / KB))} KB` : `${(n / KB / KB).toFixed(1)} MB`);
+
+function Files({ doc }: { doc: Doc }) {
+  const qc = useQueryClient();
+  const versions = useQuery({
+    queryKey: ["versions", doc.id],
+    queryFn: () => api<Version[]>(`/documents/${doc.id}/versions`),
+    refetchInterval: (q) => (q.state.data?.some((v) => v.status === "pending") ? 3000 : false),
+  });
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ["versions", doc.id] });
+    void qc.invalidateQueries({ queryKey: ["documents"] });
+  };
+  const upload = useMutation({
+    mutationFn: (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      return api(`/documents/${doc.id}/versions`, { method: "POST", body: form });
+    },
+    onSuccess: refresh,
+  });
+  const again = useMutation({
+    mutationFn: () => api(`/documents/${doc.id}/reprocess`, { method: "POST" }),
+    onSuccess: refresh,
+  });
+  const list = versions.data ?? [];
+  const newest = list[0];
+  return (
+    <section aria-labelledby="files-h">
+      <h3 id="files-h">File</h3>
+      {versions.isPending ? <SkeletonRows rows={2} cols={2} /> : versions.isError ? (
+        <ErrorState error={versions.error} retry={() => void versions.refetch()} />
+      ) : list.length === 0 ? (
+        <p className="muted">No file uploaded yet.</p>
+      ) : (
+        <ul className="plain-list">
+          {list.map((v) => (
+            <li key={v.id} className="row">
+              <span>
+                v{v.version_number} {v.filename}
+                <span className="muted small"> {size(v.size_bytes)}</span>
+                {v.status === "failed" ? <span className="muted small"> {v.error_message ?? "Processing failed."}</span> : null}
+              </span>
+              <span>
+                {v.is_current ? <Badge tone="success">Current</Badge>
+                  : v.status === "pending" ? <Badge tone="warning">Processing</Badge>
+                  : v.status === "failed" ? <Badge tone="danger">Failed</Badge> : <Badge>Replaced</Badge>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="inline-form">
+        <div className="field grow">
+          <label htmlFor="new-version">Upload a new version</label>
+          <input id="new-version" type="file" accept=".pdf,.docx,.md,.txt" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
+        </div>
+        {newest && newest.status !== "ready" ? (
+          <Button busy={again.isPending} onClick={() => again.mutate()}>Process again</Button>
+        ) : null}
+      </div>
+      {upload.isError ? <Banner tone="danger">{errorText(upload.error)}</Banner> : null}
+      {again.isError ? <Banner tone="danger">{errorText(again.error)}</Banner> : null}
+    </section>
   );
 }
 

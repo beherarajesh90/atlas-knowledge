@@ -1,13 +1,20 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { Upload } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import type { Doc, Page } from "../api/types";
-import { Banner, Button, EmptyState, ErrorState, PageHeader, SkeletonRows, errorText, formatDate } from "../components/ui";
+import { Badge, Banner, Button, EmptyState, ErrorState, PageHeader, SkeletonRows, errorText, formatDate } from "../components/ui";
 import { useWorkspace } from "../workspace/WorkspaceContext";
 import { DocumentPanel } from "./DocumentPanel";
 
 type View = "readable" | "metadata";
+
+export function StatusBadge({ doc }: { doc: Doc }) {
+  if (doc.ingest_status === "pending") return <Badge tone="warning">Processing</Badge>;
+  if (doc.ingest_status === "failed") return <Badge tone="danger">Failed</Badge>;
+  if (doc.searchable) return <Badge tone="success">Searchable</Badge>;
+  return <Badge>No file</Badge>;
+}
 
 export function DocumentsPage() {
   const { role, me } = useWorkspace();
@@ -16,6 +23,8 @@ export function DocumentsPage() {
   const [view, setView] = useState<View>(role === "auditor" ? "metadata" : "readable");
   const [selected, setSelected] = useState<Doc | null>(null);
   const [title, setTitle] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
 
   useEffect(() => setSelected(null), [view]);
@@ -26,20 +35,29 @@ export function DocumentsPage() {
     initialPageParam: "",
     queryFn: ({ pageParam }) => api<Page<Doc>>(`${path}?limit=50${pageParam ? `&cursor=${pageParam}` : ""}`),
     getNextPageParam: (last) => last.next_cursor ?? undefined,
+    // Keep checking while something is still being processed.
+    refetchInterval: (q) =>
+      q.state.data?.pages.some((p) => p.items.some((d) => d.ingest_status === "pending")) ? 3000 : false,
   });
   const docs = list.data?.pages.flatMap((p) => p.items) ?? [];
 
   const create = useMutation({
-    mutationFn: () => api<Doc>("/documents", { method: "POST", body: { title } }),
-    onSuccess: (d) => {
+    mutationFn: () => {
+      const form = new FormData();
+      form.append("file", file as File);
+      if (title.trim()) form.append("title", title.trim());
+      return api<{ document_id: string }>("/documents/upload", { method: "POST", body: form });
+    },
+    onSuccess: () => {
       setTitle("");
+      setFile(null);
+      if (fileInput.current) fileInput.current.value = "";
       void qc.invalidateQueries({ queryKey: ["documents"] });
-      if (view === "readable") setSelected(d);
     },
   });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (title.trim()) create.mutate();
+    if (file) create.mutate();
   };
 
   return (
@@ -62,18 +80,24 @@ export function DocumentsPage() {
           ) : null
         }
       />
-      <Banner tone="info">
-        Upload and search aren't built yet. Adding a document registers a record so you can set up and test who can read it.
-      </Banner>
-
       {canCreate ? (
         <form className="inline-form add-doc" onSubmit={submit}>
+          <div className="field">
+            <label htmlFor="doc-file">File (PDF, DOCX, Markdown or text, up to 20 MB)</label>
+            <input
+              id="doc-file"
+              ref={fileInput}
+              type="file"
+              accept=".pdf,.docx,.md,.txt"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            />
+          </div>
           <div className="field grow">
-            <label htmlFor="doc-title">New document title</label>
+            <label htmlFor="doc-title">Title (optional, defaults to the file name)</label>
             <input id="doc-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} />
           </div>
-          <Button variant="primary" type="submit" busy={create.isPending} disabled={!title.trim()}>
-            <Plus size={14} aria-hidden="true" /> Add document
+          <Button variant="primary" type="submit" busy={create.isPending} disabled={!file}>
+            <Upload size={14} aria-hidden="true" /> Upload
           </Button>
         </form>
       ) : null}
@@ -81,27 +105,28 @@ export function DocumentsPage() {
 
       <div className={`doc-layout${selected ? " has-panel" : ""}`}>
         <section aria-label="Document list" className="doc-list">
-          {list.isPending ? <SkeletonRows rows={6} cols={3} /> : list.isError ? (
+          {list.isPending ? <SkeletonRows rows={6} cols={4} /> : list.isError ? (
             <ErrorState error={list.error} retry={() => void list.refetch()} />
           ) : docs.length === 0 ? (
             <EmptyState title={view === "metadata" ? "No documents in this workspace" : "Nothing shared with you yet"}>
               {view === "metadata"
                 ? "Documents appear here once a knowledge manager adds them."
                 : canCreate
-                  ? "Add a document above, or ask a colleague to share one with you."
+                  ? "Upload a file above, or ask a colleague to share one with you."
                   : "When someone shares a document with you, it shows up here."}
             </EmptyState>
           ) : (
             <>
               <div className="table-wrap">
                 <table>
-                  <thead><tr><th>Title</th><th>Owner</th><th>Added</th></tr></thead>
+                  <thead><tr><th>Title</th><th>Status</th><th>Owner</th><th>Added</th></tr></thead>
                   <tbody>
                     {docs.map((d) => (
                       <tr key={d.id} className={selected?.id === d.id ? "row-selected" : undefined}>
                         <td>
                           <button className="link-btn" aria-pressed={selected?.id === d.id} onClick={() => setSelected(d)}>{d.title}</button>
                         </td>
+                        <td><StatusBadge doc={d} /></td>
                         <td className="muted">{d.owner_id === me.user_id ? "You" : d.owner_email}</td>
                         <td className="muted nowrap num">{formatDate(d.created_at)}</td>
                       </tr>

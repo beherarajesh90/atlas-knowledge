@@ -21,8 +21,20 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U atlas_admin" --health-interval 5s
           --health-timeout 3s --health-retries 20
+      opensearch:
+        image: opensearchproject/opensearch:3.5.0
+        env:
+          discovery.type: single-node
+          DISABLE_SECURITY_PLUGIN: "true"
+          DISABLE_INSTALL_DEMO_CONFIG: "true"
+          OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+        ports: ["9200:9200"]
+        options: >-
+          --health-cmd "curl -sf http://localhost:9200/_cluster/health"
+          --health-interval 10s --health-timeout 5s --health-retries 30
     env:
       ATLAS_TEST_ADMIN_URL: postgresql://atlas_admin:ci-only-password@127.0.0.1:5432/postgres
+      ATLAS_TEST_OPENSEARCH_URL: http://127.0.0.1:9200
     defaults:
       run:
         working-directory: apps/api

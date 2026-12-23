@@ -250,3 +250,9 @@ tr.row-selected { background: var(--selected); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+.results { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; gap: var(--s3); max-width: 62rem; }
+.result { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: var(--s3) var(--s4); }
+.result h2 { font-size: 1rem; margin: 0; }
+.result p { margin: var(--s1) 0 0; line-height: 1.55; }
+.add-doc input[type="file"] { font: inherit; padding: 0.4rem 0; }

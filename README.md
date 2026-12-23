@@ -2,7 +2,7 @@
 
 A multi-tenant enterprise knowledge platform. Employees ask questions and get cited answers drawn only from documents they are allowed to read. Tenant and document permissions are enforced inside the retrieval query, not after it.
 
-Status: Phase 1 (identity and access). You can sign in, create a workspace, invite people, manage groups, register documents and decide who can read each one. Document upload, search and answers are not built yet. The full specification is in `01-enterprise-knowledge-intelligence.md`. Design decisions are in `docs/adr/`, and the threat model is in `docs/security/threat-model.md`.
+Status: Phase 2 (ingestion and search). You can sign in, create a workspace, invite people, manage groups, upload PDF, DOCX, Markdown and text files, and search them. Search returns only passages from documents the signed-in person can read, and a revoke takes effect immediately. Answers written from the documents (the chat part) are not built yet. The full specification is in `01-enterprise-knowledge-intelligence.md`. Design decisions are in `docs/adr/`, and the threat model is in `docs/security/threat-model.md`.
 
 ## Run the stack
 
@@ -26,7 +26,7 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-Sign in with a demo account from the bundled Keycloak realm (`alice`, `kim`, `emma`, `finn`, `audrey`, `eve`; password `demo-password`, development only). Roles are not set in the identity provider. The first person to create a workspace becomes its admin, then invites the others by email (`alice@atlas.demo` and so on) with the role you pick. Suggested walkthrough: alice creates a workspace and invites kim as knowledge manager and emma as employee; kim adds a document and shares it with emma; alice sees the document's metadata but cannot open it.
+Sign in with a demo account from the bundled Keycloak realm (`alice`, `kim`, `emma`, `finn`, `audrey`, `eve`; password `demo-password`, development only). Roles are not set in the identity provider. The first person to create a workspace becomes its admin, then invites the others by email (`alice@atlas.demo` and so on) with the role you pick. Run `python apps/api/scripts_seed_demo.py` once for a ready-made workspace ("Northwind Demo") with the evaluation corpus uploaded: most files are shared with everyone, one only with emma, and the salary file stays private to kim. Then sign in as emma and search for "sick leave", or as kim and look at Processing. The first upload downloads the embedding model (about 130 MB) into a Docker volume, so it takes a minute.
 
 ## Develop the API
 
@@ -43,3 +43,7 @@ The tests need a reachable PostgreSQL (the Compose one works; they read the admi
 ## License
 
 Apache License 2.0. See `LICENSE`.
+
+## Retrieval quality
+
+`python -m atlas.evaluation.retrieval_run --dataset evals/datasets/v1` indexes the evaluation corpus into a throwaway index and scores BM25, vector and fused search. The first baseline is in `evals/results/`. The dataset has six documents and eight scored questions, so every configuration scores close to the ceiling and the numbers say little about quality yet. The useful result today is zero permission leaks. A larger dataset is planned before quality claims are made.

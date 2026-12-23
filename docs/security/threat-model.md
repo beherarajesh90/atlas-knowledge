@@ -45,3 +45,13 @@ OpenSearch runs with its security plugin disabled and Keycloak runs in dev mode.
 ## Out of scope for now
 
 Formal compliance certification, OCR, malware scanning engine (integration point only), multi-region failover.
+
+## Uploads and search (added in Phase 2)
+
+Malicious or oversized files. Type is decided from content, not the browser's label. Uploads are capped at 20 MB while being read, so memory use is bounded. Parsers refuse PDFs over 500 pages, encrypted PDFs, DOCX files that expand past 100 MB (zip bombs) and extracted text past 5 million characters. A file that fails parsing is marked failed once and never retried. Tests: `tests/test_parsing.py`, `tests/test_ingestion_api.py`. Not covered yet: virus scanning, and running parsers in a separate sandboxed process.
+
+Stale or wrong search index. The index narrows candidates but never decides access. Every result is rechecked in Postgres for read permission, active status and current version, so a revoke applies at once even while the index lags. Test: an index that lists a user with no grant returns nothing for them.
+
+Hostile text inside documents (prompt injection). Passages are returned as data. The evaluation corpus includes a runbook with an embedded instruction; the generation step in Phase 3 must treat retrieved text as untrusted.
+
+Cross-workspace results. Every index query filters on the tenant, and chunk rows are under row-level security. Test: a user in another workspace gets nothing for the same words.

@@ -8,7 +8,9 @@ import { AuditPage } from "./pages/Audit";
 import { DocumentsPage } from "./pages/Documents";
 import { GroupsPage } from "./pages/Groups";
 import { Onboarding } from "./pages/Onboarding";
+import { IngestionPage } from "./pages/Ingestion";
 import { PeoplePage } from "./pages/People";
+import { SearchPage } from "./pages/Search";
 import { SignIn } from "./pages/SignIn";
 import { WorkspaceProvider, useWorkspace } from "./workspace/WorkspaceContext";
 
@@ -38,6 +40,8 @@ function WorkspaceRoutes() {
   return (
     <Routes key={current.tenant_id}>
       <Route path="/documents" element={<DocumentsPage />} />
+      <Route path="/search" element={<SearchPage />} />
+      <Route path="/ingestion" element={<IngestionPage />} />
       <Route path="/people" element={<PeoplePage />} />
       <Route path="/groups" element={<GroupsPage />} />
       <Route path="/audit" element={<AuditPage />} />

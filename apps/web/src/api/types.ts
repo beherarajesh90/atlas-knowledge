@@ -17,6 +17,44 @@ export interface Doc {
   owner_email: string;
   status: string;
   created_at: string;
+  filename: string | null;
+  /** State of the newest upload: none, pending, ready or failed. */
+  ingest_status: "none" | "pending" | "ready" | "failed";
+  searchable: boolean;
+}
+export interface Version {
+  id: string;
+  version_number: number;
+  filename: string;
+  size_bytes: number;
+  status: string;
+  is_current: boolean;
+  created_at: string;
+  job_status: string | null;
+  error_code: string | null;
+  error_message: string | null;
+}
+export interface Job {
+  id: string;
+  document_id: string;
+  document_title: string;
+  filename: string;
+  version_number: number;
+  status: "queued" | "running" | "succeeded" | "failed";
+  attempt_count: number;
+  error_code: string | null;
+  error_message: string | null;
+  created_at: string;
+  finished_at: string | null;
+}
+export interface Hit {
+  chunk_id: string;
+  document_id: string;
+  document_title: string;
+  section: string | null;
+  page: number | null;
+  text: string;
+  score: number;
 }
 export interface Page<T> {
   items: T[];
