@@ -1,0 +1,65 @@
+{
+  "workspace": "Atlas Eval v2",
+  "phases": [
+    {
+      "phase": "search, concurrent",
+      "workers": 50,
+      "requests": 966,
+      "seconds": 20.6,
+      "per_second": 46.8,
+      "p50_ms": 1000.0,
+      "p95_ms": 1657.0,
+      "p99_ms": 2031.0,
+      "max_ms": 2719.0,
+      "mean_ms": 1055.0,
+      "errors": {},
+      "checked": 966,
+      "leaks": 0
+    },
+    {
+      "phase": "search, sudden burst",
+      "workers": 300,
+      "requests": 300,
+      "seconds": 7.1,
+      "per_second": 42.0,
+      "p50_ms": 4672.0,
+      "p95_ms": 6766.0,
+      "p99_ms": 6922.0,
+      "max_ms": 7078.0,
+      "mean_ms": 4375.1,
+      "errors": {},
+      "checked": 300,
+      "leaks": 0
+    },
+    {
+      "phase": "list reads, concurrent",
+      "workers": 50,
+      "requests": 1511,
+      "seconds": 20.3,
+      "per_second": 74.6,
+      "p50_ms": 547.0,
+      "p95_ms": 1266.0,
+      "p99_ms": 3015.0,
+      "max_ms": 4875.0,
+      "mean_ms": 658.6,
+      "errors": {},
+      "checked": 379,
+      "leaks": 0
+    },
+    {
+      "phase": "answers, concurrent",
+      "workers": 2,
+      "requests": 36,
+      "seconds": 21.0,
+      "per_second": 1.7,
+      "p50_ms": 1078.0,
+      "p95_ms": 2359.0,
+      "p99_ms": 2500.0,
+      "max_ms": 2500.0,
+      "mean_ms": 1144.9,
+      "errors": {},
+      "checked": 36,
+      "leaks": 0
+    }
+  ]
+}
