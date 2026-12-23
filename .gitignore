@@ -14,3 +14,8 @@ build/
 .remember/
 graphify-out/
 .playwright-mcp/
+
+# Local backups, never committed
+backups/
+*.dump
+s3data.tgz

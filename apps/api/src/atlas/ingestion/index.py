@@ -116,6 +116,14 @@ class OpenSearchIndex:
                     )
         self._ready = True
 
+    async def drop(self) -> None:
+        """Delete the whole index. It is derived data, rebuilt by `python -m atlas.reindex`."""
+        async with self._client() as c:
+            r = await c.delete(f"/{self._name}")
+            if r.status_code not in (200, 404):
+                r.raise_for_status()
+        self._ready = False
+
     async def upsert(self, chunks: list[IndexedChunk]) -> None:
         if not chunks:
             return
@@ -275,6 +283,9 @@ class MemoryIndex:
 
     async def ensure(self) -> None:
         return None
+
+    async def drop(self) -> None:
+        self.docs.clear()
 
     async def upsert(self, chunks: list[IndexedChunk]) -> None:
         for ch in chunks:
