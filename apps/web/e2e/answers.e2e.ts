@@ -26,20 +26,22 @@ test("an employee gets a cited answer, and losing access removes it", async ({ b
   await save.click();
   await expect(stop).toHaveCount(0);
   try {
-    // 3. Emma asks again. The search index catches up within seconds (an outbox relay applies
-    //    it), and from then on the runbook is neither cited nor quoted.
-    await expect(async () => {
-      await ask(emma, QUESTION);
-      await expect(emma.getByRole("status").filter({ hasText: "Answer ready" })).toBeAttached();
-      await expect(emma.getByRole("button", { name: /^Source \d+: .*oncall/i })).toHaveCount(0);
-      await expect(emma.getByText(/secondary/i)).toHaveCount(0);
-    }).toPass({ timeout: 60_000, intervals: [2_000] });
+    // 3. Emma asks again straight away, with no waiting or retrying. Access is checked against the
+    //    database on every request, so the revoke must hold on the very next question even if the
+    //    search index has not caught up yet.
+    await ask(emma, QUESTION);
+    await expect(emma.getByRole("status").filter({ hasText: "Answer ready" })).toBeAttached();
+    await expect(emma.getByRole("button", { name: /^Source \d+: .*oncall/i })).toHaveCount(0);
+    await expect(emma.getByText(/secondary/i)).toHaveCount(0);
   } finally {
-    // Put the sharing back so the test can run again against the same stack.
-    const option = panel.getByLabel("Share with").locator("option", { hasText: /emma/i });
-    await panel.getByLabel("Share with").selectOption(await option.getAttribute("value") ?? "");
-    await panel.getByRole("button", { name: "Add" }).click();
-    await save.click();
-    await expect(panel.getByRole("button", { name: /Stop sharing with .*emma/i })).toBeVisible();
+    // Put the sharing back so the test can run again against the same stack, but only if it was
+    // really taken away (otherwise "Add" is disabled as a duplicate).
+    if ((await stop.count()) === 0) {
+      const option = panel.getByLabel("Share with").locator("option", { hasText: /emma/i });
+      await panel.getByLabel("Share with").selectOption((await option.getAttribute("value")) ?? "");
+      await panel.getByRole("button", { name: "Add" }).click();
+      await save.click();
+      await expect(stop).toBeVisible();
+    }
   }
 });

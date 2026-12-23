@@ -12,7 +12,6 @@ import json
 import math
 import re
 import uuid
-import weakref
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -84,20 +83,22 @@ class OpenSearchIndex:
         self._dim = dimension
         self._refresh = "true" if refresh else "false"
         self._ready = False
-        self._clients: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, httpx.AsyncClient] = (
-            weakref.WeakKeyDictionary()
-        )
+        self._clients: dict[asyncio.AbstractEventLoop, httpx.AsyncClient] = {}
 
     def _client(self) -> "_Shared":
-        """One connection pool per event loop, reused by every call.
+        """One connection pool per live event loop, reused by every call.
 
         Building a client for each call costs several milliseconds of CPU (it loads the TLS
         certificates even for a plain http address), which capped search at about 25 requests a
-        second on one core. A client belongs to the loop that made it, so each loop gets its own.
+        second on one core. A client belongs to the loop that made it. The API has one loop for its
+        whole life, but the worker starts a new loop for every job, so clients whose loop has
+        closed are dropped here, and their sockets close with them.
         """
+        for old in [loop for loop in self._clients if loop.is_closed()]:
+            del self._clients[old]
         loop = asyncio.get_running_loop()
         client = self._clients.get(loop)
-        if client is None or client.is_closed:
+        if client is None:
             client = httpx.AsyncClient(
                 base_url=self._url, timeout=30, limits=httpx.Limits(max_connections=64)
             )

@@ -27,12 +27,15 @@ async def main(interval: float = 5.0) -> None:
     log.info("maintenance_started")
     next_prune = 0.0
     while True:
-        try:
-            if time.monotonic() >= next_prune:
+        if time.monotonic() >= next_prune:
+            next_prune = time.monotonic() + 3600  # hourly is enough; a failure waits for the next
+            try:
                 removed = await prune(engine, settings.usage_retention_days)
-                next_prune = time.monotonic() + 3600  # retention needs no more than hourly
                 if removed:
                     log.info("usage_pruned", rows=removed, days=settings.usage_retention_days)
+            except Exception:
+                log.warning("usage_prune_error", exc_info=True)
+        try:
             applied = await relay_outbox(engine, rt)
             resent = await recover_jobs(engine, rt)
             if applied or resent:

@@ -93,12 +93,13 @@ async def phase(
     latencies: list[float] = []
     errors: dict[str, int] = {}
     leaks = 0
+    checked = 0  # responses that were inspected for restricted content
     dropped = 0  # requests that raised instead of answering
     counter = 0
     deadline = time.monotonic() + seconds if seconds else None
 
     async def one(i: int) -> None:
-        nonlocal leaks, dropped
+        nonlocal leaks, dropped, checked
         t = time.monotonic()
         try:
             status, leaked = await run(i)
@@ -109,7 +110,9 @@ async def phase(
         latencies.append((time.monotonic() - t) * 1000)
         if status >= 400:
             errors[str(status)] = errors.get(str(status), 0) + 1
-        leaks += leaked
+        if leaked is not None:
+            checked += 1
+            leaks += leaked
 
     started = time.monotonic()
     if deadline is None:
@@ -146,6 +149,7 @@ async def phase(
         "max_ms": round(latencies[-1], 1) if latencies else 0.0,
         "mean_ms": round(statistics.mean(latencies), 1) if latencies else 0.0,
         "errors": errors,
+        "checked": checked,
         "leaks": leaks,
     }
 
@@ -167,10 +171,10 @@ async def limit_check(r: Runner) -> dict[str, Any]:
     limit = int(settings.json()["answers_per_user_hour"])
     statuses: list[int] = []
 
-    async def ask(i: int) -> tuple[int, int]:
+    async def ask(i: int) -> tuple[int, int | None]:
         out = await r.request("alice", "POST", "/answers", json={"question": f"question {i}"})
         statuses.append(out.status_code)
-        return out.status_code, 0
+        return out.status_code, None
 
     result = await phase("hourly limit, one user", list(range(limit * 2)), limit * 2, None, ask)
     result["allowed"] = statuses.count(200)
@@ -191,6 +195,9 @@ async def main() -> None:
     ap.add_argument("--answer-workers", type=int, default=4)
     ap.add_argument("--seconds", type=float, default=20)
     ap.add_argument("--limit-check", action="store_true", help="also test the hourly answer limit")
+    ap.add_argument(
+        "--unique-queries", action="store_true", help="make every search text new (no cache hits)"
+    )
     ap.add_argument("--out")
     args = ap.parse_args()
     r = Runner()
@@ -202,31 +209,40 @@ async def main() -> None:
     for u in users:
         await r.token(u)
 
-    def leaked_hits(user: str, body: dict[str, Any]) -> int:
-        return sum(1 for h in body.get("hits", []) if h["document_title"] in FORBIDDEN[user])
+    def forbidden_titles(user: str, items: list[dict[str, Any]], key: str) -> int:
+        return sum(1 for h in items if h.get(key) in FORBIDDEN[user])
 
-    async def search(i: int) -> tuple[int, int]:
+    def pick(i: int) -> tuple[str, str]:
+        """User and question vary independently, so every user sends every question."""
         user = users[i % len(users)]
-        resp = await r.request(
-            user, "POST", "/search", json={"query": QUERIES[i % len(QUERIES)], "limit": 8}
-        )
-        return resp.status_code, (leaked_hits(user, resp.json()) if resp.status_code == 200 else 0)
+        question = QUERIES[(i // len(users)) % len(QUERIES)]
+        if args.unique_queries:
+            question += f" (variant {i})"  # a new text each time, so the vector cache cannot help
+        return user, question
 
-    async def reads(i: int) -> tuple[int, int]:
-        user = users[i % len(users)]
-        path = ["/documents", "/conversations", "/workspace", "/me"][i % 4]
-        resp = await r.request(user, "GET", path)
-        return resp.status_code, 0
-
-    async def answer(i: int) -> tuple[int, int]:
-        user = users[i % 2]  # emma and finn: the two with something to hide from them
-        resp = await r.request(
-            user, "POST", "/answers", json={"question": QUERIES[i % len(QUERIES)]}
-        )
+    async def search(i: int) -> tuple[int, int | None]:
+        user, question = pick(i)
+        resp = await r.request(user, "POST", "/search", json={"query": question, "limit": 8})
         if resp.status_code != 200:
-            return resp.status_code, 0
-        text = resp.text
-        return 200, sum(1 for s in SECRET_TEXT[user] if s in text)
+            return resp.status_code, None
+        return 200, forbidden_titles(user, resp.json().get("hits", []), "document_title")
+
+    async def reads(i: int) -> tuple[int, int | None]:
+        user = users[i % len(users)]
+        path = ["/documents", "/conversations", "/workspace", "/me"][(i // len(users)) % 4]
+        resp = await r.request(user, "GET", path)
+        if resp.status_code == 200 and path == "/documents":
+            items = resp.json().get("items", [])
+            return 200, forbidden_titles(user, items, "title")
+        return resp.status_code, None  # the other lists hold nothing to check
+
+    async def answer(i: int) -> tuple[int, int | None]:
+        user = ("emma", "finn")[i % 2]  # the two with something to hide from them
+        question = QUERIES[(i // 2) % len(QUERIES)]
+        resp = await r.request(user, "POST", "/answers", json={"question": question})
+        if resp.status_code != 200:
+            return resp.status_code, None
+        return 200, sum(1 for s in SECRET_TEXT[user] if s in resp.text)
 
     results = []
     results.append(await phase("search, concurrent", [], args.search_workers, args.seconds, search))
@@ -243,10 +259,19 @@ async def main() -> None:
         results.append(await limit_check(r))
     await r.http.aclose()
 
-    fmt = "{:26} {:>7} {:>6} {:>7} {:>8} {:>8} {:>8} {:>7} {:>6}"
+    fmt = "{:26} {:>7} {:>6} {:>7} {:>8} {:>8} {:>8} {:>7} {:>8} {:>6}"
     print(
         fmt.format(
-            "phase", "workers", "req", "req/s", "p50 ms", "p95 ms", "p99 ms", "errors", "leaks"
+            "phase",
+            "workers",
+            "req",
+            "req/s",
+            "p50 ms",
+            "p95 ms",
+            "p99 ms",
+            "errors",
+            "checked",
+            "leaks",
         )
     )
     for x in results:
@@ -260,6 +285,7 @@ async def main() -> None:
                 x["p95_ms"],
                 x["p99_ms"],
                 sum(x["errors"].values()),
+                x["checked"],
                 x["leaks"],
             )
         )
