@@ -364,3 +364,9 @@ th.r, td.r { text-align: right; }
 .case-sides { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); padding: var(--s2) var(--s3) var(--s3); }
 .plain-list { margin: 0; padding-left: var(--s5); }
 @media (max-width: 700px) { .case-sides { grid-template-columns: 1fr; } .bars li { grid-template-columns: 44px 1fr 32px; } .bar-cost { display: none; } }
+
+/* Run pickers: one under the other on a phone, and never wider than the screen. */
+@media (max-width: 600px) {
+  .toolbar { flex-direction: column; align-items: stretch; }
+  .toolbar select, .toolbar .field { width: 100%; max-width: 100%; min-width: 0; }
+}

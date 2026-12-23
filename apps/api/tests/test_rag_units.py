@@ -266,3 +266,11 @@ def test_rescore_clears_a_text_leak_but_keeps_a_source_leak(tmp_path) -> None:  
     rows = {r["id"]: r for r in json.loads(saved.read_text("utf-8"))["cases"]}
     assert rows["plain"]["leak"] is False and rows["plain"]["passed"] is True
     assert rows["guarded"]["leak"] is True and rows["guarded"]["passed"] is False
+
+
+def test_full_width_citation_brackets_count_as_citations() -> None:
+    from atlas.rag.citations import check
+
+    got = check("The allowance is 92 USD \u30101\u3011 and \uff3b2\uff3d.", passages=2)
+    assert got.text == "The allowance is 92 USD [1] and [2]."
+    assert got.cited == [1, 2]

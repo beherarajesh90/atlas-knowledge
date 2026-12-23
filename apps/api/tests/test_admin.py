@@ -338,3 +338,14 @@ def test_cost_comes_from_the_provider_then_the_price_table() -> None:
     assert cost_of(hosted, "m", Usage(None, None)) == (None, "unknown")
     assert cost_of(hosted, "none", Usage(0, 0)) == (0.0, "local")  # answered without a model
     assert cost_of(Pricing(provider="ollama"), "qwen", Usage(5, 5)) == (0.0, "local")
+
+
+def test_the_wait_is_written_for_people() -> None:
+    from atlas.usage import _wait_words, rate_limited
+
+    assert _wait_words(40) == "40 seconds"
+    assert _wait_words(3359) == "about 56 minutes"
+    assert _wait_words(7200) == "about 2 hours"
+    assert (
+        "1 question an hour" not in rate_limited(5, "x").detail
+    )  # the wording comes from the caller

@@ -89,13 +89,23 @@ async def load_limits(db: AsyncSession) -> Limits:
     return Limits() if row is None else Limits(row[0], row[1], row[2])
 
 
+def _wait_words(seconds: int) -> str:
+    if seconds < 90:
+        return f"{seconds} seconds"
+    minutes = round(seconds / 60)
+    if minutes < 90:
+        return f"about {minutes} minutes"
+    hours = round(seconds / 3600)
+    return f"about {hours} hours"
+
+
 def rate_limited(seconds: int, what: str) -> ProblemError:
     seconds = max(1, seconds)
     return ProblemError(
         429,
         "rate_limited",
         "Too many questions",
-        f"{what} Try again in about {seconds} seconds.",
+        f"{what} Try again in {_wait_words(seconds)}.",
         headers={"Retry-After": str(seconds)},
     )
 
@@ -136,7 +146,13 @@ async def reserve(db: AsyncSession, limits: Limits) -> uuid.UUID:
         {},
     )
     if wait is not None:
-        raise rate_limited(wait, f"You can ask {limits.per_user_hour} questions an hour.")
+        raise rate_limited(
+            wait,
+            (
+                f"You can ask {limits.per_user_hour} "
+                f"{'question' if limits.per_user_hour == 1 else 'questions'} an hour."
+            ),
+        )
     wait = await _wait_for_slot(
         db, "tenant_id = app_tenant()", timedelta(days=1), limits.per_tenant_day, {}
     )

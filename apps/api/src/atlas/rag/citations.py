@@ -5,6 +5,8 @@ from dataclasses import dataclass
 
 from atlas.rag.prompt import NO_ANSWER
 
+# Some models write citations with full-width brackets (U+3010, U+3011); read them as [1].
+_BRACKETS = str.maketrans({"\u3010": "[", "\u3011": "]", "\uff3b": "[", "\uff3d": "]"})
 _MARKER = re.compile(r"\[\s*(\d{1,3}(?:\s*[,;]\s*\d{1,3})*)\s*\]")
 
 
@@ -36,6 +38,6 @@ def check(text: str, passages: int) -> Checked:
                 cited.append(n)
         return "".join(f"[{n}]" for n in good)
 
-    clean = _MARKER.sub(fix, text)
+    clean = _MARKER.sub(fix, text.translate(_BRACKETS))
     clean = re.sub(r"[ \t]{2,}", " ", clean).strip()
     return Checked(clean, cited, removed, False)
