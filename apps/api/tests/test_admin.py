@@ -324,3 +324,17 @@ async def test_evaluation_runs_are_stored_listed_and_compared(org, actor) -> Non
         for e in (await org["alice"].call("GET", "/admin/audit-events", t)).json()["items"]
     }
     assert {"eval_run.create", "eval_run.delete"} <= actions
+
+
+def test_cost_comes_from_the_provider_then_the_price_table() -> None:
+    from atlas.rag.llm import Usage
+    from atlas.usage import Pricing, cost_of
+
+    hosted = Pricing(provider="openai", per_million={"m": (1.0, 2.0)})
+    assert cost_of(hosted, "m", Usage(1000, 500, 0.5)) == (0.5, "provider")
+    cost, source = cost_of(hosted, "m", Usage(1_000_000, 1_000_000))
+    assert (round(cost or 0, 6), source) == (3.0, "price_table")
+    assert cost_of(hosted, "other", Usage(10, 10)) == (None, "unknown")
+    assert cost_of(hosted, "m", Usage(None, None)) == (None, "unknown")
+    assert cost_of(hosted, "none", Usage(0, 0)) == (0.0, "local")  # answered without a model
+    assert cost_of(Pricing(provider="ollama"), "qwen", Usage(5, 5)) == (0.0, "local")

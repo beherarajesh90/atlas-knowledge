@@ -63,6 +63,8 @@ def estimate_tokens(chars: int) -> int:
 
 def cost_of(pricing: Pricing, model: str, usage: Usage) -> tuple[float | None, str]:
     """(dollars, where the figure came from). Local and test models cost nothing to call."""
+    if model == "none":
+        return 0.0, "local"  # no model was called, so nothing was spent
     if usage.cost is not None:
         return usage.cost, "provider"
     if pricing.provider in ("ollama", "fake"):

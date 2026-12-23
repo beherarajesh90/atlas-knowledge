@@ -2,7 +2,7 @@
 
 A multi-tenant enterprise knowledge platform. Employees ask questions and get cited answers drawn only from documents they are allowed to read. Tenant and document permissions are enforced inside the retrieval query, not after it.
 
-Status: Phase 3 (answers). You can sign in, create a workspace, invite people, manage groups, upload PDF, DOCX, Markdown and text files, search them, and ask questions. Answers stream in with numbered citations, each one opens the passage it came from, and a question the documents do not cover gets a plain "I couldn't find that" instead of a guess. Everything returned, including old conversations, is limited to documents the signed-in person can read right now, so a revoke takes effect at once. The full specification is in `01-enterprise-knowledge-intelligence.md`. Design decisions are in `docs/adr/`, and the threat model is in `docs/security/threat-model.md`.
+Status: Phase 4 (quality and admin). You can sign in, create a workspace, invite people, manage groups, upload PDF, DOCX, Markdown and text files, search them, and ask questions. Answers stream in with numbered citations, each one opens the passage it came from, and a question the documents do not cover gets a plain "I couldn't find that" instead of a guess. Everything returned, including old conversations, is limited to documents the signed-in person can read right now, so a revoke takes effect at once. Admins also get usage and cost, question limits, a model setting, answer feedback, and a screen that stores evaluation runs and compares any two. The full specification is in `01-enterprise-knowledge-intelligence.md`. Design decisions are in `docs/adr/`, and the threat model is in `docs/security/threat-model.md`.
 
 ## Run the stack
 

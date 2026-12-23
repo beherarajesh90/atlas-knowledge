@@ -1,4 +1,4 @@
-import { Cog, FileText, ListChecks, LogOut, MessageSquare, Search, UserRound, Users } from "lucide-react";
+import { BarChart3, Cog, FileText, ListChecks, LogOut, MessageSquare, Search, Settings, ShieldCheck, UserRound, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
@@ -16,6 +16,9 @@ export function Shell({ children }: { children: ReactNode }) {
     { to: "/people", label: "People", icon: UserRound, show: role === "admin" },
     { to: "/groups", label: "Groups", icon: Users, show: role === "admin" || role === "knowledge_manager" },
     { to: "/audit", label: "Audit log", icon: ListChecks, show: role === "admin" || role === "auditor" },
+    { to: "/quality", label: "Quality", icon: ShieldCheck, show: role === "admin" || role === "knowledge_manager" },
+    { to: "/usage", label: "Usage", icon: BarChart3, show: role === "admin" || role === "auditor" },
+    { to: "/settings", label: "Settings", icon: Settings, show: role === "admin" },
   ].filter((n) => n.show);
 
   return (

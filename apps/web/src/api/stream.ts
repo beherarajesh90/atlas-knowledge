@@ -1,5 +1,6 @@
 import { ApiError, authHeaders, problemToError } from "./client";
 import { signOutLocal } from "../auth/auth";
+import { parseBlock, type Block } from "./sse";
 import type { AnswerSource, MessageStatus } from "./types";
 
 export interface DoneEvent {
@@ -18,27 +19,6 @@ export interface StreamHandlers {
   onDelta: (text: string) => void;
   onDone: (done: DoneEvent) => void;
   onError: (code: string, message: string) => void;
-}
-
-interface Block {
-  event: string;
-  data: unknown;
-}
-
-function parseBlock(raw: string): Block | null {
-  let event = "";
-  const data: string[] = [];
-  for (const line of raw.split("\n")) {
-    if (line.startsWith(":")) continue; // keep-alive comment
-    if (line.startsWith("event:")) event = line.slice(6).trim();
-    else if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
-  }
-  if (!event || data.length === 0) return null;
-  try {
-    return { event, data: JSON.parse(data.join("\n")) as unknown };
-  } catch {
-    return null;
-  }
 }
 
 /** Ask a question and read the answer as it is written. fetch is used because EventSource cannot

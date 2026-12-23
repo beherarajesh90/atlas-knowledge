@@ -30,6 +30,10 @@ x-api-env: &api-env
   ATLAS_LLM_BASE_URL: ${ATLAS_LLM_BASE_URL:-http://host.docker.internal:11434}
   ATLAS_LLM_MODEL: ${ATLAS_LLM_MODEL:-qwen3.5:4b}
   ATLAS_LLM_REMOTE_API_KEY: ${ATLAS_LLM_REMOTE_API_KEY:-}
+  # Models workspace admins may pick besides ATLAS_LLM_MODEL (comma separated), and prices in
+  # dollars per million tokens as JSON, used for cost estimates when the provider gives none.
+  ATLAS_LLM_ALLOWED_MODELS: ${ATLAS_LLM_ALLOWED_MODELS:-}
+  ATLAS_LLM_PRICES: ${ATLAS_LLM_PRICES:-{}}
 
 services:
   postgres:

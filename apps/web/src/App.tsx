@@ -11,6 +11,9 @@ import { GroupsPage } from "./pages/Groups";
 import { Onboarding } from "./pages/Onboarding";
 import { IngestionPage } from "./pages/Ingestion";
 import { PeoplePage } from "./pages/People";
+import { QualityPage } from "./pages/Quality";
+import { SettingsPage } from "./pages/Settings";
+import { UsagePage } from "./pages/Usage";
 import { SearchPage } from "./pages/Search";
 import { SignIn } from "./pages/SignIn";
 import { WorkspaceProvider, useWorkspace } from "./workspace/WorkspaceContext";
@@ -47,6 +50,9 @@ function WorkspaceRoutes() {
       <Route path="/people" element={<PeoplePage />} />
       <Route path="/groups" element={<GroupsPage />} />
       <Route path="/audit" element={<AuditPage />} />
+      <Route path="/quality" element={<QualityPage />} />
+      <Route path="/usage" element={<UsagePage />} />
+      <Route path="/settings" element={<SettingsPage />} />
       <Route path="*" element={<Navigate to="/documents" replace />} />
     </Routes>
   );

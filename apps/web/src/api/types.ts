@@ -141,6 +141,7 @@ export interface ChatMessage {
   created_at: string;
   withheld: boolean;
   sources: AnswerSource[];
+  feedback: 1 | -1 | null;
 }
 export interface ConversationSummary {
   id: string;
@@ -163,4 +164,87 @@ export interface Passage {
   section: string | null;
   page: number | null;
   text: string;
+}
+
+export interface UsageTotals {
+  questions: number;
+  answered: number;
+  abstained: number;
+  failed: number;
+  cancelled: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  cost_usd: number;
+  unpriced: number;
+  estimated: number;
+}
+export interface Usage {
+  days: number;
+  totals: UsageTotals;
+  by_day: { day: string; questions: number; cost_usd: number }[];
+  by_model: { model: string; questions: number; cost_usd: number; median_latency_ms: number | null }[];
+  by_user: { email: string; questions: number; cost_usd: number }[];
+}
+export interface WorkspaceSettings {
+  answers_per_user_hour: number;
+  answers_per_tenant_day: number;
+  answer_model: string | null;
+  default_model: string;
+  available_models: string[];
+  provider: string;
+  provider_host: string;
+  key_configured: boolean;
+}
+export type FeedbackReason = "wrong" | "incomplete" | "wrong_source" | "unclear" | "other";
+export interface FeedbackItem {
+  message_id: string;
+  rating: 1 | -1;
+  reason: FeedbackReason | null;
+  comment: string | null;
+  model: string | null;
+  prompt_version: string | null;
+  created_at: string;
+}
+export interface FeedbackPage {
+  summary: { up: number; down: number; by_reason: Record<string, number>; by_model: Record<string, { up: number; down: number }> };
+  items: FeedbackItem[];
+  next_cursor: string | null;
+}
+export interface EvalBlock {
+  cases: number;
+  pass_rate?: number;
+  false_abstention_rate?: number;
+  false_answer_rate?: number;
+  citation_hit_rate?: number;
+  ungrounded_answers?: number;
+  leaks?: number;
+  latency_ms_median?: number | null;
+  latency_ms_p95?: number | null;
+  completion_tokens?: number;
+}
+export interface EvalRun {
+  id: string;
+  created_at: string;
+  dataset: string;
+  dataset_hash: string | null;
+  label: string;
+  model: string | null;
+  prompt_version: string | null;
+  answer_min_similarity: number | null;
+  git_commit: string | null;
+  summary: { all: EvalBlock; report: EvalBlock; calibration: EvalBlock; ran_at?: string | null; duration_s?: number | null };
+}
+export interface EvalCase {
+  id: string;
+  kind: string;
+  split: string;
+  status: string;
+  text: string;
+  cited: string[];
+  latency_ms: number | null;
+  passed: boolean;
+  leak: boolean;
+}
+export interface EvalRunDetail extends EvalRun {
+  cases: EvalCase[];
 }

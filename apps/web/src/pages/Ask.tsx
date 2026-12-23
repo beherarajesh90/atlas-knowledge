@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { MessageSquarePlus, Pencil, Send, Square, Trash2, X } from "lucide-react";
+import { MessageSquarePlus, Pencil, Send, Square, ThumbsDown, ThumbsUp, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import { streamAnswer } from "../api/stream";
-import type { AnswerSource, ChatMessage, ConversationDetail, ConversationPage, Passage } from "../api/types";
+import type { AnswerSource, ChatMessage, ConversationDetail, ConversationPage, FeedbackReason, Passage } from "../api/types";
 import { Banner, Button, ErrorState, Loading, PageHeader, PermissionDenied, errorText, formatDate } from "../components/ui";
 import { useWorkspace } from "../workspace/WorkspaceContext";
 
@@ -116,6 +116,91 @@ function AssistantMessage({ m, selected, onPick }: { m: ChatMessage; selected: s
       <AnswerText text={m.content} sources={m.sources} onPick={onPick} />
       <Sources sources={m.sources} selected={selected} onPick={onPick} />
     </>
+  );
+}
+
+const REASONS: { value: FeedbackReason; label: string }[] = [
+  { value: "wrong", label: "The answer is wrong" },
+  { value: "incomplete", label: "It leaves something out" },
+  { value: "wrong_source", label: "It cites the wrong document" },
+  { value: "unclear", label: "It is hard to follow" },
+  { value: "other", label: "Something else" },
+];
+
+/** Thumbs up or down on an answer. Only the rating, reason and note leave the chat. */
+function Feedback({ m, conversationId }: { m: ChatMessage; conversationId: string }) {
+  const qc = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState<FeedbackReason>("wrong");
+  const [note, setNote] = useState("");
+  const save = useMutation({
+    mutationFn: (body: { rating: 1 | -1; reason?: FeedbackReason; comment?: string }) =>
+      api<void>(`/messages/${m.id}/feedback`, { method: "PUT", body }),
+    onSuccess: () => {
+      setAsking(false);
+      void qc.invalidateQueries({ queryKey: ["conversation", conversationId] });
+    },
+  });
+  const clear = useMutation({
+    mutationFn: () => api<void>(`/messages/${m.id}/feedback`, { method: "DELETE" }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["conversation", conversationId] }),
+  });
+  const rated = m.feedback;
+  return (
+    <div className="feedback">
+      <div className="feedback-row" role="group" aria-label="Rate this answer">
+        <button
+          className="icon-btn"
+          aria-pressed={rated === 1}
+          aria-label="Good answer"
+          title="Good answer"
+          disabled={save.isPending || clear.isPending}
+          onClick={() => (rated === 1 ? clear.mutate() : save.mutate({ rating: 1 }))}
+        >
+          <ThumbsUp size={15} aria-hidden="true" />
+        </button>
+        <button
+          className="icon-btn"
+          aria-pressed={rated === -1}
+          aria-label="Poor answer"
+          title="Poor answer"
+          disabled={save.isPending || clear.isPending}
+          onClick={() => (rated === -1 ? clear.mutate() : setAsking((v) => !v))}
+        >
+          <ThumbsDown size={15} aria-hidden="true" />
+        </button>
+        {rated ? <span className="muted small">Thanks, your rating is saved.</span> : null}
+      </div>
+      {asking ? (
+        <form
+          className="feedback-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate({ rating: -1, reason, comment: note.trim() || undefined });
+          }}
+        >
+          <div className="field">
+            <label htmlFor={`why-${m.id}`}>What went wrong?</label>
+            <select id={`why-${m.id}`} value={reason} onChange={(e) => setReason(e.target.value as FeedbackReason)}>
+              {REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor={`note-${m.id}`}>Note (optional)</label>
+            <textarea id={`note-${m.id}`} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+          </div>
+          <p className="muted small">
+            Workspace admins and knowledge managers see the rating, the reason and this note. They do not see your
+            question or the answer, so describe the problem in general terms.
+          </p>
+          {save.isError ? <Banner tone="danger">{errorText(save.error)}</Banner> : null}
+          <div className="form-actions">
+            <Button variant="primary" type="submit" busy={save.isPending}>Send</Button>
+            <Button onClick={() => setAsking(false)}>Cancel</Button>
+          </div>
+        </form>
+      ) : null}
+    </div>
   );
 }
 
@@ -411,7 +496,12 @@ export function AskPage() {
                     {m.role === "user" ? (
                       <p className="user-text">{m.content}</p>
                     ) : (
-                      <AssistantMessage m={m} selected={selected?.chunk_id ?? null} onPick={setSelected} />
+                      <>
+                        <AssistantMessage m={m} selected={selected?.chunk_id ?? null} onPick={setSelected} />
+                        {conversationId && !m.withheld && ["complete", "ungrounded", "abstained"].includes(m.status) ? (
+                          <Feedback m={m} conversationId={conversationId} />
+                        ) : null}
+                      </>
                     )}
                   </li>
                 ))}
