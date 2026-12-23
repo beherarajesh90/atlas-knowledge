@@ -22,7 +22,7 @@ x-api-env: &api-env
   # The answer model. By default the API talks to an Ollama running on your machine (tested on
   # Windows with Docker Desktop). On Linux the host name resolves through extra_hosts on the api
   # service, but a default Ollama only listens on 127.0.0.1, so set OLLAMA_HOST=0.0.0.0 for it
-  # (untested here). To run Ollama inside Compose instead (also untested), start
+  # (untested here). To run Ollama inside Compose instead (checked once on Windows, CPU only), start
   # with `--profile local-llm` and set ATLAS_LLM_BASE_URL=http://ollama:11434 in .env. For a
   # hosted model, set ATLAS_LLM_PROVIDER=openai, ATLAS_LLM_BASE_URL, ATLAS_LLM_MODEL and
   # ATLAS_LLM_REMOTE_API_KEY (for example OpenRouter). The key is only sent to that base URL.
