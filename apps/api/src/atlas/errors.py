@@ -1,8 +1,10 @@
 """RFC 9457 problem responses. Bodies carry a stable code and the request ID, never internals."""
 
+import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
@@ -71,5 +73,31 @@ def install_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             _problem(request, 422, "validation_error", "Invalid request", ", ".join(fields)),
             status_code=422,
+            media_type="application/problem+json",
+        )
+
+    @app.exception_handler(DataError)
+    async def _unstorable(request: Request, exc: DataError) -> JSONResponse:
+        # Text the database cannot hold, such as a NUL character, is the caller's mistake.
+        return JSONResponse(
+            _problem(
+                request,
+                422,
+                "unstorable_text",
+                "Invalid request",
+                "The text contains characters that cannot be stored.",
+            ),
+            status_code=422,
+            media_type="application/problem+json",
+        )
+
+    @app.exception_handler(Exception)
+    async def _unexpected(request: Request, exc: Exception) -> JSONResponse:
+        # The details go to the log with the request ID. The caller gets neither a stack trace
+        # nor a database message, only the ID to quote.
+        structlog.get_logger().error("unhandled_error", exc_info=exc)
+        return JSONResponse(
+            _problem(request, 500, "internal_error", "Something went wrong", ""),
+            status_code=500,
             media_type="application/problem+json",
         )

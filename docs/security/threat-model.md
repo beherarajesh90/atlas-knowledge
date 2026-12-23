@@ -81,3 +81,27 @@ Reading chats through the admin screens. Usage rows hold no text. Feedback rows 
 Tampering with the record. The app role cannot delete usage rows (tested with direct SQL), and audit events were already append-only. Evaluation runs can be deleted by admins and knowledge managers, and both creating and deleting are audited.
 
 Poisoned or oversized evaluation uploads. The upload endpoint accepts at most 500 cases and 2 MB, only from admins and knowledge managers, and the screen renders answer text as plain text. Evaluation answers are real model output for the questions in the dataset, so use synthetic data: a run built from restricted documents would be visible to everyone who can open the Quality screen.
+
+## Adversarial test suite (Phase 5)
+
+`apps/api/tests/test_adversarial.py` plays the attacker instead of checking a feature. About 200 tests, about 3 minutes of the suite. The route sweeps read the API's own OpenAPI document, so a route added later without a login check fails without anyone writing a test for it.
+
+What it tries, and what has to happen:
+
+- Every route, with no token, a malformed token, a Basic header or an empty Bearer: 401, with no internals in the body.
+- Every route, as a full admin of another workspace using this workspace's header: 404 with the same body as a workspace that does not exist, so membership cannot be probed.
+- Every route that takes an id, using ids from another workspace (documents, conversations, messages, chunks, groups, invitations, evaluation runs): never a success, and none of the other workspace's titles, emails or text in the reply.
+- Role matrix: employees, auditors and knowledge managers against the admin, settings, evaluation, usage, audit, invitation and member routes. Nobody promotes themselves or invites above their own role.
+- Colleagues in the same workspace: another person's conversation, rating and cited passage are unreachable to an admin, an auditor, the document's own owner and an employee without access; search and answers return nothing from a document the caller cannot read; a missing document and a forbidden one give the same reply.
+- Extra fields (`owner_id`, `tenant_id`, `ingest_status`, `role`) in request bodies do not set what the server decides.
+- Hostile text (SQL, a NUL character, 200,000 characters, script tags, template and log-injection strings, right-to-left overrides, header injection) in every free-text field: stored or refused, never a 500, no database or stack text in the reply. Malformed workspace headers, path ids and JSON bodies (arrays, NaN, deep nesting, invalid UTF-8) are client errors.
+- Uploads: path traversal and odd file names, empty files, an executable named as a PDF or DOCX, binary named as Markdown: refused or recorded as a failed job, and no stored object key contains `..`.
+- Tokens: signed by a stranger, expired, not yet valid, missing subject or email, wrong issuer or audience, a 60 KB header, and an unverified email trying to claim an invitation.
+- Browser safety: every response, including streamed answers, carries `nosniff`, `no-store`, `X-Frame-Options: DENY` and a CSP that allows nothing. No CORS headers are ever returned, so another site's page cannot read the API.
+- Prompt injection at the prompt-building level: a passage or a question that tries to close its fence or forge a new block cannot; a citation to a passage the model never saw is dropped.
+
+Found and fixed while writing it: a NUL character in any text field returned a 500 with a database error (now a 422 `unstorable_text`); unexpected exceptions had no JSON handler (now a 500 problem response with only a request id, details go to the log); responses had no browser safety headers.
+
+Seen and left as designed: an admin can read a document's access list and change sharing, and delete it, by role, and still cannot read its content or anyone's chat; an auditor can list document metadata. Bodies are validated before the role check on a few write routes, so a caller without the role and with a malformed body sees 422 rather than 403; no data is exposed by this.
+
+Still not covered here: a real browser against the web app (planned end-to-end tests), the OpenSearch filter under hostile query strings against a live index (the integration test covers filtering, not query syntax abuse), dependency vulnerability scanning, and anything about the deployment (TLS, network policy), which the development stack deliberately leaves open.
