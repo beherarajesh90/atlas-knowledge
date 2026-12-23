@@ -26,10 +26,21 @@ export async function open(page: Page, link: string): Promise<void> {
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: link }).click();
 }
 
-/** Ask in a fresh conversation and wait for the answer to finish streaming. */
+/**
+ * Ask in a fresh conversation and wait until the answer is complete. Waiting for the new reply to
+ * appear first matters: the "Answer ready" notice of an earlier question can still be on the page.
+ */
 export async function ask(page: Page, question: string): Promise<void> {
   await open(page, "Ask");
   await page.getByRole("button", { name: "New question" }).click();
   await page.getByLabel("Your question").fill(question);
   await page.getByLabel("Your question").press("Enter");
+  await expect(
+    page.getByRole("region", { name: "Conversation" }).getByText("Atlas", { exact: true }),
+  ).toBeVisible(); // the new reply has started
+  await expect(page.getByRole("status").filter({ hasText: "Answer ready" })).toBeAttached();
+  // The page then reloads the saved conversation; its title heading is there only once that has
+  // loaded, with the sources. Checking for a missing source before this would pass for the wrong
+  // reason, while the page still shows "Opening the conversation".
+  await expect(page.getByRole("heading", { level: 2, name: question })).toBeVisible();
 }

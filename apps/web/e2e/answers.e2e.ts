@@ -30,7 +30,6 @@ test("an employee gets a cited answer, and losing access removes it", async ({ b
     //    database on every request, so the revoke must hold on the very next question even if the
     //    search index has not caught up yet.
     await ask(emma, QUESTION);
-    await expect(emma.getByRole("status").filter({ hasText: "Answer ready" })).toBeAttached();
     await expect(emma.getByRole("button", { name: /^Source \d+: .*oncall/i })).toHaveCount(0);
     await expect(emma.getByText(/secondary/i)).toHaveCount(0);
   } finally {
