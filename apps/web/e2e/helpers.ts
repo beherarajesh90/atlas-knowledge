@@ -9,10 +9,14 @@ export async function signIn(page: Page, user: string, workspace: string): Promi
   await page.locator("#username").fill(user);
   await page.locator("#password").fill(PASSWORD);
   await page.locator("#kc-login").click();
-  const picker = page.locator("#ws-select");
-  await expect(picker).toBeVisible();
-  await picker.selectOption({ label: workspace });
-  await expect(picker).toHaveValue(/.+/);
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  const picker = page.locator("#ws-select"); // people in only one workspace get plain text instead
+  if ((await picker.count()) > 0) {
+    await picker.selectOption({ label: workspace });
+    await expect(picker).toHaveValue(/.+/);
+  } else {
+    await expect(page.getByText(workspace).first()).toBeVisible();
+  }
 }
 
 export async function newSession(browser: Browser, user: string, workspace: string): Promise<Page> {

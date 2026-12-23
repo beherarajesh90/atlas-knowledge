@@ -1,10 +1,11 @@
 """Create a small demo workspace in a running dev stack (standard library only).
 
 Signs in as the demo users from the bundled Keycloak realm (development only), then:
-alice creates "Northwind Demo" and invites kim (knowledge manager), emma (employee) and
-audrey (auditor); kim uploads the evaluation corpus. Three files are shared with everyone in the
-workspace, one with emma only, and the salary file stays private to kim. Running it again only
-uploads files that are missing. Usage: python scripts_seed_demo.py
+alice creates "Northwind Demo", invites kim (knowledge manager), emma, finn and eve (employees)
+and audrey (auditor), and makes an Engineering group of emma and finn. kim uploads the evaluation
+corpus: the leave policy and expenses are shared with everyone, the security handbook with the
+Engineering group, the on-call runbook with emma only, and the board compensation file stays
+private to kim. Running it again only adds what is missing. Usage: python scripts_seed_demo.py
 """
 
 import json
@@ -64,13 +65,27 @@ def call(
 
 
 CORPUS = Path(__file__).resolve().parents[2] / "evals" / "datasets" / "v1" / "corpus"
-SHARE_ALL = ("hr-leave-policy.md", "it-security-handbook.md", "finance-expenses.md")
-SHARE_EMMA = ("eng-oncall-runbook.md",)
-PRIVATE = ("finance-board-compensation.md",)
+PEOPLE = (
+    ("kim", "knowledge_manager"),
+    ("emma", "employee"),
+    ("finn", "employee"),
+    ("eve", "employee"),
+    ("audrey", "auditor"),
+)
+GROUPS = {"Engineering": ("emma", "finn")}
+# file -> who may read it (the uploader, kim, always can)
+SHARING: dict[str, tuple[str, str | None]] = {
+    "hr-leave-policy.md": ("workspace", None),
+    "finance-expenses.md": ("workspace", None),
+    "it-security-handbook.md": ("group", "Engineering"),
+    "eng-oncall-runbook.md": ("user", "emma"),
+    "finance-board-compensation.md": ("private", None),
+}
 
 
 def main() -> None:
-    alice, kim, emma, audrey = (token(u) for u in ("alice", "kim", "emma", "audrey"))
+    tokens = {u: token(u) for u in ("alice", *(name for name, _ in PEOPLE))}
+    alice = tokens["alice"]
     existing = [
         m for m in call(alice, "GET", "/me")["memberships"] if m["name"] == "Northwind Demo"
     ]
@@ -79,32 +94,41 @@ def main() -> None:
     else:
         ws = call(alice, "POST", "/workspaces", body={"name": "Northwind Demo"})
         tenant = ws.get("id") or ws["tenant_id"]
-        for email, role in (
-            ("kim@atlas.demo", "knowledge_manager"),
-            ("emma@atlas.demo", "employee"),
-            ("audrey@atlas.demo", "auditor"),
-        ):
-            call(alice, "POST", "/invitations", tenant, {"email": email, "role": role})
-        for tok in (kim, emma, audrey):
-            call(tok, "GET", "/me")  # signing in claims the invitation
-    emma_id = call(emma, "GET", "/me")["user_id"]
+    members = {m["email"] for m in call(alice, "GET", "/members", tenant)}
+    for name, role in PEOPLE:
+        if f"{name}@atlas.demo" not in members:
+            call(alice, "POST", "/invitations", tenant, {"email": f"{name}@atlas.demo", "role": role})
+        call(tokens[name], "GET", "/me")  # signing in claims the invitation
+    ids = {name: call(tokens[name], "GET", "/me")["user_id"] for name, _ in PEOPLE}
+
+    groups = {g["name"]: g["id"] for g in call(alice, "GET", "/groups", tenant)}
+    for gname, users in GROUPS.items():
+        if gname not in groups:
+            groups[gname] = call(alice, "POST", "/groups", tenant, {"name": gname})["id"]
+        for u in users:
+            call(alice, "PUT", f"/groups/{groups[gname]}/members/{ids[u]}", tenant)
+
+    kim = tokens["kim"]
     have = {d["title"] for d in call(kim, "GET", "/documents?limit=100", tenant)["items"]}
-    for name in (*SHARE_ALL, *SHARE_EMMA, *PRIVATE):
-        title = Path(name).stem
-        if title in have:
+    for name, (kind, who) in SHARING.items():
+        if Path(name).stem in have:
             continue
         up = call(
             kim, "POST", "/documents/upload", tenant, file=(name, (CORPUS / name).read_bytes())
         )
         grants: list[dict[str, object]] = []
-        if name in SHARE_ALL:
+        if kind == "workspace":
             grants = [{"principal_type": "workspace", "principal_id": None, "permission": "read"}]
-        elif name in SHARE_EMMA:
-            grants = [{"principal_type": "user", "principal_id": emma_id, "permission": "read"}]
+        elif kind == "group" and who:
+            grants = [
+                {"principal_type": "group", "principal_id": groups[who], "permission": "read"}
+            ]
+        elif kind == "user" and who:
+            grants = [{"principal_type": "user", "principal_id": ids[who], "permission": "read"}]
         if grants:
             call(kim, "PUT", f"/documents/{up['document_id']}/acl", tenant, {"grants": grants})
     print(f"Seeded workspace {tenant}.")
-    print("Sign in as alice, kim, emma or audrey. The password is demo-password.")
+    print("Sign in as alice, kim, emma, finn, eve or audrey. The password is demo-password.")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,11 @@
 
 A multi-tenant enterprise knowledge platform. Employees ask questions and get cited answers drawn only from documents they are allowed to read. Tenant and document permissions are enforced inside the retrieval query, not after it.
 
-Status: Phase 5 (hardening) is done; the packaged demo and a tagged release are next. You can sign in, create a workspace, invite people, manage groups, upload PDF, DOCX, Markdown and text files, search them, and ask questions. Answers stream in with numbered citations, each one opens the passage it came from, and a question the documents do not cover gets a plain "I couldn't find that" instead of a guess. Everything returned, including old conversations, is limited to documents the signed-in person can read right now, so a revoke takes effect at once. Admins also get usage and cost, question limits, a model setting, answer feedback, and a screen that stores evaluation runs and compares any two. It has an adversarial test suite, a rehearsed backup and restore, an index rebuild command, a load test and browser tests that run in CI. The full specification is in `01-enterprise-knowledge-intelligence.md`. Design decisions are in `docs/adr/`, and the threat model is in `docs/security/threat-model.md`.
+Status: version 0.1.0. You can sign in, create a workspace, invite people, manage groups, upload PDF, DOCX, Markdown and text files, search them, and ask questions. Answers stream in with numbered citations, each one opens the passage it came from, and a question the documents do not cover gets a plain "I couldn't find that" instead of a guess. Everything returned, including old conversations, is limited to documents the signed-in person can read right now, so a revoke takes effect at once. Admins also get usage and cost, question limits, a model setting, answer feedback, and a screen that stores evaluation runs and compares any two. It has an adversarial test suite, a rehearsed backup and restore, an index rebuild command, a load test and browser tests that run in CI. The full specification is in `01-enterprise-knowledge-intelligence.md`. Design decisions are in `docs/adr/`, and the threat model is in `docs/security/threat-model.md`.
+
+![An answer with its cited source open](docs/screenshots/02-answer-with-source.png)
+
+A ten-minute tour with screenshots is in [`docs/walkthrough.md`](docs/walkthrough.md).
 
 ## Run the stack
 
@@ -36,7 +40,7 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-Sign in with a demo account from the bundled Keycloak realm (`alice`, `kim`, `emma`, `finn`, `audrey`, `eve`; password `demo-password`, development only). Roles are not set in the identity provider. The first person to create a workspace becomes its admin, then invites the others by email (`alice@atlas.demo` and so on) with the role you pick. Run `python apps/api/scripts_seed_demo.py` once for a ready-made workspace ("Northwind Demo") with the evaluation corpus uploaded: most files are shared with everyone, one only with emma, and the salary file stays private to kim. Then sign in as emma and ask "How many days of annual leave do I get?" on the Ask page, or as kim and look at Processing. The first upload downloads the embedding model (about 130 MB) into a Docker volume, so it takes a minute.
+Sign in with a demo account from the bundled Keycloak realm (`alice`, `kim`, `emma`, `finn`, `audrey`, `eve`; password `demo-password`, development only). Roles are not set in the identity provider. The first person to create a workspace becomes its admin, then invites the others by email (`alice@atlas.demo` and so on) with the role you pick. Run `python apps/api/scripts_seed_demo.py` once for a ready-made workspace ("Northwind Demo", six people, an Engineering group and five documents shared in different ways; the table is in the walkthrough). Then sign in as emma and ask "How many days of annual leave do I get?" on the Ask page, or as kim and look at Processing. The first upload downloads the embedding model (about 130 MB) into a Docker volume, so it takes a minute.
 
 ## Develop the API
 
