@@ -202,17 +202,17 @@ async def _run(
         v = (
             await db.execute(
                 text(
-                    "SELECT storage_key, mime_type, version_number FROM document_versions"
+                    "SELECT storage_key, mime_type, version_number, filename FROM document_versions"
                     " WHERE id = :v AND tenant_id = app_tenant()"
                 ),
                 {"v": version_id},
             )
         ).one()
         principals = await document_principals(db, document_id)
-    storage_key, mime, number = v
+    storage_key, mime, number, filename = v
 
     data = await rt.store.get(storage_key)
-    chunks = chunk_sections(parse(mime, data))
+    chunks = chunk_sections(parse(mime, data, filename))
     # Headings go into the embedded text so a passage keeps its context in vector space.
     inputs = [f"{c.section}\n{c.text}" if c.section else c.text for c in chunks]
     vectors: list[list[float]] = []

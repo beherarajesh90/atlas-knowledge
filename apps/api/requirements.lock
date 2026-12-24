@@ -19,6 +19,8 @@ ast-serialize==0.13.1
     # via mypy
 asyncpg==0.32.0
     # via atlas-api (pyproject.toml)
+beautifulsoup4==4.15.0
+    # via atlas-api (pyproject.toml)
 boto3==1.45.7
     # via atlas-api (pyproject.toml)
 botocore==1.45.7
@@ -45,8 +47,12 @@ colorama==0.4.6 ; sys_platform == 'win32'
     #   tqdm
 cryptography==51.0.1
     # via pyjwt
+defusedxml==0.7.1
+    # via atlas-api (pyproject.toml)
 dramatiq==2.2.1
     # via atlas-api (pyproject.toml)
+et-xmlfile==2.0.0
+    # via openpyxl
 fastapi==0.168.4
     # via atlas-api (pyproject.toml)
 fastembed==0.10.0
@@ -101,7 +107,10 @@ librt==0.17.0 ; platform_python_implementation != 'PyPy'
 loguru==0.8.0
     # via fastembed
 lxml==6.2.1
-    # via python-docx
+    # via
+    #   atlas-api (pyproject.toml)
+    #   python-docx
+    #   python-pptx
 mako==1.4.3
     # via alembic
 markupsafe==3.0.4
@@ -120,6 +129,8 @@ numpy==2.5.5
     #   onnxruntime
 onnxruntime==1.32.0
     # via fastembed
+openpyxl==3.1.5
+    # via atlas-api (pyproject.toml)
 opentelemetry-api==1.46.2
     # via
     #   atlas-api (pyproject.toml)
@@ -175,7 +186,9 @@ packaging==26.4
 pathspec==1.1.1
     # via mypy
 pillow==13.0.0
-    # via fastembed
+    # via
+    #   fastembed
+    #   python-pptx
 pluggy==1.7.0
     # via pytest
 protobuf==7.37.1
@@ -222,6 +235,8 @@ python-dotenv==1.2.4
     #   uvicorn
 python-multipart==0.0.37
     # via atlas-api (pyproject.toml)
+python-pptx==1.0.2
+    # via atlas-api (pyproject.toml)
 pyyaml==6.0.5
     # via
     #   huggingface-hub
@@ -239,6 +254,8 @@ ruff==0.17.8
     # via atlas-api (pyproject.toml)
 s3transfer==0.19.5
     # via boto3
+soupsieve==4.1.6
+    # via beautifulsoup4
 sqlalchemy==2.1.10
     # via
     #   atlas-api (pyproject.toml)
@@ -261,6 +278,7 @@ typing-extensions==4.16.0
     # via
     #   alembic
     #   anyio
+    #   beautifulsoup4
     #   fastapi
     #   httpx2
     #   huggingface-hub
@@ -275,6 +293,7 @@ typing-extensions==4.16.0
     #   pydantic-settings
     #   pytest-asyncio
     #   python-docx
+    #   python-pptx
     #   sqlalchemy
     #   starlette
     #   typing-inspection
@@ -303,3 +322,5 @@ win32-setctime==1.2.1 ; sys_platform == 'win32'
     # via loguru
 wrapt==2.5.2
     # via opentelemetry-instrumentation
+xlsxwriter==3.3.7
+    # via python-pptx

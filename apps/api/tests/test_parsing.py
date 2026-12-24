@@ -74,7 +74,8 @@ def test_docx_headings_and_body() -> None:
         ("a.exe", b"MZ", "unsupported_type"),
         ("a.pdf", b"not a pdf", "content_mismatch"),
         ("a.docx", b"not a zip", "content_mismatch"),
-        ("a.txt", b"\xff\xfe\x00bad", "content_mismatch"),
+        ("a.txt", b"\x00\x01\x02 binary", "content_mismatch"),
+        ("a.txt", b"caf\xe9", "content_mismatch"),
         ("a.txt", b"", "empty_file"),
     ],
 )
