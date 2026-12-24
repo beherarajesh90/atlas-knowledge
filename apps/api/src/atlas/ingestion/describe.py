@@ -20,8 +20,10 @@ from atlas.ingestion.index import IndexedChunk
 from atlas.ingestion.outbox import document_principals, notify_index
 from atlas.ingestion.parser_client import ParserUnavailable, extract_pictures
 from atlas.ingestion.parsers import ParseError
+from atlas.ingestion.parsers.ocr import IMAGE_MIMES
 from atlas.ingestion.runtime import Runtime
 from atlas.rag.llm import LLMError
+from atlas.rag.vision import vision_destination
 from atlas.usage import Pricing, cost_of, pricing_from
 
 log = structlog.get_logger()
@@ -29,18 +31,25 @@ log = structlog.get_logger()
 Renew = Callable[[], Awaitable[None]]
 
 
-async def _workspace_wants(engine: AsyncEngine, tenant_id: uuid.UUID) -> tuple[bool, int, int]:
-    """(switch on, descriptions allowed per day, descriptions already made in the last day)"""
+async def _workspace_wants(
+    engine: AsyncEngine, tenant_id: uuid.UUID, destination: str | None
+) -> tuple[bool, int, int]:
+    """(switch on, descriptions allowed per day, descriptions already made in the last day)
+
+    The switch counts only if the admin confirmed the place pictures would go to right now.
+    """
     async with request_session(engine, tenant_id=tenant_id) as db:
         row = (
             await db.execute(
                 text(
-                    "SELECT describe_images, describe_images_per_day FROM tenant_settings"
+                    "SELECT describe_images AND describe_images_to IS NOT DISTINCT FROM :dest,"
+                    " describe_images_per_day FROM tenant_settings"
                     " WHERE tenant_id = app_tenant()"
-                )
+                ),
+                {"dest": destination},
             )
         ).first()
-        if row is None or not row[0]:
+        if row is None or not row[0] or destination is None:
             return False, 0, 0
         used = (
             await db.execute(
@@ -99,16 +108,21 @@ async def describe_pictures(
     filename: str | None,
     data: bytes,
     renew: Renew,
+    deadline: float | None = None,
 ) -> None:
     describer = rt.describer
-    if describer is None:
+    # Only images and PDFs can hold pictures. Asking the parser about anything else is wasted
+    # work, and the parser's recognition slot is the scarcest thing in the system.
+    if describer is None or not (mime in IMAGE_MIMES or mime == "application/pdf"):
         return
-    on, per_day, used = await _workspace_wants(engine, tenant_id)
+    on, per_day, used = await _workspace_wants(engine, tenant_id, vision_destination(settings))
     if not on:
         return
     notes: list[str] = []
     try:
-        pictures, more = await extract_pictures(settings, mime, data, filename, progress=renew)
+        pictures, more = await extract_pictures(
+            settings, mime, data, filename, progress=renew, deadline=deadline
+        )
         notes += more
     except (ParseError, ParserUnavailable):
         log.info("pictures_unavailable", version_id=str(version_id))
@@ -131,7 +145,11 @@ async def describe_pictures(
         if used >= per_day:
             skipped_for_cap = len(pictures) - index
             break
-        if time.monotonic() - began > settings.vision_file_budget_seconds:
+        now = time.monotonic()
+        out_of_time = now - began > settings.vision_file_budget_seconds or (
+            deadline is not None and now + settings.vision_timeout_seconds > deadline
+        )
+        if out_of_time:
             notes.append(f"{len(pictures) - index} pictures were not described (it took too long).")
             break
         await renew()
@@ -266,5 +284,8 @@ async def _store(
             ),
             {"v": version_id, "m": model, "n": "\n".join(notes)},
         )
-        await notify_index(db, [document_id], "refresh_acl")
     await rt.index.upsert(indexed)
+    # After the upsert, as in the main pipeline: if access changed while the model worked, the
+    # refresh is relayed once these entries exist, so they never keep stale access.
+    async with request_session(engine, tenant_id=tenant_id) as db:
+        await notify_index(db, [document_id], "refresh_acl")

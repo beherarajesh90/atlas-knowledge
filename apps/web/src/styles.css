@@ -378,3 +378,5 @@ th.r, td.r { text-align: right; }
   .toolbar select, .toolbar .field { width: 100%; max-width: 100%; min-width: 0; }
 }
 .note { display: block; }
+.check { display: flex; align-items: flex-start; gap: 0.5rem; font-weight: 500; }
+.check input { margin-top: 0.25rem; }

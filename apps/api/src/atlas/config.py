@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     # often it asks. The wait does not count against the file budget.
     parser_busy_wait_seconds: float = 600.0
     parser_busy_poll_seconds: float = 3.0
+    # Everything one ingestion job may spend, reading and describing together. It is below the
+    # worker's own time limit (15 minutes), so running out is a note on the file, never a kill.
+    ingest_job_budget_seconds: float = 660.0
 
     # Adding documents from a web address. The server fetches the page, so it must never be
     # allowed to reach internal addresses. The last switch exists only so local tests can fetch

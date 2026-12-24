@@ -42,7 +42,10 @@ def test_a_reply_is_tidied_and_capped() -> None:
 def test_nothing_is_configured_by_default() -> None:
     assert make_describer(Settings()) is None and vision_info(Settings()) is None
     assert make_describer(settings(vision_model="")) is None
-    assert vision_info(settings())[1:] == ("local", "v:11434")  # type: ignore[index]
+    # An address that is not this machine or a private network counts as hosted.
+    assert vision_info(settings())[1:] == ("hosted", "v:11434")  # type: ignore[index]
+    local = vision_info(settings(vision_base_url="http://localhost:11434"))
+    assert local is not None and local[1:] == ("local", "localhost:11434")
     assert vision_info(settings(vision_provider="openai"))[1] == "hosted"  # type: ignore[index]
     with pytest.raises(ValueError):
         make_describer(settings(vision_provider="nonsense"))

@@ -68,6 +68,7 @@ async def _call(
     clock: _Clock,
     progress: Progress | None,
     key: str = "sections",
+    deadline: float | None = None,
 ) -> dict[str, Any]:
     """One request with the retry rules. Returns the body, raises ParseError or ParserUnavailable.
 
@@ -98,7 +99,8 @@ async def _call(
         if resp.status_code == 422 and code:
             raise ParseError(code, str(error.get("message", "The file could not be read.")))
         if code == "parser_busy":
-            if waited >= settings.parser_busy_wait_seconds:
+            out_of_time = deadline is not None and time.monotonic() >= deadline
+            if waited >= settings.parser_busy_wait_seconds or out_of_time:
                 raise ParserUnavailable("busy")
             await asyncio.sleep(settings.parser_busy_poll_seconds)
             waited += settings.parser_busy_poll_seconds + (time.monotonic() - began)
@@ -124,6 +126,7 @@ async def parse_document(
     *,
     client: httpx.AsyncClient | None = None,
     progress: Progress | None = None,
+    deadline: float | None = None,
 ) -> ParseResult:
     if settings.parser_mode == "inprocess":
         return parse_full(mime, data, filename)
@@ -146,13 +149,15 @@ async def parse_document(
             crash_retries=CRASH_RETRIES,
             clock=clock,
             progress=progress,
+            deadline=deadline,
         )
         sections = _sections(first["sections"])
         notes = [str(n) for n in first.get("notes", [])]
         pages = [int(p) for p in first.get("ocr_pages", [])]
         for start in range(0, len(pages), OCR_BATCH):
             batch = pages[start : start + OCR_BATCH]
-            if clock.reading > settings.parser_ocr_file_budget_seconds:
+            late = deadline is not None and time.monotonic() >= deadline
+            if clock.reading > settings.parser_ocr_file_budget_seconds or late:
                 notes.append(
                     f"Pages {describe_pages(pages[start:])} are scans that were not read"
                     " (reading this file took too long)."
@@ -170,6 +175,7 @@ async def parse_document(
                     crash_retries=CRASH_RETRIES,
                     clock=clock,
                     progress=progress,
+                    deadline=deadline,
                 )
             except ParseError:
                 if mime in IMAGE_MIMES:
@@ -194,6 +200,7 @@ async def extract_pictures(
     *,
     client: httpx.AsyncClient | None = None,
     progress: Progress | None = None,
+    deadline: float | None = None,
 ) -> tuple[list[Picture], list[str]]:
     """The pictures of a file that a vision model may describe, and notes about any left out.
 
@@ -220,6 +227,7 @@ async def extract_pictures(
             clock=_Clock(),
             progress=progress,
             key="pictures",
+            deadline=deadline,
         )
     finally:
         if own:

@@ -6,6 +6,7 @@ retrying cannot fix (corrupt file, unsupported content) marks the job failed wit
 other failure puts the job back in the queue until it runs out of attempts.
 """
 
+import time
 import uuid
 from typing import Literal
 
@@ -70,7 +71,7 @@ async def _fail_exhausted(engine: AsyncEngine, tenant_id: uuid.UUID, job_id: uui
         await db.execute(
             text(
                 "UPDATE document_versions SET status = 'failed'"
-                " WHERE id = :v AND tenant_id = app_tenant()"
+                " WHERE id = :v AND tenant_id = app_tenant() AND status <> 'ready'"
             ),
             {"v": row[0]},
         )
@@ -216,12 +217,14 @@ async def _run(
 
     data = await rt.store.get(storage_key)
     settings = rt.settings or get_settings()
+    deadline = time.monotonic() + settings.ingest_job_budget_seconds
     parsed = await parse_document(
         settings,
         mime,
         data,
         filename,
         progress=lambda: _renew(engine, tenant_id, job_id, attempt),
+        deadline=deadline,
     )
     chunks = chunk_sections(parsed.sections)
     # Headings go into the embedded text so a passage keeps its context in vector space.
@@ -330,6 +333,7 @@ async def _run(
             filename,
             data,
             lambda: _renew(engine, tenant_id, job_id, attempt),
+            deadline,
         )
     except LeaseLost:
         raise

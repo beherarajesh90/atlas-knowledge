@@ -2,7 +2,9 @@
 
 Design notes
 - chunks.extraction may now also be 'described': a passage a model wrote about a picture.
-- tenant_settings gets describe_images (off by default) and a daily cap on descriptions.
+- tenant_settings gets describe_images (off by default), the destination the admin confirmed
+  (describe_images_to: provider, host and model) and a daily cap on descriptions. The switch counts
+  as on only while the server's destination is still the confirmed one.
 - document_versions.description_model records which model wrote the descriptions of a version, or
   stays empty when none were written.
 - description_events is a record of every call to the vision model, like usage_events is for
@@ -27,6 +29,7 @@ ALTER TABLE chunks ADD CONSTRAINT chunks_extraction_check
 
 ALTER TABLE tenant_settings
   ADD COLUMN describe_images boolean NOT NULL DEFAULT false,
+  ADD COLUMN describe_images_to text,
   ADD COLUMN describe_images_per_day int NOT NULL DEFAULT 200
     CHECK (describe_images_per_day BETWEEN 1 AND 100000);
 
@@ -56,7 +59,8 @@ REVOKE DELETE ON description_events FROM atlas_app;
 DOWN = """
 DROP TABLE description_events;
 ALTER TABLE document_versions DROP COLUMN description_model;
-ALTER TABLE tenant_settings DROP COLUMN describe_images, DROP COLUMN describe_images_per_day;
+ALTER TABLE tenant_settings DROP COLUMN describe_images, DROP COLUMN describe_images_to,
+  DROP COLUMN describe_images_per_day;
 ALTER TABLE chunks DROP CONSTRAINT chunks_extraction_check;
 ALTER TABLE chunks ADD CONSTRAINT chunks_extraction_check CHECK (extraction IN ('ocr'));
 """

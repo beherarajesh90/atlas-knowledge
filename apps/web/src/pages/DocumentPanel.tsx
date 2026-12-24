@@ -134,8 +134,13 @@ function Files({ doc }: { doc: Doc }) {
           <input id="new-version" type="file" accept={ACCEPT} aria-describedby="new-version-help" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
           <span id="new-version-help" className="muted small">{FORMATS_HELP}</span>
         </div>
-        {newest && (newest.status !== "ready" || newest.parser_outdated) ? (
-          <Button busy={again.isPending} onClick={() => again.mutate()}>Process again</Button>
+        {newest && (newest.status !== "ready" || newest.parser_outdated || CAN_HOLD_PICTURES.test(newest.filename)) ? (
+          <div>
+            <Button busy={again.isPending} onClick={() => again.mutate()}>Process again</Button>
+            {newest.status === "ready" ? (
+              <p className="muted small">Reads the file again with the current settings, for example to add or remove descriptions of its pictures.</p>
+            ) : null}
+          </div>
         ) : null}
       </div>
       ) : null}
@@ -145,6 +150,8 @@ function Files({ doc }: { doc: Doc }) {
     </section>
   );
 }
+
+const CAN_HOLD_PICTURES = /\.(pdf|png|jpe?g|webp|tiff?)$/i;
 
 function refreshMessage(r: RefreshResult): string {
   if (r.changed) return "The page has changed. A new version is being processed.";

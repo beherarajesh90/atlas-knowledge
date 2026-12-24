@@ -42,3 +42,46 @@ test("a picture of text is read, labelled as recognised text, and found in the e
   }).toPass({ timeout: 180_000, intervals: [3000] });
   await expect(panel.getByText("Recognised text").first()).toBeVisible();
 });
+
+test("an admin turns on picture descriptions, a chart is described, and processing again follows the switch", async ({ browser }) => {
+  // The stack runs with a fake vision model here. This checks the wiring from the Settings screen
+  // through the worker to the badge on the passage, not what a real model would write.
+  const alice = await newSession(browser, "alice", WORKSPACE);
+  await open(alice, "Settings");
+  const describe = alice.getByLabel("Describe charts and diagrams in uploaded files");
+  await describe.check();
+  await alice.getByLabel(/I understand where the pictures go/).check();
+  await alice.getByRole("button", { name: "Save settings" }).click();
+  await expect(alice.getByText("Saved.")).toBeVisible();
+
+  const kim = await newSession(browser, "kim", WORKSPACE);
+  await open(kim, "Documents");
+  await kim
+    .getByLabel("File", { exact: true })
+    .setInputFiles("../../evals/datasets/pictures-v1/corpus/revenue-by-quarter.png");
+  await kim.getByRole("button", { name: "Upload", exact: true }).click();
+  await kim.getByRole("button", { name: /revenue-by-quarter/i }).first().click();
+  const panel = kim.getByRole("complementary", { name: /Details for revenue-by-quarter/i });
+  const showText = async (expectation: () => Promise<void>) => {
+    await expect(async () => {
+      const show = panel.getByRole("button", { name: "Show extracted text" });
+      if (await show.isVisible()) await show.click();
+      await expectation();
+      await panel.getByRole("button", { name: "Hide extracted text" }).click();
+      await panel.getByRole("button", { name: "Show extracted text" }).click();
+    }).toPass({ timeout: 180_000, intervals: [3000] });
+  };
+  await showText(() => expect(panel.getByText("Described by a model").first()).toBeVisible({ timeout: 4000 }));
+  await expect(panel.getByText(/Pictures described by/)).toBeVisible();
+
+  // Turn it off and read the file again: the descriptions go.
+  await alice.reload();
+  await describe.uncheck();
+  await alice.getByRole("button", { name: "Save settings" }).click();
+  await expect(alice.getByText("Saved.")).toBeVisible();
+  await panel.getByRole("button", { name: "Process again" }).click();
+  await showText(async () => {
+    await expect(panel.getByText("Q4").first()).toBeVisible({ timeout: 4000 });
+    await expect(panel.getByText("Described by a model")).toHaveCount(0, { timeout: 4000 });
+  });
+});

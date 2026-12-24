@@ -99,6 +99,11 @@ export function SettingsPage() {
               : "A vision model writes a few sentences about each chart or diagram, so questions about what a picture shows can be answered. The sentences are labelled as written by a model, and can be wrong. It applies to files processed after you turn it on; use Process again on a file to include its pictures."}
           </p>
         </div>
+        {s.describe_images_needs_confirmation ? (
+          <Banner tone="warning">
+            This was turned on, but the vision model or its address has changed since. It is off until you confirm the new destination below.
+          </Banner>
+        ) : null}
         {s.vision_model !== null && describe ? (
           <>
             <div className="field">

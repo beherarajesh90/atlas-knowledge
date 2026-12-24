@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from atlas.ingestion.parsers.base import (
+    MAX_IMAGE_PIXELS,
     MAX_PICTURE_BYTES,
     MAX_PICTURES,
     MIN_PICTURE_PAGE_SHARE,
@@ -51,6 +52,13 @@ class _Collector:
         self.bytes = 0
         self.over_limit = 0
 
+    def full(self) -> bool:
+        return len(self.pictures) >= MAX_PICTURES
+
+    def skip(self) -> None:
+        """Count a picture without decoding it: the limit is reached, so it will not be used."""
+        self.over_limit += 1
+
     def add(self, page: int | None, im: Any) -> None:
         png = _encode(im)
         if png is None:
@@ -59,7 +67,7 @@ class _Collector:
         if digest in self.seen:
             return
         self.seen.add(digest)
-        if len(self.pictures) >= MAX_PICTURES or self.bytes + len(png) > MAX_PICTURE_BYTES:
+        if self.full() or self.bytes + len(png) > MAX_PICTURE_BYTES:
             self.over_limit += 1
             return
         self.pictures.append(Picture(page, png))
@@ -80,6 +88,9 @@ def _from_image_file(data: bytes, found: _Collector) -> None:
     try:
         with Image.open(io.BytesIO(data)) as im:
             for number in range(1, frames + 1):
+                if found.full():
+                    found.skip()  # not decoded: past the limit, a frame is only counted
+                    continue
                 im.seek(number - 1)
                 found.add(number if frames > 1 else None, im)
     except (OSError, ValueError, SyntaxError, EOFError, Image.DecompressionBombError) as exc:
@@ -108,11 +119,20 @@ def _from_pdf(data: bytes, skip_pages: Sequence[int], found: _Collector) -> None
                         left, bottom, right, top = bounds()
                         if (right - left) * (top - bottom) / area < MIN_PICTURE_PAGE_SHARE:
                             continue
+                        if found.full():
+                            found.skip()
+                            continue
                         try:
+                            # The size is read from the object, so a huge picture is refused
+                            # before anything is decoded.
+                            info = obj.get_metadata()
+                            if (
+                                min(info.width, info.height) < MIN_PICTURE_PX
+                                or info.width * info.height > MAX_IMAGE_PIXELS
+                            ):
+                                continue
                             bitmap = obj.get_bitmap()
                             try:
-                                if bitmap.width * bitmap.height > 40_000_000:
-                                    continue
                                 found.add(index + 1, bitmap.to_pil())
                             finally:
                                 bitmap.close()

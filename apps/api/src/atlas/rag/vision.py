@@ -186,6 +186,29 @@ class OpenAICompatDescriber(_HttpDescriber):
         )
 
 
+_LOCAL_NAMES = {"localhost", "host.docker.internal", "ollama"}
+
+
+def _is_local(provider: str, host: str, model: str) -> bool:
+    """True only when the picture stays on this machine or its own network.
+
+    Decided from the address, not the provider name: an Ollama at a public address is a hosted
+    service, and so is an Ollama "cloud" model, which a local server forwards to its maker.
+    """
+    import ipaddress
+
+    if provider != "ollama" or model.endswith(("-cloud", ":cloud")):
+        return False
+    name = host.rsplit("@", 1)[-1].rsplit(":", 1)[0].strip("[]").lower()
+    if name in _LOCAL_NAMES:
+        return True
+    try:
+        ip = ipaddress.ip_address(name)
+    except ValueError:
+        return False
+    return ip.is_loopback or ip.is_private
+
+
 def vision_info(settings: Settings) -> tuple[str, str, str] | None:
     """(model, "local" or "hosted", host) of the configured vision model, or None.
 
@@ -199,7 +222,15 @@ def vision_info(settings: Settings) -> tuple[str, str, str] | None:
     if provider not in ("ollama", "openai") or not settings.vision_model:
         return None
     host = urlparse(settings.vision_base_url).netloc
-    return settings.vision_model, ("local" if provider == "ollama" else "hosted"), host
+    where = "local" if _is_local(provider, host, settings.vision_model) else "hosted"
+    return settings.vision_model, where, host
+
+
+def vision_destination(settings: Settings) -> str | None:
+    """Where pictures would go right now, as one string. An admin's confirmation is for exactly
+    this: when the provider, address or model changes, the confirmation no longer applies."""
+    info = vision_info(settings)
+    return f"{settings.vision_provider}|{info[2]}|{info[0]}" if info else None
 
 
 def make_describer(

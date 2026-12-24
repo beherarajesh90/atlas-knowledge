@@ -229,6 +229,8 @@ export interface WorkspaceSettings {
   provider_host: string;
   key_configured: boolean;
   describe_images: boolean;
+  /** On before, but the server's vision model or address changed, so it needs confirming again. */
+  describe_images_needs_confirmation: boolean;
   describe_images_per_day: number;
   /** null: no vision model is set up on the server, so descriptions cannot be turned on. */
   vision_model: string | null;

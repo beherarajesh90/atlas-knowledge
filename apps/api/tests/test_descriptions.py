@@ -226,3 +226,83 @@ async def test_processing_again_applies_the_current_setting(engine, runtime, org
         await org["kim"].call("GET", f"/documents/{body['document_id']}/versions", t)
     ).json()
     assert versions[0]["description_model"] is None
+
+
+# ---------- where the pictures go ----------
+
+
+async def test_a_confirmation_is_for_one_destination_only(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    settings = get_settings()
+    t = org["tenant"]
+    assert (await switch(org)).status_code == 200  # confirmed for the fake local model
+    settings.vision_provider = "openai"
+    settings.vision_model = "hosted-vl"
+    settings.vision_base_url = "https://api.example/v1"
+    try:
+        got = (await org["alice"].call("GET", "/admin/settings", t)).json()
+        assert got["describe_images"] is False and got["describe_images_needs_confirmation"] is True
+        assert got["vision_where"] == "hosted"
+        # A file processed now sends nothing: nobody confirmed this destination.
+        body = await ready(engine, runtime, org, pdf_with_picture(REPORT, chart(1)))
+        assert runtime.describer.calls == []  # type: ignore[union-attr]
+        assert [p["extraction"] for p in (await passages(org, body))["passages"]] == [None]
+        # Saving without confirming again does not turn it back on.
+        again = await switch(org, confirm=False)
+        assert again.status_code == 422 and again.json()["code"] == "confirmation_required"
+        assert (await switch(org)).status_code == 200
+        assert (await org["alice"].call("GET", "/admin/settings", t)).json()["describe_images"]
+    finally:
+        settings.vision_provider = "fake"
+        settings.vision_model = ""
+        settings.vision_base_url = "http://localhost:11434"
+
+
+def test_local_means_this_machine_or_its_own_network() -> None:
+    from atlas.config import Settings
+    from atlas.rag.vision import vision_info
+
+    def where(provider: str, url: str, model: str = "vl") -> str:
+        info = vision_info(
+            Settings(vision_provider=provider, vision_base_url=url, vision_model=model)
+        )
+        return info[1] if info else "none"
+
+    assert where("ollama", "http://localhost:11434") == "local"
+    assert where("ollama", "http://host.docker.internal:11434") == "local"
+    assert where("ollama", "http://192.168.1.20:11434") == "local"
+    assert where("ollama", "http://ollama.example.com:11434") == "hosted"
+    assert where("ollama", "http://8.8.8.8:11434") == "hosted"
+    assert where("ollama", "http://localhost:11434", "gpt-oss:120b-cloud") == "hosted"
+    assert where("openai", "https://api.example/v1") == "hosted"
+
+
+async def test_files_that_cannot_hold_pictures_never_reach_the_parser(  # type: ignore[no-untyped-def]
+    engine, runtime, org, monkeypatch
+) -> None:
+    import atlas.ingestion.describe as describe
+
+    async def forbidden(*a, **k):  # type: ignore[no-untyped-def]
+        raise AssertionError("the parser was asked about a Markdown file")
+
+    monkeypatch.setattr(describe, "extract_pictures", forbidden)
+    await switch(org)
+    body = (
+        await upload(org["kim"], org["tenant"], "n.md", b"# Title\n\nSome words here.\n")
+    ).json()
+    assert await ingest(engine, runtime, org["tenant"], body) == "succeeded"
+
+
+async def test_a_job_out_of_time_notes_the_pictures_it_did_not_reach(  # type: ignore[no-untyped-def]
+    engine, runtime, org
+) -> None:
+    await switch(org)
+    settings = get_settings()
+    original = settings.ingest_job_budget_seconds
+    settings.ingest_job_budget_seconds = 0.0
+    try:
+        body = await ready(engine, runtime, org, pdf_with_picture(REPORT, chart(1)))
+    finally:
+        settings.ingest_job_budget_seconds = original
+    out = await passages(org, body)
+    assert runtime.describer.calls == []  # type: ignore[union-attr]
+    assert out["notes"] == ["1 pictures were not described (it took too long)."]

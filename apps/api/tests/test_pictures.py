@@ -109,3 +109,32 @@ def test_hostile_images_are_refused_like_they_are_for_recognition() -> None:
     with pytest.raises(ParseError) as exc:
         pictures_of("image/png", encode(chart(), "PNG")[:200])
     assert exc.value.code == "corrupt_file"
+
+
+def test_a_huge_picture_inside_a_pdf_is_refused_before_it_is_decoded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import atlas.ingestion.parsers.pictures as module
+
+    decoded: list[int] = []
+    real = module._encode
+    monkeypatch.setattr(module, "_encode", lambda im: decoded.append(1) or real(im))
+    huge = Image.new("L", (7000, 6000), 255)  # 42 megapixels, a few KB inside the PDF
+    pdf = pdf_with_picture("A page with an enormous picture on it, for the test.", huge)
+    assert pictures_of("application/pdf", pdf) == ([], []) and decoded == []
+
+
+def test_pictures_past_the_limit_are_counted_and_not_decoded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import atlas.ingestion.parsers.pictures as module
+
+    decoded: list[int] = []
+    real = module._encode
+    monkeypatch.setattr(module, "_encode", lambda im: decoded.append(1) or real(im))
+    frames = [chart(seed) for seed in range(MAX_PICTURES + 4)]
+    buf = io.BytesIO()
+    frames[0].save(buf, "TIFF", save_all=True, append_images=frames[1:])
+    pictures, notes = pictures_of("image/tiff", buf.getvalue())
+    assert len(pictures) == MAX_PICTURES and len(decoded) == MAX_PICTURES
+    assert notes == ["4 more pictures were not described (the limit is 10 per file)."]

@@ -21,7 +21,7 @@ from atlas.authz.policy import (
 )
 from atlas.config import Settings, get_settings
 from atlas.errors import ProblemError, forbidden, not_found
-from atlas.rag.vision import vision_info
+from atlas.rag.vision import vision_destination, vision_info
 from atlas.usage import (
     DEFAULT_PER_TENANT_DAY,
     DEFAULT_PER_USER_HOUR,
@@ -167,6 +167,9 @@ class SettingsOut(BaseModel):
     key_configured: bool
     # Descriptions of charts and diagrams by a vision model. Off until an admin turns it on.
     describe_images: bool = False
+    # True when the switch was on but the server's vision model or address has changed since an
+    # admin confirmed it, so it is off until someone confirms again.
+    describe_images_needs_confirmation: bool = False
     describe_images_per_day: int = 200
     vision_model: str | None = None  # None: no vision model is configured, so it cannot be on
     vision_where: str | None = None  # "local" or "hosted"
@@ -189,19 +192,21 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         await db.execute(
             text(
                 "SELECT answers_per_user_hour, answers_per_tenant_day, answer_model,"
-                " describe_images, describe_images_per_day"
+                " describe_images, describe_images_per_day, describe_images_to"
                 " FROM tenant_settings WHERE tenant_id = app_tenant()"
             )
         )
     ).first()
-    per_hour, per_day, model, describe, describe_day = row or (
+    per_hour, per_day, model, describe, describe_day, confirmed_to = row or (
         DEFAULT_PER_USER_HOUR,
         DEFAULT_PER_TENANT_DAY,
         None,
         False,
         200,
+        None,
     )
     vision = vision_info(settings)
+    confirmed = bool(describe) and confirmed_to == vision_destination(settings)
     return SettingsOut(
         answers_per_user_hour=per_hour,
         answers_per_tenant_day=per_day,
@@ -212,7 +217,8 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         provider_host=urlparse(settings.llm_base_url).netloc,
         key_configured=bool(settings.llm_remote_api_key),
         # Without a vision model the switch is shown as off whatever is stored.
-        describe_images=bool(describe) and vision is not None,
+        describe_images=confirmed and vision is not None,
+        describe_images_needs_confirmation=bool(describe) and not confirmed and vision is not None,
         describe_images_per_day=describe_day,
         vision_model=vision[0] if vision else None,
         vision_where=vision[1] if vision else None,
@@ -267,11 +273,12 @@ async def update_workspace_settings(
     await db.execute(
         text(
             "INSERT INTO tenant_settings (tenant_id, answers_per_user_hour,"
-            " answers_per_tenant_day, answer_model, describe_images, describe_images_per_day,"
-            " updated_by) VALUES (app_tenant(), :h, :d, :m, :i, :n, app_user())"
+            " answers_per_tenant_day, answer_model, describe_images, describe_images_to,"
+            " describe_images_per_day, updated_by)"
+            " VALUES (app_tenant(), :h, :d, :m, :i, :to, :n, app_user())"
             " ON CONFLICT (tenant_id) DO UPDATE SET"
             " answers_per_user_hour = :h, answers_per_tenant_day = :d, answer_model = :m,"
-            " describe_images = :i, describe_images_per_day = :n,"
+            " describe_images = :i, describe_images_to = :to, describe_images_per_day = :n,"
             " updated_by = app_user(), updated_at = now()"
         ),
         {
@@ -279,6 +286,8 @@ async def update_workspace_settings(
             "d": body.answers_per_tenant_day,
             "m": model,
             "i": describe,
+            # The confirmed destination is the one in force when the switch is on.
+            "to": vision_destination(settings) if describe else None,
             "n": describe_day,
         },
     )

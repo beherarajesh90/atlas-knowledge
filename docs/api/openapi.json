@@ -1905,6 +1905,11 @@
             "title": "Describe Images",
             "type": "boolean"
           },
+          "describe_images_needs_confirmation": {
+            "default": false,
+            "title": "Describe Images Needs Confirmation",
+            "type": "boolean"
+          },
           "describe_images_per_day": {
             "default": 200,
             "title": "Describe Images Per Day",

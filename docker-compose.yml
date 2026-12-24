@@ -189,6 +189,8 @@ services:
     command: ["dramatiq", "atlas.worker", "--processes", "1", "--threads", "2"]
     environment: *api-env
     volumes: [models:/models]
+    # The worker calls the vision model, so it needs the same route to a model on the host.
+    extra_hosts: ["host.docker.internal:host-gateway"]
     networks: [default, parser]
     depends_on:
       redis: { condition: service_healthy }
