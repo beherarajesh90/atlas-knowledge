@@ -76,6 +76,7 @@ test("an admin turns on picture descriptions, a chart is described, and processi
 
   // Turn it off and read the file again: the descriptions go.
   await alice.reload();
+  await expect(describe).toBeChecked(); // the saved setting has loaded
   await describe.uncheck();
   await alice.getByRole("button", { name: "Save settings" }).click();
   await expect(alice.getByText("Saved.")).toBeVisible();
