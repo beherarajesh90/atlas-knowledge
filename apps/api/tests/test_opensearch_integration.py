@@ -130,3 +130,30 @@ async def test_an_index_built_with_another_model_is_refused() -> None:
     finally:
         async with httpx.AsyncClient(timeout=5) as c:
             await c.delete(f"{URL}/{name}")
+
+
+async def test_identifiers_are_found_by_their_words(index) -> None:  # type: ignore[no-untyped-def]
+    t = uuid.uuid4()
+    snake = chunk(t, uuid.uuid4(), [1, 0, 0, 0], ["user:a"], text="session_timeout_minutes: 45")
+    camel = chunk(t, uuid.uuid4(), [1, 0, 0, 0], ["user:a"], text="Set maxLoginAttempts to five")
+    dotted = chunk(t, uuid.uuid4(), [1, 0, 0, 0], ["user:a"], text="flags.checkout_v2.owner")
+    other = chunk(t, uuid.uuid4(), [1, 0, 0, 0], ["user:a"], text="nothing relevant here")
+    await index.upsert([snake, camel, dotted, other])
+
+    async def hits(q: str) -> set[uuid.UUID]:
+        return {i for i, _ in await index.bm25(t, ["user:a"], q, 10)}
+
+    assert snake.chunk_id in await hits("what is the session timeout in minutes")
+    assert camel.chunk_id in await hits("maximum login attempts max login")
+    assert dotted.chunk_id in await hits("who owns the checkout flag")
+    # The whole identifier still matches itself, and unrelated text does not match.
+    assert snake.chunk_id in await hits("session_timeout_minutes")
+    assert other.chunk_id not in await hits("session timeout")
+
+
+def test_in_memory_index_splits_identifiers_the_same_way() -> None:
+    from atlas.ingestion.index import _words
+
+    assert _words("session_timeout_minutes: 45") == ["session", "timeout", "minutes", "45"]
+    assert _words("maxLoginAttempts") == ["max", "login", "attempts"]
+    assert _words("flags.checkout_v2") == ["flags", "checkout", "v2"]

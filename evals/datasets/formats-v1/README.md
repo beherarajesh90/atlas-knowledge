@@ -8,6 +8,8 @@ The files in `corpus/` are committed. `build_corpus.py` regenerates them. The HT
 
 Formats: xlsx, pptx, docx, html, eml, json, csv, sh (source), txt, md, yaml, pdf.
 
+What has been run: the parsing check and the keyword check in CI. What has not: the retrieval run with the real embedding model, the per-format comparison against a plain-text baseline, and the answer run (`answer_run` reads `turns` and `must_include`, which each case carries next to `question` and `expected_answer`). Those need the full stack with a model, and their numbers are not in this repository yet.
+
 Run the retrieval check (needs OpenSearch and the embedding model):
 
     python -m atlas.evaluation.retrieval_run --dataset evals/datasets/formats-v1

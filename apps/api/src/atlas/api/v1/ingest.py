@@ -174,6 +174,11 @@ async def _add_version(
     )
 
 
+def _without_query(url: str) -> str:
+    p = urlsplit(url)
+    return p._replace(query="", fragment="").geturl()
+
+
 def _where(url: str) -> str:
     """Host and path only. A query string can carry a token, so it stays out of the audit log."""
     p = urlsplit(url)
@@ -313,7 +318,7 @@ async def _fetch_page(
     except ParseError as exc:
         raise ProblemError(422, exc.code, "Unsupported file", exc.message) from exc
     title = (html_title(got.data) if mime == "text/html" else None) or ""
-    return got.filename, mime, got.data, got.url, title
+    return got.filename, mime, got.data, got.requested, title
 
 
 async def _require_role(db: AsyncSession, ctx: RequestContext) -> None:
@@ -346,12 +351,12 @@ async def create_from_url(
     """Create a document from a web page or file at a public address."""
     if not can_create_document(ctx.role):
         raise forbidden()
-    name, mime, data, final_url, page_title = await _fetch_page(rt, ctx, body.url)
+    name, mime, data, address, page_title = await _fetch_page(rt, ctx, body.url)
     title = body.title or page_title or PurePath(name).stem
     async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
         await _require_role(db, ctx)
         document_id = await _create_document(db, ctx, title)
-        out = await _add_version(db, rt, ctx, document_id, name, mime, data, final_url)
+        out = await _add_version(db, rt, ctx, document_id, name, mime, data, address)
     background.add_task(rt.dispatch, ctx.tenant_id, out.job_id)
     return out
 
@@ -360,6 +365,8 @@ class RefreshOut(BaseModel):
     changed: bool
     version_number: int
     is_current: bool
+    # pending, ready or failed: how the matching or new version stands
+    version_status: str
     upload: UploadOut | None = None
 
 
@@ -391,14 +398,14 @@ async def refresh_source(
             "No web address",
             "This document was not made from a web address.",
         )
-    name, mime, data, final_url, _ = await _fetch_page(rt, ctx, url)
+    name, mime, data, address, _ = await _fetch_page(rt, ctx, url)
     digest = hashlib.sha256(data).hexdigest()
     async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
         await _manageable(db, ctx, document_id)
         same = (
             await db.execute(
                 text(
-                    "SELECT v.id, v.version_number, v.id = d.current_version_id"
+                    "SELECT v.id, v.version_number, v.id = d.current_version_id, v.status"
                     " FROM document_versions v JOIN documents d ON d.id = v.document_id"
                     " WHERE v.document_id = :d AND v.content_hash = :h"
                     " AND v.tenant_id = app_tenant()"
@@ -411,10 +418,22 @@ async def refresh_source(
                 text("UPDATE document_versions SET fetched_at = now() WHERE id = :v"),
                 {"v": same[0]},
             )
-            return RefreshOut(changed=False, version_number=same[1], is_current=bool(same[2]))
-        out = await _add_version(db, rt, ctx, document_id, name, mime, data, final_url)
+            return RefreshOut(
+                changed=False,
+                version_number=same[1],
+                is_current=bool(same[2]),
+                version_status=same[3],
+            )
+        out = await _add_version(db, rt, ctx, document_id, name, mime, data, address)
     background.add_task(rt.dispatch, ctx.tenant_id, out.job_id)
-    return RefreshOut(changed=True, version_number=out.version_number, is_current=True, upload=out)
+    # The new version is not current until it has been processed.
+    return RefreshOut(
+        changed=True,
+        version_number=out.version_number,
+        is_current=False,
+        version_status="pending",
+        upload=out,
+    )
 
 
 @router.get("/documents/{document_id}/versions", response_model=list[VersionOut])
@@ -430,8 +449,9 @@ async def list_versions(
             text(
                 "SELECT v.id, v.version_number, v.filename, v.size_bytes, v.status,"
                 " v.id = d.current_version_id, v.created_at, j.status, j.error_code,"
-                " j.error_message, v.source_url, v.fetched_at"
-                " FROM document_versions v JOIN documents d ON d.id = v.document_id"
+                " j.error_message, v.source_url, v.fetched_at, "
+                + acl_sql.CAN_MANAGE
+                + " FROM document_versions v JOIN documents d ON d.id = v.document_id"
                 " LEFT JOIN ingestion_jobs j ON j.version_id = v.id"
                 f" WHERE d.id = :i AND d.tenant_id = app_tenant() AND d.status <> 'deleted'"
                 f" AND {acl_sql.CAN_READ} ORDER BY v.version_number DESC"
@@ -463,7 +483,8 @@ async def list_versions(
             job_status=r[7],
             error_code=r[8],
             error_message=r[9],
-            source_url=r[10],
+            # A query string can hold a token, so only people who manage the document see it.
+            source_url=r[10] if r[12] or not r[10] else _without_query(r[10]),
             fetched_at=r[11],
         )
         for r in rows

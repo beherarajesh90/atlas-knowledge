@@ -20,7 +20,7 @@ from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from pathlib import PurePath
 from typing import Any
-from urllib.parse import urljoin, urlsplit, urlunsplit
+from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 
 import httpcore
 
@@ -31,6 +31,7 @@ from atlas.ingestion.parsers.office import DOCX_MIME, PPTX_MIME, XLSX_MIME
 Resolver = Callable[[str, int], Awaitable[list[str]]]
 
 MAX_URL_LENGTH = 2048
+_URL_SAFE = "%/:@!$&'()*+,;=-._~"
 _REDIRECTS = {301, 302, 303, 307, 308}
 _TIMEOUTS = {"connect": 5.0, "read": 8.0, "write": 5.0, "pool": 2.0}
 _HEADERS = [
@@ -73,6 +74,7 @@ class Fetched:
     data: bytes
     url: str  # the address after redirects, without a fragment
     filename: str  # a safe name with an extension that matches the content
+    requested: str = ""  # the address that was asked for, normalised, before any redirect
 
 
 async def system_resolver(host: str, port: int) -> list[str]:
@@ -193,21 +195,27 @@ class Fetcher:
         if port not in (None, 80, 443):
             raise FetchError("url_blocked", "Only the standard web ports (80 and 443) are allowed.")
         try:
-            host = host.encode("idna").decode("ascii")
+            if ":" not in host:  # an IPv6 literal is not a name
+                host = host.encode("idna").decode("ascii")
         except UnicodeError as exc:
             raise FetchError("url_invalid", "That web address could not be read.") from exc
         if self._allowed and not any(host == h or host.endswith("." + h) for h in self._allowed):
             raise FetchError(
                 "url_blocked", "That site is not on this server's list of allowed sites."
             )
-        netloc = host if port is None else f"{host}:{port}"
-        return urlunsplit((parts.scheme, netloc, parts.path or "/", parts.query, ""))
+        shown = f"[{host}]" if ":" in host else host
+        netloc = shown if port is None else f"{shown}:{port}"
+        # Letters outside ASCII become percent escapes. Existing escapes stay as they are.
+        path = quote(parts.path or "/", safe=_URL_SAFE)
+        query = quote(parts.query, safe=_URL_SAFE + "?")
+        return urlunsplit((parts.scheme, netloc, path, query, ""))
 
     async def fetch(self, url: str) -> Fetched:
         first = self.check_url(url)
         try:
             async with asyncio.timeout(self._s.url_fetch_deadline_seconds):
-                return await self._fetch(first)
+                got = await self._fetch(first)
+                return Fetched(got.data, got.url, got.filename, first)
         except TimeoutError as exc:
             raise FetchError("fetch_timeout", "The site took too long to answer.", 504) from exc
 
@@ -255,7 +263,10 @@ class Fetcher:
 def _header(response: httpcore.Response, name: bytes) -> str:
     for k, v in response.headers:
         if k.lower() == name:
-            return v.decode("latin-1").strip()
+            try:
+                return v.decode("utf-8").strip()  # some servers send raw UTF-8 in Location
+            except UnicodeDecodeError:
+                return v.decode("latin-1").strip()
     return ""
 
 

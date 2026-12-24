@@ -11,7 +11,7 @@ from atlas.ingestion.fetcher import Fetcher
 from atlas.ingestion.pipeline import process_job
 from atlas.ingestion.runtime import Runtime
 from helpers import add_member, make_workspace
-from test_fetcher import PUBLIC, Scripted, page, resolver, settings
+from test_fetcher import PUBLIC, PUBLIC2, Scripted, page, redirect, resolver, settings
 
 HTML_A = (
     b"<html><head><title>Leave policy</title></head><body><h1>Leave</h1>"
@@ -147,18 +147,31 @@ async def test_refresh_reports_unchanged_changed_and_reverted(engine, runtime, o
     await process_job(engine, runtime, t, uuid.UUID(first["job_id"]))
 
     same = (await kim.call("POST", f"/documents/{doc}/refresh-source", t)).json()
-    assert same == {"changed": False, "version_number": 1, "is_current": True, "upload": None}
+    assert same == {
+        "changed": False,
+        "version_number": 1,
+        "is_current": True,
+        "version_status": "ready",
+        "upload": None,
+    }
 
     serve(runtime, HTML_B)
     changed = (await kim.call("POST", f"/documents/{doc}/refresh-source", t)).json()
     assert changed["changed"] is True and changed["version_number"] == 2
+    assert changed["is_current"] is False and changed["version_status"] == "pending"
     await process_job(engine, runtime, t, uuid.UUID(changed["upload"]["job_id"]))
     hits = (await kim.call("POST", "/search", t, json={"query": "annual leave days"})).json()
     assert "28 days" in hits["hits"][0]["text"]
 
     serve(runtime, HTML_A)  # the page went back to what it said before
     back = (await kim.call("POST", f"/documents/{doc}/refresh-source", t)).json()
-    assert back == {"changed": False, "version_number": 1, "is_current": False, "upload": None}
+    assert back == {
+        "changed": False,
+        "version_number": 1,
+        "is_current": False,
+        "version_status": "ready",
+        "upload": None,
+    }
 
 
 async def test_refresh_needs_a_web_address_and_the_right_to_manage(runtime, org) -> None:  # type: ignore[no-untyped-def]
@@ -172,3 +185,27 @@ async def test_refresh_needs_a_web_address_and_the_right_to_manage(runtime, org)
     uploaded = (await org["kim"].call("POST", "/documents/upload", t, files=files)).json()
     resp2 = await org["kim"].call("POST", f"/documents/{uploaded['document_id']}/refresh-source", t)
     assert resp2.status_code == 422 and resp2.json()["code"] == "no_source_address"
+
+
+async def test_the_saved_address_is_the_one_entered_and_readers_do_not_see_its_query(  # type: ignore[no-untyped-def]
+    runtime, org
+) -> None:
+    t = org["tenant"]
+    runtime.fetcher = Fetcher(
+        settings(),
+        resolver=resolver,
+        inner=Scripted(
+            {PUBLIC: redirect("http://good2.test/signed?token=secret"), PUBLIC2: page(HTML_A)}
+        ),
+    )
+    entered = "http://good.test/latest?lang=en&key=k1"
+    doc = (await add(org["kim"], t, entered)).json()["document_id"]
+    mine = (await org["kim"].call("GET", f"/documents/{doc}/versions", t)).json()
+    assert mine[0]["source_url"] == entered  # not the redirect target, which holds a token
+
+    emma_id = await org["emma"].user_id()
+    grant = {"principal_type": "user", "principal_id": emma_id, "permission": "read"}
+    await org["kim"].call("PUT", f"/documents/{doc}/acl", t, json={"grants": [grant]})
+    theirs = (await org["emma"].call("GET", f"/documents/{doc}/versions", t)).json()
+    assert theirs[0]["source_url"] == "http://good.test/latest"  # the query string is left out
+    assert "key=k1" not in str(theirs) and "secret" not in str(theirs)

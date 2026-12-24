@@ -18,6 +18,8 @@ Limits are checked while reading: 500 pages, 100 MB after expansion, 10,000 zip 
 
 Refused on purpose, with a message that says why: old binary Office formats (`.doc`, `.xls`, `.ppt`), files with macros (`.xlsm`, `.docm`, `.pptm`), archives, and images (see the roadmap for version 0.2.1).
 
+Search treats identifiers as words. The index analyzer splits `session_timeout_minutes`, `checkout_v2` and `maxLoginAttempts` into their parts and keeps the whole identifier too, so a question in plain words finds a setting name in a config file or a spreadsheet header. An index made before version 0.2.0 keeps working without this and logs a warning until `python -m atlas.reindex --wipe` rebuilds it.
+
 ## Consequences
 
 Each format adds a dependency to patch, and the lockfile pins them. The parser version is stored with every version of a document, so a change to how a format is read can be re-run with "Process again". People can open "Extracted text" on a document to see what was read, which is how a bad parse gets noticed. The `formats-v1` dataset holds one invented fact per format and checks that each survives parsing and is found by keyword search.

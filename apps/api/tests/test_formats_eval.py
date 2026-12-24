@@ -61,5 +61,6 @@ async def test_keyword_search_finds_every_format() -> None:
     # The hash embedder's vectors are noise, so only the keyword side is held to 1.0 here. The
     # fused score is checked with the real embedding model when the dataset is run by hand.
     keyword = result["by_format"]["bm25"]
-    assert len(keyword) == 12 and all(v == 1.0 for v in keyword.values()), keyword
+    below = {fmt: v for fmt, v in keyword.items() if v < 1.0}
+    assert len(keyword) == 12 and not below, f"keyword recall below 1.0 for: {below}"
     assert result["permission_leaks"] == 0

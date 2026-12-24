@@ -14,10 +14,10 @@ The server resolves the name itself and refuses the request if any answer is not
 
 No database connection is held while the page loads. The request checks the role in one short transaction, fetches with no connection, then opens a new transaction to check again and write. Each person can have three fetches running at once.
 
-A document remembers its address and fetch time. "Refresh" fetches it again. An unchanged page creates no new version and says so. A page that went back to an older text reports that older version and adds nothing, because versions are unique by content; the older version stays replaced.
+A document remembers the address that was entered, normalised, and the fetch time. It does not store where redirects ended, so a link that always points at the latest page keeps doing so, and a signed link produced by a redirect, which expires, is never saved. "Refresh" fetches the stored address again. An unchanged page creates no new version and says so. A page that went back to an older text reports that older version and adds nothing, because versions are unique by content; the older version stays replaced.
 
-The audit log records the host and path of the address and leaves out the query string, which can hold a token.
+The audit log records the host and path of the address and leaves out the query string, which can hold a token. People who can read a document but not manage it also see the address without its query string.
 
 ## Not covered
 
-Pages that need a sign-in or run JavaScript to show their text are not read. There is no crawling and no scheduled refresh. The allow-list is per server and not per workspace. A private test setting exists so local tests can fetch from this machine; it is off by default and named so it cannot be switched on by accident.
+Pages that need a sign-in or run JavaScript to show their text are not read. Some sites refuse clients they do not know (Wikipedia answers 403 to the fetcher's plain User-Agent); the fetcher does not pretend to be a browser. There is no crawling and no scheduled refresh. The allow-list is per server and not per workspace. A private test setting exists so local tests can fetch from this machine; it is off by default and named so it cannot be switched on by accident.

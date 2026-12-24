@@ -16,6 +16,19 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 import httpx
+import structlog
+
+log = structlog.get_logger()
+
+# Bump when the text analyzer changes. An older index keeps working but needs a rebuild.
+TEXT_ANALYSIS = "words-1"
+
+
+def _words(text: str) -> list[str]:
+    """Words the way the OpenSearch analyzer sees them: identifiers split at underscores, dots,
+    digits-to-letters changes aside, and camel case. Used by the in-memory test index."""
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text)
+    return [w.lower() for w in re.findall(r"[^\W_]+", spaced)]
 
 
 @dataclass(frozen=True)
@@ -109,18 +122,49 @@ class OpenSearchIndex:
         if self._ready:
             return
         body = {
-            "settings": {"index": {"knn": True, "number_of_shards": 1, "number_of_replicas": 0}},
+            "settings": {
+                "index": {"knn": True, "number_of_shards": 1, "number_of_replicas": 0},
+                # Identifiers such as session_timeout_minutes, checkout_v2 or OpenSearch are split
+                # into words as well as kept whole, so a question in plain words finds them.
+                "analysis": {
+                    "filter": {
+                        "atlas_words": {
+                            "type": "word_delimiter_graph",
+                            "preserve_original": True,
+                            "split_on_numerics": False,
+                        }
+                    },
+                    "analyzer": {
+                        "atlas_index": {
+                            "tokenizer": "standard",
+                            "filter": ["atlas_words", "lowercase", "flatten_graph"],
+                        },
+                        "atlas_search": {
+                            "tokenizer": "standard",
+                            "filter": ["atlas_words", "lowercase"],
+                        },
+                    },
+                },
+            },
             "mappings": {
                 # The embedding model is part of the index: vectors from two models in one
                 # index would be compared as if they meant the same thing.
-                "_meta": {"embedding_model": self._model_id},
+                "_meta": {"embedding_model": self._model_id, "text_analysis": TEXT_ANALYSIS},
                 "properties": {
                     "tenant_id": {"type": "keyword"},
                     "document_id": {"type": "keyword"},
                     "version_id": {"type": "keyword"},
                     "ordinal": {"type": "integer"},
-                    "text": {"type": "text"},
-                    "section": {"type": "text"},
+                    "text": {
+                        "type": "text",
+                        "analyzer": "atlas_index",
+                        "search_analyzer": "atlas_search",
+                    },
+                    "section": {
+                        "type": "text",
+                        "analyzer": "atlas_index",
+                        "search_analyzer": "atlas_search",
+                    },
                     "principals": {"type": "keyword"},
                     "embedding": {
                         "type": "knn_vector",
@@ -145,6 +189,13 @@ class OpenSearchIndex:
                     raise RuntimeError(
                         f"index {self._name} holds vectors from {meta.get('embedding_model')!r}, "
                         f"not {self._model_id!r}. Use a new index name and re-ingest."
+                    )
+                if meta.get("text_analysis") != TEXT_ANALYSIS:
+                    # Search still works, only without splitting identifiers into words.
+                    log.warning(
+                        "index_text_analysis_outdated",
+                        index=self._name,
+                        fix="python -m atlas.reindex --wipe",
                     )
         self._ready = True
 
@@ -359,10 +410,9 @@ class MemoryIndex:
     async def bm25(
         self, tenant_id: uuid.UUID, principals: list[str], query: str, k: int
     ) -> list[tuple[uuid.UUID, float]]:
-        q = set(re.findall(r"\w+", query.lower()))
+        q = set(_words(query))
         scored = [
-            (len(q & set(re.findall(r"\w+", v.text.lower()))), v.chunk_id)
-            for v in self._visible(tenant_id, principals)
+            (len(q & set(_words(v.text))), v.chunk_id) for v in self._visible(tenant_id, principals)
         ]
         return [(i, float(s)) for s, i in sorted(scored, key=lambda x: -x[0])[:k] if s > 0]
 

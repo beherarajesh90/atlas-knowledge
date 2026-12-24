@@ -6,6 +6,7 @@ blocked address was never contacted at all, not just that the result was thrown 
 """
 
 import asyncio
+import ipaddress
 from collections.abc import Iterable
 from typing import Any
 
@@ -84,7 +85,11 @@ NAMES: dict[str, list[str]] = {
 async def resolver(host: str, port: int) -> list[str]:
     if host in NAMES:
         return NAMES[host]
-    raise OSError("no such name")
+    try:
+        ipaddress.ip_address(host)  # the system resolver returns a literal address as it is
+    except ValueError:
+        raise OSError("no such name") from None
+    return [host]
 
 
 def settings(**kw: object) -> Settings:
@@ -333,3 +338,54 @@ def test_unsupported_content_is_refused(url: str, ctype: str) -> None:
     with pytest.raises(FetchError) as exc:
         filename_for(url, ctype)
     assert exc.value.code == "unsupported_content_type"
+
+
+# ---------- addresses that used to crash the HTTP layer ----------
+
+
+async def test_non_ascii_paths_are_percent_encoded_and_fetched() -> None:
+    f, backend = make({PUBLIC: page(b"<p>Zurich</p>")})
+    got = await f.fetch("http://good.test/wiki/Z\u00fcrich?q=caf\u00e9&x=%20ok")
+    assert got.url == "http://good.test/wiki/Z%C3%BCrich?q=caf%C3%A9&x=%20ok"  # no double encoding
+    assert backend.connected == [PUBLIC]
+
+
+async def test_a_redirect_with_raw_utf8_in_location_is_followed() -> None:
+    raw = (
+        b"HTTP/1.1 302 Found\r\nLocation: http://good2.test/caf\xc3\xa9\r\n"
+        b"Content-Length: 0\r\n\r\n"
+    )
+    f, _ = make({PUBLIC: raw, PUBLIC2: page(b"<p>ok</p>")})
+    got = await f.fetch("http://good.test/start")
+    assert got.url == "http://good2.test/caf%C3%A9"
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["http://[::1]/", "http://[::1]:80/x", "http://[::ffff:127.0.0.1]/", "http://[fe80::1]/",
+     "http://[64:ff9b::a00:1]/"],
+)  # fmt: skip
+async def test_ipv6_literals_to_internal_places_are_blocked_not_crashed(url: str) -> None:
+    f, backend = make({"::1": page(b"secret"), "127.0.0.1": page(b"secret")})
+    assert await code_of(f, url) == "url_blocked"
+    assert backend.connected == []
+
+
+async def test_a_redirect_to_an_ipv6_literal_is_blocked() -> None:
+    f, backend = make({PUBLIC: redirect("http://[::1]/admin")})
+    assert await code_of(f, "http://good.test/") == "url_blocked"
+    assert backend.connected == [PUBLIC]
+
+
+async def test_a_public_ipv6_literal_is_accepted_and_normalised() -> None:
+    f, _ = make({})
+    assert f.check_url("http://[2606:4700:4700::1111]/x") == "http://[2606:4700:4700::1111]/x"
+
+
+async def test_the_requested_address_is_kept_apart_from_where_redirects_ended() -> None:
+    f, _ = make(
+        {PUBLIC: redirect("http://good2.test/signed?token=abc"), PUBLIC2: page(b"<p>x</p>")}
+    )
+    got = await f.fetch("http://good.test/latest")
+    assert got.requested == "http://good.test/latest"
+    assert got.url == "http://good2.test/signed?token=abc"

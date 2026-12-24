@@ -120,15 +120,7 @@ function Files({ doc }: { doc: Doc }) {
             {source.fetched_at ? `, fetched ${formatDate(source.fetched_at)}` : ""}
           </p>
           {canChange ? <Button busy={check.isPending} onClick={() => check.mutate()}>Refresh from web address</Button> : null}
-          {check.isSuccess ? (
-            <Banner tone="success">
-              {check.data.changed
-                ? "The page has changed. A new version is being processed."
-                : check.data.is_current
-                  ? "The page hasn't changed since the current version."
-                  : `The page matches version ${check.data.version_number}, which has since been replaced. Nothing new was added.`}
-            </Banner>
-          ) : null}
+          {check.isSuccess ? <Banner tone="success">{refreshMessage(check.data)}</Banner> : null}
           {check.isError ? <Banner tone="danger">{errorText(check.error)}</Banner> : null}
         </div>
       ) : null}
@@ -149,6 +141,14 @@ function Files({ doc }: { doc: Doc }) {
       {list.some((v) => v.is_current) ? <ExtractedTextView doc={doc} /> : null}
     </section>
   );
+}
+
+function refreshMessage(r: RefreshResult): string {
+  if (r.changed) return "The page has changed. A new version is being processed.";
+  if (r.is_current) return "The page hasn't changed since the current version.";
+  if (r.version_status === "pending") return `The page matches version ${r.version_number}, which is still being processed.`;
+  if (r.version_status === "failed") return `The page matches version ${r.version_number}, which failed processing. Use "Process again" on it.`;
+  return `The page matches version ${r.version_number}, which has since been replaced. Nothing new was added.`;
 }
 
 const PAGE = 50;

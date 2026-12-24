@@ -56,6 +56,8 @@ export interface RefreshResult {
   changed: boolean;
   version_number: number;
   is_current: boolean;
+  /** pending, ready or failed */
+  version_status: string;
 }
 export interface Job {
   id: string;
