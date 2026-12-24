@@ -78,7 +78,7 @@ def _leaves(value: object, path: str, out: list[str]) -> None:
             for i, v in reversed(list(enumerate(node))):
                 stack.append((v, f"{p}[{i}]", depth + 1))
         elif isinstance(node, dict | list):
-            out.append(f"{p}: {json.dumps(node)[:500]}")
+            out.append(f"{p}: (deeply nested data not shown)")
         elif node is not None and node != "":
             out.append(f"{p}: {cell_text(node) if not isinstance(node, str) else node}")
 

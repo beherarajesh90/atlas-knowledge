@@ -200,9 +200,14 @@ def test_json_becomes_path_value_lines() -> None:
 
 
 def test_json_deep_nesting_does_not_crash() -> None:
-    doc = b"[" * 3000 + b"]" * 3000
-    with pytest.raises(ParseError):
-        run("deep.json", doc)
+    # Some Python builds parse this and some refuse it. Either is fine, a crash is not.
+    doc = b'{"a":' + b"[" * 3000 + b"1" + b"]" * 3000 + b"}"
+    try:
+        text = all_text(run("deep.json", doc))
+    except ParseError as exc:
+        assert exc.code == "corrupt_file"
+    else:
+        assert len(text) < 2000 and "deeply nested" in text
 
 
 def test_eml_headers_body_and_attachment_names() -> None:
