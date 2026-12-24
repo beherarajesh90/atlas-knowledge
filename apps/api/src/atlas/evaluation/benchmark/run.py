@@ -61,6 +61,7 @@ def make_index(args: argparse.Namespace, engine: Engine, name: str) -> SearchInd
             full_scan_threshold=args.full_scan_threshold,
             quantization=args.quantization,
             acorn=args.acorn,
+            indexing_threshold=args.indexing_threshold,
         ),
     )
 
@@ -110,6 +111,7 @@ async def bench(args: argparse.Namespace, engine: Engine) -> dict[str, Any]:
                 "ef_construct",
                 "payload_m",
                 "full_scan_threshold",
+                "indexing_threshold",
                 "quantization",
                 "acorn",
                 "encoder",
@@ -189,14 +191,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--full-scan-threshold", type=int)
     parser.add_argument("--quantization", choices=("scalar", "binary"))
     parser.add_argument("--acorn", action="store_true")
+    parser.add_argument(
+        "--indexing-threshold",
+        type=int,
+        default=1000,
+        help="Qdrant: KB of vectors per segment before it builds a graph (its default is 10000)",
+    )
     parser.add_argument("--encoder", help="OpenSearch HNSW encoder as JSON")
     parser.add_argument("--exact-baseline", action="store_true")
     parser.add_argument("--no-keywords", dest="keywords", action="store_false")
     parser.add_argument("--no-changes", dest="changes", action="store_false")
     parser.add_argument("--cpus", type=float, default=8)
     parser.add_argument("--memory-gb", type=float, default=14)
+    parser.add_argument("--heap-gb", type=float, default=4, help="OpenSearch Java heap")
     args = parser.parse_args(argv)
-    engine = Engine(args.engine, cpus=args.cpus, memory_gb=args.memory_gb)
+    engine = Engine(args.engine, cpus=args.cpus, memory_gb=args.memory_gb, heap_gb=args.heap_gb)
     engine.start()
     print(f"{args.engine} {engine.version} ready in {engine.startup_seconds:.1f} s", flush=True)
     try:

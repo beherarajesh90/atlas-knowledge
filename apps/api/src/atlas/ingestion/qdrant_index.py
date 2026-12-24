@@ -49,6 +49,8 @@ class QdrantSettings:
     rescore: bool = True
     oversampling: float = 2.0
     on_disk_vectors: bool = False
+    # Kilobytes of vectors a segment needs before Qdrant builds a graph for it (default 10,000).
+    indexing_threshold: int | None = None
 
 
 def _match_tenant(tenant_id: uuid.UUID, principals: list[str]) -> dict[str, Any]:
@@ -102,6 +104,8 @@ class QdrantIndex:
             # collection would be compared as if they meant the same thing.
             "metadata": {"embedding_model": self._model_id, "text_analysis": TEXT_ANALYSIS},
         }
+        if cfg.indexing_threshold is not None:
+            body["optimizers_config"] = {"indexing_threshold": cfg.indexing_threshold}
         if cfg.quantization == "scalar":
             body["quantization_config"] = {"scalar": {"type": "int8", "quantile": 0.99}}
         elif cfg.quantization == "binary":

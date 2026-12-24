@@ -88,7 +88,7 @@ class Engine:
                 "DISABLE_INSTALL_DEMO_CONFIG": "true",
                 "cluster.routing.allocation.disk.threshold_enabled": "false",
                 "bootstrap.memory_lock": "true",
-                "OPENSEARCH_JAVA_OPTS": f"-Xms{self.heap_gb}g -Xmx{self.heap_gb}g",
+                "OPENSEARCH_JAVA_OPTS": f"-Xms{int(self.heap_gb * 1024)}m -Xmx{int(self.heap_gb * 1024)}m",
             }.items():
                 args += ["-e", f"{k}={v}"]
         docker("rm", "-f", self.container, check=False)
@@ -154,20 +154,26 @@ def settle(engine: Engine, name: str, chunks: int, *, timeout: float = 3600) -> 
                 "docs": sum(int(s["docs.count"]) for s in segments),
             }
         else:
-            quiet = 0
-            while True:
+            # Done when the optimizers report green and the indexed count has stopped moving.
+            # Qdrant leaves small segments without a graph, so the share covered is recorded,
+            # and at benchmark sizes most of the data must be in the graph.
+            quiet, last = 0, -1
+            while quiet < 10:
                 got = c.get(f"/collections/{name}").json()["result"]
-                done = got["status"] == "green" and got["indexed_vectors_count"] >= chunks * 0.98
-                quiet = quiet + 1 if done else 0
-                if quiet >= 3:
-                    break
+                indexed = got["indexed_vectors_count"]
+                quiet = quiet + 1 if got["status"] == "green" and indexed == last else 0
+                last = indexed
                 if time.monotonic() - began > timeout:
                     raise RuntimeError(f"Qdrant did not finish indexing: {json.dumps(got)[:400]}")
                 time.sleep(1)
+            share = got["indexed_vectors_count"] / max(got["points_count"], 1)
+            if chunks >= 20_000 and share < 0.9:
+                raise RuntimeError(f"only {share:.0%} of the points are in Qdrant's graph")
             info = {
                 "segments": got["segments_count"],
                 "docs": got["points_count"],
                 "indexed_vectors": got["indexed_vectors_count"],
+                "indexed_share": share,
             }
     info["seconds"] = time.monotonic() - began
     return info
