@@ -215,7 +215,14 @@ async def _run(
 
     data = await rt.store.get(storage_key)
     settings = rt.settings or get_settings()
-    chunks = chunk_sections(await parse_document(settings, mime, data, filename))
+    parsed = await parse_document(
+        settings,
+        mime,
+        data,
+        filename,
+        progress=lambda: _renew(engine, tenant_id, job_id, attempt),
+    )
+    chunks = chunk_sections(parsed.sections)
     # Headings go into the embedded text so a passage keeps its context in vector space.
     inputs = [f"{c.section}\n{c.text}" if c.section else c.text for c in chunks]
     vectors: list[list[float]] = []

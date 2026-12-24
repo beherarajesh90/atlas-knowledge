@@ -20,7 +20,8 @@ dramatiq.set_broker(RedisBroker(url=settings.redis_url or "redis://localhost:637
 log = structlog.get_logger()
 
 
-@dramatiq.actor(max_retries=3, min_backoff=1000, max_backoff=30000)
+# A scanned file can take several minutes in text recognition, so the limit is set on purpose.
+@dramatiq.actor(max_retries=3, min_backoff=1000, max_backoff=30000, time_limit=15 * 60 * 1000)
 def ping(message: str = "pong") -> None:
     log.info("worker_ping", message=message)
 

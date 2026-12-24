@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     parser_mode: Literal["inprocess", "service"] = "inprocess"
     parser_url: str = "http://parser:8090"
     parser_request_seconds: float = 60.0
+    parser_ocr_request_seconds: float = 120.0
+    # Total time a file may spend in text recognition. Batches after this are named as unread.
+    parser_ocr_file_budget_seconds: float = 480.0
 
     # Adding documents from a web address. The server fetches the page, so it must never be
     # allowed to reach internal addresses. The last switch exists only so local tests can fetch

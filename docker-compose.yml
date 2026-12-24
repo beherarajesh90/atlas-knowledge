@@ -191,18 +191,21 @@ services:
   # Reads uploaded files. Every file is parsed in its own short-lived process with memory, CPU
   # and write limits. The service has no secrets, no route to the internet and no route to the
   # database, search or storage: it sits on an internal network shared only with the worker.
-  # It uses the API image, so it carries the parsing libraries; that image also holds code this
-  # service never runs, which is a size cost and not a reach.
+  # It has its own image (infra/docker/parser.Dockerfile) with the text recognition libraries,
+  # which the API and worker images do not carry. Memory: two text parses at 1 GB of address
+  # space each and one recognition at 4 GB (ONNX Runtime reserves address space it does not use).
+  # What counts against mem_limit is real use, a few hundred MB per recognition.
   parser:
     build:
       context: ./apps/api
-      dockerfile: ../../infra/docker/api.Dockerfile
+      dockerfile: ../../infra/docker/parser.Dockerfile
     command: ["python", "-m", "atlas.parser_service.server"]
     environment:
       ATLAS_PARSER_PORT: "8090"
       ATLAS_PARSER_MEMORY_MB: "1024"
       ATLAS_PARSER_CPU_SECONDS: "20"
       ATLAS_PARSER_CONCURRENCY: "2"
+      ATLAS_PARSER_OCR_CONCURRENCY: "1"
     networks: [parser]
     read_only: true
     tmpfs: ["/tmp:size=64m,noexec,nosuid"]

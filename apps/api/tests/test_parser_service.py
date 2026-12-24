@@ -58,7 +58,7 @@ async def test_service_gives_the_same_sections_as_in_process(
     service: str, mime: str, data: bytes, name: str
 ) -> None:
     got = await parse_document(settings_for(service), mime, data, name)
-    assert got == parse(mime, data, name) and got
+    assert got.sections == parse(mime, data, name) and got.sections
 
 
 async def test_a_rejected_file_stays_a_permanent_error_with_its_code(service: str) -> None:
@@ -109,7 +109,7 @@ async def test_a_one_off_crash_is_retried_and_succeeds(
 
     monkeypatch.setattr(server, "run_child", flaky)
     got = await parse_document(settings_for(service), "text/markdown", MD, "a.md")
-    assert got and len(calls) == 2
+    assert got.sections and len(calls) == 2
 
 
 async def test_the_server_checks_its_input(service: str) -> None:
@@ -230,3 +230,122 @@ async def test_a_parser_outage_retries_instead_of_failing_the_file(  # type: ign
     doc = (await kim.call("GET", f"/documents/{body['document_id']}", tenant)).json()
     assert doc["ingest_status"] != "failed"
     assert json.dumps(doc)  # the document is still there and can be retried
+
+
+# ---------- text recognition through the service ----------
+
+pytest.importorskip("rapidocr")
+from PIL import Image  # noqa: E402
+
+from test_ocr import SENTENCE, encode, merge, scan_pdf, text_image  # noqa: E402
+
+
+def ocr_calls(monkeypatch: pytest.MonkeyPatch, outcome: Any = None) -> list[list[int]]:
+    """Record the batches sent for recognition. `outcome` may replace the real answer."""
+    real = server.run_child
+    calls: list[list[int]] = []
+
+    def spy(*a: Any, **k: Any) -> tuple[int, dict[str, Any]]:
+        if k.get("op") == "ocr":
+            calls.append(k["pages"])
+            if outcome is not None:
+                return outcome(len(calls))
+        return real(*a, **k)
+
+    monkeypatch.setattr(server, "run_child", spy)
+    return calls
+
+
+async def test_an_image_goes_through_the_service_and_comes_back_labelled(service: str) -> None:
+    data = encode(text_image([SENTENCE]), "PNG")
+    got = await parse_document(settings_for(service), "image/png", data, "note.png")
+    assert "180" in got.sections[0].text and got.sections[0].extraction == "ocr"
+
+
+async def test_a_mixed_pdf_through_the_service_matches_in_process(service: str) -> None:
+    pdf = merge(
+        minimal_pdf("Digital page with the code 7001 inside it."),
+        scan_pdf([text_image(["Scanned page with the code 7002 inside it."])]),
+    )
+    got = await parse_document(settings_for(service), "application/pdf", pdf, "m.pdf")
+    assert [s.page for s in got.sections] == [1, 2]
+    assert [s.extraction for s in got.sections] == [None, "ocr"]
+    assert "7002" in got.sections[1].text
+
+
+async def test_scanned_pages_are_sent_in_batches_with_the_lease_renewed(
+    service: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    blank = [Image.new("RGB", (60, 80), "white")] * 12
+    pdf = merge(minimal_pdf("A readable digital page with words."), scan_pdf(blank))
+    calls = ocr_calls(
+        monkeypatch,
+        lambda n: (200, {"sections": [{"text": f"scan {n}", "page": 2 + n, "extraction": "ocr"}]}),
+    )
+    renewed: list[int] = []
+
+    async def progress() -> None:
+        renewed.append(1)
+
+    got = await parse_document(
+        settings_for(service), "application/pdf", pdf, "long.pdf", progress=progress
+    )
+    assert [len(c) for c in calls] == [5, 5, 2] and len(renewed) == 3
+    assert got.sections[0].extraction is None
+
+
+async def test_a_batch_that_keeps_crashing_is_named_for_a_pdf_and_fatal_for_an_image(
+    service: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    crash = lambda n: (502, {"error": {"code": "parser_crashed", "message": "x"}})  # noqa: E731
+    pdf = merge(
+        minimal_pdf("A readable digital page with words."),
+        scan_pdf([Image.new("RGB", (60, 80), "white")]),
+    )
+    calls = ocr_calls(monkeypatch, crash)
+    got = await parse_document(settings_for(service), "application/pdf", pdf, "c.pdf")
+    assert len(calls) == 3 and any("could not be read" in n for n in got.notes)
+    assert [s.page for s in got.sections] == [1]
+
+    calls.clear()
+    with pytest.raises(ParseError) as exc:
+        await parse_document(
+            settings_for(service), "image/png", encode(text_image([SENTENCE]), "PNG"), "a.png"
+        )
+    assert exc.value.code == "parser_failed" and len(calls) == 3
+
+
+async def test_a_timeout_is_tried_once_more_and_no_further(
+    service: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    slow = lambda n: (502, {"error": {"code": "parser_timeout", "message": "x"}})  # noqa: E731
+    calls = ocr_calls(monkeypatch, slow)
+    with pytest.raises(ParseError) as exc:
+        await parse_document(
+            settings_for(service), "image/png", encode(text_image([SENTENCE]), "PNG"), "a.png"
+        )
+    assert exc.value.code == "parser_failed" and len(calls) == 2
+
+
+async def test_the_time_budget_names_the_pages_it_did_not_reach(
+    service: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pdf = merge(
+        minimal_pdf("A readable digital page with words."),
+        scan_pdf([Image.new("RGB", (60, 80), "white")] * 7),
+    )
+    calls = ocr_calls(monkeypatch)
+    settings = settings_for(service).model_copy(update={"parser_ocr_file_budget_seconds": -1.0})
+    got = await parse_document(settings, "application/pdf", pdf, "slow.pdf")
+    assert calls == [] and any("took too long" in n for n in got.notes)
+
+
+async def test_the_ocr_endpoint_checks_its_input(service: str) -> None:
+    async with httpx.AsyncClient(base_url=service) as c:
+        base = {"X-Atlas-Mime": "image/png"}
+        assert (await c.post("/ocr", headers=base, content=b"x")).status_code == 400
+        too_many = {**base, "X-Atlas-Pages": ",".join(str(i) for i in range(1, 12))}
+        assert (await c.post("/ocr", headers=too_many, content=b"x")).status_code == 400
+        assert (
+            await c.post("/ocr", headers={**base, "X-Atlas-Pages": "a"}, content=b"x")
+        ).status_code == 400

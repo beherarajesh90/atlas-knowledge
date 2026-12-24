@@ -1,5 +1,7 @@
 """One file, one process. Reads a header line and the file bytes from stdin, writes JSON to stdout.
 
+The header's `op` is "text" (the cheap first pass) or "ocr" (recognise the listed pages).
+
 The process exists for a single file and is gone afterwards, so nothing one customer's file does
 (a leaked allocation, a poisoned module global) can reach the next file. Memory, CPU time and file
 writes are limited before any parsing library is imported.
@@ -37,17 +39,29 @@ def main() -> int:
     header = json.loads(stdin.readline())
     data = stdin.read()
 
-    from atlas.ingestion.parsers import ParseError, parse
+    from atlas.ingestion.parsers import ParseError, read_scans, text_pass
+    from atlas.ingestion.parsers.base import Section
+
+    def encode(sections: list[Section]) -> list[dict[str, Any]]:
+        return [
+            {"text": s.text, "heading": s.heading, "page": s.page, "extraction": s.extraction}
+            for s in sections
+        ]
 
     out: dict[str, Any]
     try:
-        sections = parse(header["mime"], data, header.get("filename"))
+        if header.get("op") == "ocr":
+            sections, notes = read_scans(header["mime"], data, list(header["pages"]))
+            out = {"sections": encode(sections), "notes": notes}
+        else:
+            first = text_pass(header["mime"], data, header.get("filename"))
+            out = {
+                "sections": encode(first.sections),
+                "ocr_pages": first.ocr_pages,
+                "notes": first.notes,
+            }
     except ParseError as exc:
         out = {"error": {"code": exc.code, "message": exc.message}}
-    else:
-        out = {
-            "sections": [{"text": s.text, "heading": s.heading, "page": s.page} for s in sections]
-        }
     sys.stdout.buffer.write(json.dumps(out).encode())
     sys.stdout.buffer.flush()
     return 0

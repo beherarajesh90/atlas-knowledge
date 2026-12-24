@@ -3,23 +3,81 @@
 Errors keep their meaning across the boundary. A file the parser rejects (`ParseError`) is a
 permanent failure and comes back unchanged. A parser that cannot be reached raises
 `ParserUnavailable`, which the worker treats like any other infrastructure failure and retries. A
-parser that timed out or crashed on this file is asked again twice, then the file fails with
-`parser_failed`.
+parser that timed out or crashed on this file is asked again: the cheap first pass twice more, a
+batch of pages for text recognition once more after a timeout and twice more after a crash. Then
+the file fails with `parser_failed`, or for a PDF the pages in that batch are named as unread and
+the rest of the file is kept.
+
+Recognition runs in batches of a few pages, one subprocess each, with the job lease renewed in
+between, so a long scan neither outlives its lease nor loses everything when one batch fails.
 """
 
+import time
+from collections.abc import Awaitable, Callable
+from typing import Any
 from urllib.parse import quote
 
 import httpx
 
 from atlas.config import Settings
-from atlas.ingestion.parsers import ParseError, Section, parse
+from atlas.ingestion.parsers import ParseError, ParseResult, Section, finish, parse_full
+from atlas.ingestion.parsers.base import OCR_BATCH, describe_pages
+from atlas.ingestion.parsers.ocr import IMAGE_MIMES
 
 CRASH_RETRIES = 2
 _TRANSIENT = {"parser_timeout", "parser_crashed"}
+Progress = Callable[[], Awaitable[None]]
 
 
 class ParserUnavailable(Exception):
     """The parser service could not be reached or answered nonsense. Worth trying again later."""
+
+
+def _sections(items: list[dict[str, Any]]) -> list[Section]:
+    return [Section(s["text"], s.get("heading"), s.get("page"), s.get("extraction")) for s in items]
+
+
+async def _call(
+    http: httpx.AsyncClient,
+    path: str,
+    data: bytes,
+    headers: dict[str, str],
+    *,
+    timeout: float,  # noqa: ASYNC109
+    timeout_retries: int,
+    crash_retries: int,
+) -> dict[str, Any]:
+    """One request with the retry rules. Returns the body, raises ParseError or ParserUnavailable.
+
+    A timeout and a crash are counted apart: a file that takes too long once will usually take too
+    long again, so it gets fewer repeats than a one-off crash.
+    """
+    timeouts = crashes = 0
+    while True:
+        try:
+            resp = await http.post(path, content=data, headers=headers, timeout=timeout)
+        except httpx.TransportError as exc:
+            raise ParserUnavailable(type(exc).__name__) from exc
+        try:
+            body = resp.json()
+        except ValueError as exc:
+            raise ParserUnavailable("bad_response") from exc
+        if resp.status_code == 200 and isinstance(body.get("sections"), list):
+            return dict(body)
+        error = body.get("error") or {}
+        code = str(error.get("code", ""))
+        if resp.status_code == 422 and code:
+            raise ParseError(code, str(error.get("message", "The file could not be read.")))
+        if code not in _TRANSIENT:
+            raise ParserUnavailable(f"status_{resp.status_code}")
+        if code == "parser_timeout":
+            timeouts += 1
+        else:
+            crashes += 1
+        if timeouts > timeout_retries or crashes > crash_retries:
+            raise ParseError(
+                "parser_failed", "The file could not be read. It may be damaged or too complex."
+            )
 
 
 async def parse_document(
@@ -29,40 +87,60 @@ async def parse_document(
     filename: str | None,
     *,
     client: httpx.AsyncClient | None = None,
-) -> list[Section]:
+    progress: Progress | None = None,
+) -> ParseResult:
     if settings.parser_mode == "inprocess":
-        return parse(mime, data, filename)
+        return parse_full(mime, data, filename)
 
-    headers = {"X-Atlas-Mime": mime, "X-Atlas-Filename": quote(filename or "", safe="")}
+    base = {"X-Atlas-Mime": mime, "X-Atlas-Filename": quote(filename or "", safe="")}
     own = client is None
     http = client or httpx.AsyncClient(
-        base_url=settings.parser_url,
-        timeout=httpx.Timeout(settings.parser_request_seconds, connect=5.0),
-        trust_env=False,
+        base_url=settings.parser_url, timeout=settings.parser_request_seconds, trust_env=False
     )
     try:
-        for _ in range(1 + CRASH_RETRIES):
-            try:
-                resp = await http.post("/parse", content=data, headers=headers)
-            except httpx.TransportError as exc:
-                raise ParserUnavailable(type(exc).__name__) from exc
-            try:
-                body = resp.json()
-            except ValueError as exc:
-                raise ParserUnavailable("bad_response") from exc
-            if resp.status_code == 200 and isinstance(body.get("sections"), list):
-                return [
-                    Section(s["text"], s.get("heading"), s.get("page")) for s in body["sections"]
-                ]
-            error = body.get("error") or {}
-            code = str(error.get("code", ""))
-            if resp.status_code == 422 and code:
-                raise ParseError(code, str(error.get("message", "The file could not be read.")))
-            if code not in _TRANSIENT:
-                raise ParserUnavailable(f"status_{resp.status_code}")
-        raise ParseError(
-            "parser_failed", "The file could not be read. It may be damaged or too complex."
+        first = await _call(
+            http,
+            "/parse",
+            data,
+            base,
+            timeout=settings.parser_request_seconds,
+            timeout_retries=CRASH_RETRIES,
+            crash_retries=CRASH_RETRIES,
         )
+        sections = _sections(first["sections"])
+        notes = [str(n) for n in first.get("notes", [])]
+        pages = [int(p) for p in first.get("ocr_pages", [])]
+        started = time.monotonic()
+        for start in range(0, len(pages), OCR_BATCH):
+            batch = pages[start : start + OCR_BATCH]
+            if time.monotonic() - started > settings.parser_ocr_file_budget_seconds:
+                notes.append(
+                    f"Pages {describe_pages(pages[start:])} are scans that were not read"
+                    " (reading this file took too long)."
+                )
+                break
+            if progress is not None:
+                await progress()
+            try:
+                got = await _call(
+                    http,
+                    "/ocr",
+                    data,
+                    {**base, "X-Atlas-Pages": ",".join(str(p) for p in batch)},
+                    timeout=settings.parser_ocr_request_seconds,
+                    timeout_retries=1,
+                    crash_retries=CRASH_RETRIES,
+                )
+            except ParseError:
+                if mime in IMAGE_MIMES:
+                    raise
+                notes.append(f"Pages {describe_pages(batch)} could not be read.")
+                continue
+            sections += _sections(got["sections"])
+            notes += [str(n) for n in got.get("notes", [])]
+        if mime == "application/pdf":
+            sections.sort(key=lambda s: s.page or 0)
+        return finish(sections, notes)
     finally:
         if own:
             await http.aclose()

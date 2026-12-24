@@ -48,6 +48,25 @@ if failures:
 print("ok")
 PY
 
+echo "parser: reads an image offline, with the models already in the image"
+docker compose exec -T parser python - <<'PY'
+import io, json, sys, urllib.request
+from PIL import Image, ImageDraw, ImageFont
+
+im = Image.new("RGB", (900, 200), "white")
+ImageDraw.Draw(im).text((30, 60), "Offline check code 4417", fill="black", font=ImageFont.load_default(size=44))
+buf = io.BytesIO(); im.save(buf, "PNG")
+req = urllib.request.Request(
+    "http://127.0.0.1:8090/ocr", data=buf.getvalue(),
+    headers={"X-Atlas-Mime": "image/png", "X-Atlas-Pages": "1"},
+)
+body = json.load(urllib.request.urlopen(req, timeout=120))
+text = " ".join(s["text"] for s in body["sections"])
+if "4417" not in text:
+    print("FAIL: recognition returned", repr(text)); sys.exit(1)
+print("ok")
+PY
+
 echo "worker: can reach the parser"
 docker compose exec -T worker python -c \
   "import urllib.request; print(urllib.request.urlopen('http://parser:8090/health').read().decode())"

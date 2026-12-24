@@ -1,8 +1,11 @@
 """A small HTTP server in front of the one-file-per-process parser.
 
 POST /parse   headers X-Atlas-Mime and X-Atlas-Filename (percent-encoded), body = file bytes.
-              200 {"sections": [...]}, 422 {"error": {code, message}} for a file that cannot be
-              read (permanent), 502 {"error": {"code": "parser_timeout" | "parser_crashed"}}.
+              The cheap first pass. 200 {"sections", "ocr_pages", "notes"}, 422 {"error": {code,
+              message}} for a file that cannot be read (permanent), 502 {"error": {"code":
+              "parser_timeout" | "parser_crashed"}}.
+POST /ocr     the same headers plus X-Atlas-Pages (comma separated, 1-based). Recognises those
+              pages or frames with the larger limits. 200 {"sections", "notes"}.
 GET  /health  200 when the server is up.
 
 The server keeps no state between files. It never logs file names or content.
@@ -22,7 +25,15 @@ import atlas
 
 MAX_BODY_BYTES = 32 * 1024 * 1024
 MAX_OUTPUT_BYTES = 64 * 1024 * 1024
+# Limits per kind of work. Text parsing is cheap and gets tight limits. Recognition needs more
+# time, and more address space because ONNX Runtime reserves a lot; its real memory use is small.
+# A file only gets the larger ones for the pages that need recognition. Provisional until
+# measured in the container (docs/design/0.2.1-images-and-scans.md).
 WALL_SECONDS = 25.0
+OCR_WALL_SECONDS = 90.0
+OCR_MEMORY_MB = 4096
+OCR_CPU_SECONDS = 60
+MAX_PAGES_PER_REQUEST = 10
 CHILD_COMMAND = [sys.executable, "-m", "atlas.parser_service.child"]
 
 
@@ -31,12 +42,18 @@ def run_child(
     filename: str,
     data: bytes,
     *,
+    op: str = "text",
+    pages: list[int] | None = None,
     command: list[str] | None = None,
-    wall_seconds: float = WALL_SECONDS,
+    wall_seconds: float | None = None,
     memory_mb: int | None = None,
     cpu_seconds: int | None = None,
 ) -> tuple[int, dict[str, Any]]:
     """Parse one file in its own process. Returns the HTTP status and the JSON body to send."""
+    ocr = op == "ocr"
+    wall_seconds = wall_seconds or (OCR_WALL_SECONDS if ocr else WALL_SECONDS)
+    memory_mb = memory_mb or (OCR_MEMORY_MB if ocr else None)
+    cpu_seconds = cpu_seconds or (OCR_CPU_SECONDS if ocr else None)
     env = {
         "PATH": os.environ.get("PATH", ""),
         # The package may be installed or only on the path (tests), so say where it is.
@@ -47,7 +64,8 @@ def run_child(
         env["ATLAS_PARSER_MEMORY_MB"] = str(memory_mb)
     if cpu_seconds is not None:
         env["ATLAS_PARSER_CPU_SECONDS"] = str(cpu_seconds)
-    payload = json.dumps({"mime": mime, "filename": filename}).encode() + b"\n" + data
+    header = {"op": op, "mime": mime, "filename": filename, "pages": pages or []}
+    payload = json.dumps(header).encode() + b"\n" + data
     proc = subprocess.Popen(  # noqa: S603
         command or CHILD_COMMAND,
         stdin=subprocess.PIPE,
@@ -83,6 +101,8 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "AtlasParser"
     timeout = 30  # a client that stalls mid-upload is dropped
     slots = threading.BoundedSemaphore(int(os.environ.get("ATLAS_PARSER_CONCURRENCY", "2")))
+    # One recognition at a time: it is the heavy work, and it must not crowd out text parsing.
+    ocr_slots = threading.BoundedSemaphore(int(os.environ.get("ATLAS_PARSER_OCR_CONCURRENCY", "1")))
 
     def _send(self, status: int, body: dict[str, Any]) -> None:
         raw = json.dumps(body).encode()
@@ -99,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"error": {"code": "not_found", "message": "Not found."}})
 
     def do_POST(self) -> None:
-        if self.path != "/parse":
+        if self.path not in ("/parse", "/ocr"):
             self._send(404, {"error": {"code": "not_found", "message": "Not found."}})
             return
         length = self.headers.get("Content-Length", "")
@@ -111,9 +131,22 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, {"error": {"code": "bad_request", "message": "Missing mime type."}})
             return
         filename = unquote(self.headers.get("X-Atlas-Filename", ""))
+        pages: list[int] = []
+        if self.path == "/ocr":
+            raw = self.headers.get("X-Atlas-Pages", "")
+            if not raw or not all(p.strip().isdigit() for p in raw.split(",")):
+                self._send(400, {"error": {"code": "bad_request", "message": "Missing pages."}})
+                return
+            pages = [int(p) for p in raw.split(",")]
+            if len(pages) > MAX_PAGES_PER_REQUEST:
+                self._send(400, {"error": {"code": "bad_request", "message": "Too many pages."}})
+                return
         data = self.rfile.read(int(length))
-        with self.slots:
-            status, body = run_child(mime, filename, data)
+        slots = self.ocr_slots if self.path == "/ocr" else self.slots
+        with slots:
+            status, body = run_child(
+                mime, filename, data, op="ocr" if pages else "text", pages=pages
+            )
         self._send(status, body)
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
