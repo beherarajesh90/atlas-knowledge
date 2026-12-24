@@ -22,20 +22,27 @@ Version 0.1.0 accepted Markdown, plain text, PDF and Word (.docx). Version 0.2.0
 
 Permissions work the same for every format: a URL or a spreadsheet is shared and filtered like a PDF.
 
-## Stage 2: Measured retrieval (version 0.3.0)
+## Stage 2: Measured retrieval (versions 0.3.0 and 0.3.1)
 
-- A synthetic corpus of 50,000 to 200,000 chunks with realistic permissions.
-- Approximate search against exact search: recall@K, using the brute-force index that already exists for tests.
-- Recall and latency when a user can see 100%, 10% and 1% of the corpus. This is the permission-aware result that is specific to this project.
-- HNSW settings (`m`, `ef_construction`, `ef_search`) swept and recorded in an ADR with the numbers.
-- Memory cost per chunk, and a test of OpenSearch's compression options once it is confirmed what version 3.5 offers.
-- Sweeps over how many passages to retrieve, chunk size and passage order in the prompt.
+Design for 0.3.0: `docs/design/0.3-measured-retrieval.md`.
+
+Version 0.3.0, the measurement release:
+
+- A synthetic corpus of 50,000 to 200,000 chunks with realistic permissions, embedded with the real model, and held-out queries.
+- Approximate search against exact search: recall@K, using a brute-force reference.
+- Recall and latency when a user can see 100%, 25%, 10% and 1% of the corpus, with a record of whether the engine used its graph or an exact scan. This is the permission-aware result that is specific to this project.
+- HNSW settings (`m`, `ef_construction`, search effort) swept and recorded in an ADR with the numbers.
+- Memory cost per chunk, and a test of each engine's compression options.
+- A second search backend, Qdrant, behind the same index interface as OpenSearch. The permission tests and the adversarial suite run against both backends. Both are benchmarked for recall against exact search, filtered recall, latency percentiles, memory, build time and operating weight. A rule for choosing the default is written before the numbers are taken, and an ADR records the result.
+
+Version 0.3.1, the quality release (its own design comes after 0.3.0):
+
 - A harder evaluation set (v4): near-duplicate documents, questions that need a heading for context, multi-document questions, follow-up questions, and questions where two users should get different answers. An LLM-judged faithfulness score is added next to the existing string checks, which stay as the hard gate.
+- Sweeps over how many passages to retrieve, chunk size and passage order in the prompt.
 - A real reranker behind the empty hook, applied after the permission filter.
 - Query rewriting for follow-up questions.
 - Contextual retrieval: a short per-chunk sentence about where it sits in its document, indexed in both BM25 and vector search, optional per workspace.
 - Parsing depth: header and footer removal for PDFs, tables that stay together, token-based chunk sizes and parent-child chunks.
-- A second search backend, Qdrant, behind the same index interface as OpenSearch, with keyword search done through sparse vectors. The permission tests and the adversarial suite run against both backends. Both are benchmarked on the synthetic corpus for recall against exact search, filtered recall at 100%, 10% and 1% visibility, latency percentiles, memory, build time and operating weight. An ADR records the result. OpenSearch stays the default unless the numbers say otherwise.
 - Each upgrade is kept only if it improves the v4 results.
 
 ## Stage 3: Agentic mode (version 0.4.0)
