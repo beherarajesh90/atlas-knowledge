@@ -1,7 +1,8 @@
 # Evaluation results
 
-Note from version 0.2.0: the search index now splits identifiers such as `session_timeout_minutes` into words, which changes keyword search for every document. The results below were produced before that change and have not been rerun, so they describe version 0.1.0 search. They are rerun before the next release.
+Note from version 0.2.0: the search index splits identifiers such as `session_timeout_minutes` into words, which changes keyword search. For version 0.2.1 the retrieval run on `v1` was repeated with the real embedder (`BAAI/bge-small-en-v1.5`) against OpenSearch 3.5: the numbers are identical to `v1-phase2-baseline.json`, so that file still describes current retrieval. The answer runs below (v2 and v3) were not repeated, because they need a language model and none was running; they describe answers produced with the earlier keyword analysis. They pass through the same retrieval step, which gave the same ranking on `v1`, but that is not a measurement of the answers.
 
+`formats-v1-retrieval.json` is the retrieval run on the file-type set (17 documents, 14 file types including a PNG, a noisy JPEG, a scanned PDF and a PDF that mixes a text page with a scanned page): recall at 5 is 1.0 for keyword, vector and fused search on every type, with no permission leaks. The images are clean or lightly degraded test images, so this says recognition works on them and says little about real photos. Answer runs on this set, including the image that tells the model to ignore its instructions, have not been done.
 
 | File | What it measures |
 |---|---|
