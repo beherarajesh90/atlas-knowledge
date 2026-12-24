@@ -37,6 +37,11 @@ x-api-env: &api-env
   # "hash" skips the embedding model download. Only for CI and tests: its vectors are not meaningful.
   ATLAS_EMBEDDING_PROVIDER: ${ATLAS_EMBEDDING_PROVIDER:-fastembed}
   ATLAS_LLM_PRICES: ${ATLAS_LLM_PRICES:-{}}
+  # Adding documents from a web address. The server fetches the page, and refuses internal
+  # addresses. ATLAS_URL_ALLOWED_HOSTS (comma separated) limits it to listed sites and their
+  # subdomains; empty allows any public site. Set ATLAS_URL_INGEST_ENABLED=false to turn it off.
+  ATLAS_URL_INGEST_ENABLED: ${ATLAS_URL_INGEST_ENABLED:-true}
+  ATLAS_URL_ALLOWED_HOSTS: ${ATLAS_URL_ALLOWED_HOSTS:-}
 
 services:
   postgres:

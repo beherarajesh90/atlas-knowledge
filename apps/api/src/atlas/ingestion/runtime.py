@@ -8,6 +8,7 @@ import structlog
 
 from atlas.config import Settings
 from atlas.ingestion.embeddings import Embedder, make_embedder
+from atlas.ingestion.fetcher import Fetcher
 from atlas.ingestion.index import OpenSearchIndex, SearchIndex
 from atlas.ingestion.storage import ObjectStore, S3Store
 from atlas.rag.llm import LLM, FakeLLM, make_llm
@@ -27,6 +28,7 @@ class Runtime:
     llm: LLM = field(default_factory=FakeLLM)
     reranker: Reranker = field(default_factory=NoopReranker)
     settings: Settings | None = None
+    fetcher: Fetcher | None = None  # set by tests; otherwise built from the settings
     _by_model: dict[str, LLM] = field(default_factory=dict)
 
     def llm_for(self, model: str | None) -> LLM:

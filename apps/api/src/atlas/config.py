@@ -34,6 +34,16 @@ class Settings(BaseSettings):
     index_name: str = "atlas-chunks-v1"
     max_upload_bytes: int = 20 * 1024 * 1024
 
+    # Adding documents from a web address. The server fetches the page, so it must never be
+    # allowed to reach internal addresses. The last switch exists only so local tests can fetch
+    # from a server on this machine; it is off by default and must stay off anywhere real.
+    url_ingest_enabled: bool = True
+    url_allowed_hosts: str = ""  # comma-separated; empty allows any public site
+    url_fetch_deadline_seconds: float = 10.0
+    url_max_redirects: int = 3
+    url_max_fetches_per_user: int = 3
+    url_allow_private_addresses_for_dev_only: bool = False
+
     # Answer generation. "ollama" talks to a local Ollama; "openai" is any OpenAI-style endpoint
     # such as OpenRouter; "fake" is for tests. The remote key is write-only, is sent only to
     # llm_base_url, and has its own name so no unrelated variable can be picked up by mistake.

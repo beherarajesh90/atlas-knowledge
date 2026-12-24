@@ -2,21 +2,26 @@
 
 import hashlib
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import PurePath
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, Request, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from atlas.audit import audit_in
-from atlas.auth.deps import DB, RequestContext, get_context
+from atlas.auth.deps import DB, RequestContext, get_context, get_engine
 from atlas.authz import documents as acl_sql
 from atlas.authz.policy import can_create_document, can_read_content_by_role
 from atlas.config import get_settings
+from atlas.db.session import request_session
 from atlas.errors import ProblemError, forbidden, not_found
-from atlas.ingestion.parsers import ParseError, detect_mime, safe_filename
+from atlas.ingestion.fetcher import Fetcher, FetchError
+from atlas.ingestion.parsers import ParseError, detect_mime, html_title, safe_filename
 from atlas.ingestion.runtime import Runtime
 
 router = APIRouter(tags=["ingestion"])
@@ -38,6 +43,8 @@ class VersionOut(BaseModel):
     job_status: str | None
     error_code: str | None
     error_message: str | None
+    source_url: str | None = None
+    fetched_at: datetime | None = None
 
 
 class UploadOut(BaseModel):
@@ -83,6 +90,7 @@ async def _add_version(
     name: str,
     mime: str,
     data: bytes,
+    source_url: str | None = None,
 ) -> UploadOut:
     digest = hashlib.sha256(data).hexdigest()
     dup = (
@@ -117,8 +125,10 @@ async def _add_version(
         await db.execute(
             text(
                 "INSERT INTO document_versions (id, tenant_id, document_id, version_number,"
-                " filename, mime_type, size_bytes, content_hash, storage_key, created_by)"
-                " VALUES (:v, app_tenant(), :d, :n, :f, :m, :s, :h, :k, app_user())"
+                " filename, mime_type, size_bytes, content_hash, storage_key, created_by,"
+                " source_url, fetched_at)"
+                " VALUES (:v, app_tenant(), :d, :n, :f, :m, :s, :h, :k, app_user(), :u,"
+                " CASE WHEN CAST(:u AS text) IS NULL THEN NULL ELSE now() END)"
             ),
             {
                 "v": version_id,
@@ -129,6 +139,7 @@ async def _add_version(
                 "s": len(data),
                 "h": digest,
                 "k": key,
+                "u": source_url,
             },
         )
         job_id = (
@@ -148,7 +159,12 @@ async def _add_version(
             resource_type="document",
             resource_id=str(document_id),
             correlation_id=ctx.request_id,
-            detail={"version": number, "filename": name, "size_bytes": len(data)},
+            detail={
+                "version": number,
+                "filename": name,
+                "size_bytes": len(data),
+                **({"source": _where(source_url)} if source_url else {}),
+            },
         )
     except Exception:
         await rt.store.delete(key)
@@ -158,21 +174,15 @@ async def _add_version(
     )
 
 
-@router.post("/documents/upload", response_model=UploadOut, status_code=202)
-async def upload_document(
-    background: BackgroundTasks,
-    file: UploadFile = File(...),
-    title: str | None = Form(None, max_length=300),
-    ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = DB,
-    rt: Runtime = Depends(get_runtime),
-) -> UploadOut:
-    """Create a document from a file. It is private to the uploader until they share it."""
-    if not can_create_document(ctx.role):
-        raise forbidden()
-    name, mime, data = await _accept(file)
-    doc_title = (title or PurePath(name).stem).strip()[:300] or "Untitled"
-    document_id = (
+def _where(url: str) -> str:
+    """Host and path only. A query string can carry a token, so it stays out of the audit log."""
+    p = urlsplit(url)
+    return f"{p.hostname}{p.path}"[:300]
+
+
+async def _create_document(db: AsyncSession, ctx: RequestContext, title: str) -> uuid.UUID:
+    doc_title = title.strip()[:300] or "Untitled"
+    document_id: uuid.UUID = (
         await db.execute(
             text(
                 "INSERT INTO documents (tenant_id, title, owner_id)"
@@ -190,6 +200,23 @@ async def upload_document(
         resource_id=str(document_id),
         correlation_id=ctx.request_id,
     )
+    return document_id
+
+
+@router.post("/documents/upload", response_model=UploadOut, status_code=202)
+async def upload_document(
+    background: BackgroundTasks,
+    file: UploadFile = File(...),
+    title: str | None = Form(None, max_length=300),
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = DB,
+    rt: Runtime = Depends(get_runtime),
+) -> UploadOut:
+    """Create a document from a file. It is private to the uploader until they share it."""
+    if not can_create_document(ctx.role):
+        raise forbidden()
+    name, mime, data = await _accept(file)
+    document_id = await _create_document(db, ctx, title or PurePath(name).stem)
     out = await _add_version(db, rt, ctx, document_id, name, mime, data)
     # Runs after the response, which is after the transaction committed.
     background.add_task(rt.dispatch, ctx.tenant_id, out.job_id)
@@ -231,6 +258,165 @@ async def upload_version(
     return out
 
 
+# ---------------------------------------------------------------------------------------------
+# Documents made from a web address. The fetch can take seconds, so no database connection is
+# held while it runs: the role is checked in one short transaction, the page is fetched with no
+# connection, and a new transaction checks again and writes.
+# ---------------------------------------------------------------------------------------------
+
+_fetching: dict[uuid.UUID, int] = {}
+
+
+@asynccontextmanager
+async def _fetch_slot(user_id: uuid.UUID) -> AsyncIterator[None]:
+    """A few fetches per person at a time, so a handful of slow sites cannot tie up the server."""
+    limit = get_settings().url_max_fetches_per_user
+    if _fetching.get(user_id, 0) >= limit:
+        raise ProblemError(
+            429,
+            "too_many_fetches",
+            "Too many pages at once",
+            "Wait for your other web addresses to finish, then try again.",
+            headers={"Retry-After": "10"},
+        )
+    _fetching[user_id] = _fetching.get(user_id, 0) + 1
+    try:
+        yield
+    finally:
+        _fetching[user_id] -= 1
+        if _fetching[user_id] <= 0:
+            del _fetching[user_id]
+
+
+async def _fetch_page(
+    rt: Runtime, ctx: RequestContext, url: str
+) -> tuple[str, str, bytes, str, str]:
+    """Fetch and validate. Returns file name, mime type, bytes, final address and page title."""
+    settings = get_settings()
+    if not settings.url_ingest_enabled:
+        raise ProblemError(
+            403,
+            "url_ingest_disabled",
+            "Web addresses are off",
+            "This server does not fetch web addresses.",
+        )
+    fetcher = rt.fetcher or Fetcher(settings)
+    async with _fetch_slot(ctx.user_id):
+        try:
+            got = await fetcher.fetch(url)
+        except FetchError as exc:
+            raise ProblemError(
+                exc.status, exc.code, "Could not fetch the address", exc.message
+            ) from exc
+    try:
+        mime = detect_mime(got.filename, got.data)
+    except ParseError as exc:
+        raise ProblemError(422, exc.code, "Unsupported file", exc.message) from exc
+    title = (html_title(got.data) if mime == "text/html" else None) or ""
+    return got.filename, mime, got.data, got.url, title
+
+
+async def _require_role(db: AsyncSession, ctx: RequestContext) -> None:
+    """The caller's role at the moment of writing, in case it changed while the page loaded."""
+    role = (
+        await db.execute(
+            text(
+                "SELECT role FROM tenant_memberships"
+                " WHERE tenant_id = app_tenant() AND user_id = app_user() AND status = 'active'"
+            )
+        )
+    ).scalar_one_or_none()
+    if role is None or not can_create_document(role):
+        raise ProblemError(403, "forbidden", "Forbidden", "You do not have permission to do this.")
+
+
+class FromUrlIn(BaseModel):
+    url: str = Field(min_length=1, max_length=2048)
+    title: str | None = Field(None, max_length=300)
+
+
+@router.post("/documents/from-url", response_model=UploadOut, status_code=202)
+async def create_from_url(
+    body: FromUrlIn,
+    background: BackgroundTasks,
+    ctx: RequestContext = Depends(get_context),
+    engine: AsyncEngine = Depends(get_engine),
+    rt: Runtime = Depends(get_runtime),
+) -> UploadOut:
+    """Create a document from a web page or file at a public address."""
+    if not can_create_document(ctx.role):
+        raise forbidden()
+    name, mime, data, final_url, page_title = await _fetch_page(rt, ctx, body.url)
+    title = body.title or page_title or PurePath(name).stem
+    async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
+        await _require_role(db, ctx)
+        document_id = await _create_document(db, ctx, title)
+        out = await _add_version(db, rt, ctx, document_id, name, mime, data, final_url)
+    background.add_task(rt.dispatch, ctx.tenant_id, out.job_id)
+    return out
+
+
+class RefreshOut(BaseModel):
+    changed: bool
+    version_number: int
+    is_current: bool
+    upload: UploadOut | None = None
+
+
+@router.post("/documents/{document_id}/refresh-source", response_model=RefreshOut)
+async def refresh_source(
+    document_id: uuid.UUID,
+    background: BackgroundTasks,
+    ctx: RequestContext = Depends(get_context),
+    engine: AsyncEngine = Depends(get_engine),
+    rt: Runtime = Depends(get_runtime),
+) -> RefreshOut:
+    """Fetch the document's web address again. An unchanged page creates no new version."""
+    async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
+        await _manageable(db, ctx, document_id)
+        url = (
+            await db.execute(
+                text(
+                    "SELECT source_url FROM document_versions WHERE document_id = :d"
+                    " AND tenant_id = app_tenant() AND source_url IS NOT NULL"
+                    " ORDER BY version_number DESC LIMIT 1"
+                ),
+                {"d": document_id},
+            )
+        ).scalar_one_or_none()
+    if url is None:
+        raise ProblemError(
+            422,
+            "no_source_address",
+            "No web address",
+            "This document was not made from a web address.",
+        )
+    name, mime, data, final_url, _ = await _fetch_page(rt, ctx, url)
+    digest = hashlib.sha256(data).hexdigest()
+    async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
+        await _manageable(db, ctx, document_id)
+        same = (
+            await db.execute(
+                text(
+                    "SELECT v.id, v.version_number, v.id = d.current_version_id"
+                    " FROM document_versions v JOIN documents d ON d.id = v.document_id"
+                    " WHERE v.document_id = :d AND v.content_hash = :h"
+                    " AND v.tenant_id = app_tenant()"
+                ),
+                {"d": document_id, "h": digest},
+            )
+        ).first()
+        if same is not None:
+            await db.execute(
+                text("UPDATE document_versions SET fetched_at = now() WHERE id = :v"),
+                {"v": same[0]},
+            )
+            return RefreshOut(changed=False, version_number=same[1], is_current=bool(same[2]))
+        out = await _add_version(db, rt, ctx, document_id, name, mime, data, final_url)
+    background.add_task(rt.dispatch, ctx.tenant_id, out.job_id)
+    return RefreshOut(changed=True, version_number=out.version_number, is_current=True, upload=out)
+
+
 @router.get("/documents/{document_id}/versions", response_model=list[VersionOut])
 async def list_versions(
     document_id: uuid.UUID,
@@ -244,7 +430,7 @@ async def list_versions(
             text(
                 "SELECT v.id, v.version_number, v.filename, v.size_bytes, v.status,"
                 " v.id = d.current_version_id, v.created_at, j.status, j.error_code,"
-                " j.error_message"
+                " j.error_message, v.source_url, v.fetched_at"
                 " FROM document_versions v JOIN documents d ON d.id = v.document_id"
                 " LEFT JOIN ingestion_jobs j ON j.version_id = v.id"
                 f" WHERE d.id = :i AND d.tenant_id = app_tenant() AND d.status <> 'deleted'"
@@ -277,6 +463,8 @@ async def list_versions(
             job_status=r[7],
             error_code=r[8],
             error_message=r[9],
+            source_url=r[10],
+            fetched_at=r[11],
         )
         for r in rows
     ]
