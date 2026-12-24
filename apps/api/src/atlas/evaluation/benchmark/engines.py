@@ -82,13 +82,14 @@ class Engine:
         args += ["-p", f"127.0.0.1:{host}:{inner}"]
         if self.kind == "opensearch":
             args += ["--ulimit", "memlock=-1:-1", "--ulimit", "nofile=65536:65536"]
+            heap = int(self.heap_gb * 1024)
             for k, v in {
                 "discovery.type": "single-node",
                 "DISABLE_SECURITY_PLUGIN": "true",
                 "DISABLE_INSTALL_DEMO_CONFIG": "true",
                 "cluster.routing.allocation.disk.threshold_enabled": "false",
                 "bootstrap.memory_lock": "true",
-                "OPENSEARCH_JAVA_OPTS": f"-Xms{int(self.heap_gb * 1024)}m -Xmx{int(self.heap_gb * 1024)}m",
+                "OPENSEARCH_JAVA_OPTS": f"-Xms{heap}m -Xmx{heap}m",
             }.items():
                 args += ["-e", f"{k}={v}"]
         docker("rm", "-f", self.container, check=False)
