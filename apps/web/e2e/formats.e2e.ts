@@ -66,9 +66,13 @@ test("an admin turns on picture descriptions, a chart is described, and processi
     await expect(async () => {
       const show = panel.getByRole("button", { name: "Show extracted text" });
       if (await show.isVisible()) await show.click();
-      await expectation();
-      await panel.getByRole("button", { name: "Hide extracted text" }).click();
-      await panel.getByRole("button", { name: "Show extracted text" }).click();
+      try {
+        await expectation();
+      } catch (error) {
+        // Close and open the view so the next attempt reads the passages again.
+        await panel.getByRole("button", { name: "Hide extracted text" }).click();
+        throw error;
+      }
     }).toPass({ timeout: 180_000, intervals: [3000] });
   };
   await showText(() => expect(panel.getByText("Described by a model").first()).toBeVisible({ timeout: 4000 }));
