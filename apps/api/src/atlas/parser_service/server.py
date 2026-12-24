@@ -6,6 +6,8 @@ POST /parse   headers X-Atlas-Mime and X-Atlas-Filename (percent-encoded), body 
               "parser_timeout" | "parser_crashed"}}.
 POST /ocr     the same headers plus X-Atlas-Pages (comma separated, 1-based). Recognises those
               pages or frames with the larger limits. 200 {"sections", "notes"}.
+POST /pictures the same headers. Finds pictures worth describing and returns them as PNGs
+              (base64) with the recognition limits. 200 {"pictures": [{"page", "png"}], "notes"}.
 GET  /health  200 when the server is up.
 
 The server keeps no state between files. It never logs file names or content.
@@ -36,6 +38,7 @@ OCR_MEMORY_MB = 4096
 OCR_CPU_SECONDS = 120
 MAX_PAGES_PER_REQUEST = 10
 BUSY_SECONDS = 5.0
+OPS = {"/parse": "text", "/ocr": "ocr", "/pictures": "pictures"}
 CHILD_COMMAND = [sys.executable, "-m", "atlas.parser_service.child"]
 
 
@@ -52,7 +55,7 @@ def run_child(
     cpu_seconds: int | None = None,
 ) -> tuple[int, dict[str, Any]]:
     """Parse one file in its own process. Returns the HTTP status and the JSON body to send."""
-    ocr = op == "ocr"
+    ocr = op in ("ocr", "pictures")
     wall_seconds = wall_seconds or (OCR_WALL_SECONDS if ocr else WALL_SECONDS)
     memory_mb = memory_mb or (OCR_MEMORY_MB if ocr else None)
     cpu_seconds = cpu_seconds or (OCR_CPU_SECONDS if ocr else None)
@@ -121,7 +124,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"error": {"code": "not_found", "message": "Not found."}})
 
     def do_POST(self) -> None:
-        if self.path not in ("/parse", "/ocr"):
+        if self.path not in ("/parse", "/ocr", "/pictures"):
             self._send(404, {"error": {"code": "not_found", "message": "Not found."}})
             return
         length = self.headers.get("Content-Length", "")
@@ -144,16 +147,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400, {"error": {"code": "bad_request", "message": "Too many pages."}})
                 return
         data = self.rfile.read(int(length))
-        slots = self.ocr_slots if self.path == "/ocr" else self.slots
+        slots = self.slots if self.path == "/parse" else self.ocr_slots
         # Waiting for a slot is bounded: a caller that is told "busy" asks again, which is cheaper
         # than a connection that sits until the caller gives up while the work still runs.
         if not slots.acquire(timeout=BUSY_SECONDS):
             self._send(503, {"error": {"code": "parser_busy", "message": "All readers are busy."}})
             return
         try:
-            status, body = run_child(
-                mime, filename, data, op="ocr" if pages else "text", pages=pages
-            )
+            status, body = run_child(mime, filename, data, op=OPS[self.path], pages=pages)
         finally:
             slots.release()
         self._send(status, body)

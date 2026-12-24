@@ -55,6 +55,8 @@ class VersionOut(BaseModel):
     notes: list[str] = []
     # Read by an older parser than the one running now, so processing again may find more.
     parser_outdated: bool = False
+    # The vision model that wrote descriptions of pictures in this version, if any did.
+    description_model: str | None = None
 
 
 class UploadOut(BaseModel):
@@ -460,7 +462,7 @@ async def list_versions(
                 "SELECT v.id, v.version_number, v.filename, v.size_bytes, v.status,"
                 " v.id = d.current_version_id, v.created_at, j.status, j.error_code,"
                 " j.error_message, v.source_url, v.fetched_at, v.parse_notes, v.parser_version,"
-                " v.mime_type, "
+                " v.mime_type, v.description_model, "
                 + acl_sql.CAN_MANAGE
                 + " FROM document_versions v JOIN documents d ON d.id = v.document_id"
                 " LEFT JOIN ingestion_jobs j ON j.version_id = v.id"
@@ -495,10 +497,11 @@ async def list_versions(
             error_code=r[8],
             error_message=r[9],
             # A query string can hold a token, so only people who manage the document see it.
-            source_url=r[10] if r[15] or not r[10] else _without_query(r[10]),
+            source_url=r[10] if r[16] or not r[10] else _without_query(r[10]),
             fetched_at=r[11],
             notes=(r[12] or "").splitlines(),
             # Only PDFs can hold scanned pages the earlier reader skipped.
+            description_model=r[15],
             parser_outdated=(
                 r[4] == "ready" and r[14] == "application/pdf" and r[13] != PARSER_VERSION
             ),

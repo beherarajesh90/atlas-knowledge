@@ -13,6 +13,7 @@ from atlas.ingestion.index import OpenSearchIndex, SearchIndex
 from atlas.ingestion.storage import ObjectStore, S3Store
 from atlas.rag.llm import LLM, FakeLLM, make_llm
 from atlas.rag.rerank import NoopReranker, Reranker
+from atlas.rag.vision import Describer, make_describer
 
 log = structlog.get_logger()
 
@@ -29,6 +30,7 @@ class Runtime:
     reranker: Reranker = field(default_factory=NoopReranker)
     settings: Settings | None = None
     fetcher: Fetcher | None = None  # set by tests; otherwise built from the settings
+    describer: Describer | None = None  # None: no vision model, descriptions cannot be on
     _by_model: dict[str, LLM] = field(default_factory=dict)
 
     def llm_for(self, model: str | None) -> LLM:
@@ -71,5 +73,6 @@ def build_runtime(settings: Settings) -> Runtime:
         embedder=embedder,
         dispatch=default_dispatch,
         llm=make_llm(settings),
+        describer=make_describer(settings),
         settings=settings,
     )

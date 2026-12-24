@@ -21,6 +21,7 @@ from atlas.authz.policy import (
 )
 from atlas.config import Settings, get_settings
 from atlas.errors import ProblemError, forbidden, not_found
+from atlas.rag.vision import vision_info
 from atlas.usage import (
     DEFAULT_PER_TENANT_DAY,
     DEFAULT_PER_USER_HOUR,
@@ -164,24 +165,43 @@ class SettingsOut(BaseModel):
     provider: str
     provider_host: str  # host only, never the full address or the key
     key_configured: bool
+    # Descriptions of charts and diagrams by a vision model. Off until an admin turns it on.
+    describe_images: bool = False
+    describe_images_per_day: int = 200
+    vision_model: str | None = None  # None: no vision model is configured, so it cannot be on
+    vision_where: str | None = None  # "local" or "hosted"
+    vision_host: str | None = None
 
 
 class SettingsIn(BaseModel):
     answers_per_user_hour: int = Field(ge=1, le=10000)
     answers_per_tenant_day: int = Field(ge=1, le=1_000_000)
     answer_model: str | None = Field(default=None, max_length=200)
+    # Left out means unchanged. Turning descriptions on needs `confirm_pictures_are_sent`, which
+    # the screen sets only after showing where the pictures go.
+    describe_images: bool | None = None
+    describe_images_per_day: int | None = Field(default=None, ge=1, le=100_000)
+    confirm_pictures_are_sent: bool = False
 
 
 async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
     row = (
         await db.execute(
             text(
-                "SELECT answers_per_user_hour, answers_per_tenant_day, answer_model"
+                "SELECT answers_per_user_hour, answers_per_tenant_day, answer_model,"
+                " describe_images, describe_images_per_day"
                 " FROM tenant_settings WHERE tenant_id = app_tenant()"
             )
         )
     ).first()
-    per_hour, per_day, model = row or (DEFAULT_PER_USER_HOUR, DEFAULT_PER_TENANT_DAY, None)
+    per_hour, per_day, model, describe, describe_day = row or (
+        DEFAULT_PER_USER_HOUR,
+        DEFAULT_PER_TENANT_DAY,
+        None,
+        False,
+        200,
+    )
+    vision = vision_info(settings)
     return SettingsOut(
         answers_per_user_hour=per_hour,
         answers_per_tenant_day=per_day,
@@ -191,6 +211,12 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         provider=settings.llm_provider,
         provider_host=urlparse(settings.llm_base_url).netloc,
         key_configured=bool(settings.llm_remote_api_key),
+        # Without a vision model the switch is shown as off whatever is stored.
+        describe_images=bool(describe) and vision is not None,
+        describe_images_per_day=describe_day,
+        vision_model=vision[0] if vision else None,
+        vision_where=vision[1] if vision else None,
+        vision_host=vision[2] if vision else None,
     )
 
 
@@ -220,15 +246,41 @@ async def update_workspace_settings(
             422, "model_not_allowed", "Model not allowed", "Choose one of the listed models."
         )
     before = await _settings_out(db, settings)
+    describe = before.describe_images if body.describe_images is None else body.describe_images
+    describe_day = body.describe_images_per_day or before.describe_images_per_day
+    if describe and not before.describe_images:
+        if before.vision_model is None:
+            raise ProblemError(
+                422,
+                "vision_not_configured",
+                "No vision model",
+                "No vision model is set up on this server, so pictures cannot be described.",
+            )
+        if not body.confirm_pictures_are_sent:
+            raise ProblemError(
+                422,
+                "confirmation_required",
+                "Confirm first",
+                "Turning this on sends pictures from uploaded files to the vision model."
+                " Confirm that this is allowed.",
+            )
     await db.execute(
         text(
             "INSERT INTO tenant_settings (tenant_id, answers_per_user_hour,"
-            " answers_per_tenant_day, answer_model, updated_by) VALUES (app_tenant(), :h, :d,"
-            " :m, app_user()) ON CONFLICT (tenant_id) DO UPDATE SET"
+            " answers_per_tenant_day, answer_model, describe_images, describe_images_per_day,"
+            " updated_by) VALUES (app_tenant(), :h, :d, :m, :i, :n, app_user())"
+            " ON CONFLICT (tenant_id) DO UPDATE SET"
             " answers_per_user_hour = :h, answers_per_tenant_day = :d, answer_model = :m,"
+            " describe_images = :i, describe_images_per_day = :n,"
             " updated_by = app_user(), updated_at = now()"
         ),
-        {"h": body.answers_per_user_hour, "d": body.answers_per_tenant_day, "m": model},
+        {
+            "h": body.answers_per_user_hour,
+            "d": body.answers_per_tenant_day,
+            "m": model,
+            "i": describe,
+            "n": describe_day,
+        },
     )
     await audit_in(
         db,
@@ -242,12 +294,22 @@ async def update_workspace_settings(
                 "answers_per_user_hour": before.answers_per_user_hour,
                 "answers_per_tenant_day": before.answers_per_tenant_day,
                 "answer_model": before.answer_model,
+                "describe_images": before.describe_images,
+                "describe_images_per_day": before.describe_images_per_day,
             },
             "after": {
                 "answers_per_user_hour": body.answers_per_user_hour,
                 "answers_per_tenant_day": body.answers_per_tenant_day,
                 "answer_model": model,
+                "describe_images": describe,
+                "describe_images_per_day": describe_day,
             },
+            # Said in the record, so it is clear where pictures went when an admin turned it on.
+            "pictures_go_to": (
+                {"model": before.vision_model, "where": before.vision_where}
+                if describe and before.vision_model
+                else None
+            ),
         },
     )
     return await _settings_out(db, settings)

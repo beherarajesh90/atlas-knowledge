@@ -13,17 +13,30 @@ export function SettingsPage() {
   const [hour, setHour] = useState("60");
   const [day, setDay] = useState("2000");
   const [model, setModel] = useState("");
+  const [describe, setDescribe] = useState(false);
+  const [perDay, setPerDay] = useState("200");
+  const [confirmed, setConfirmed] = useState(false);
   useEffect(() => {
     if (!q.data) return;
     setHour(String(q.data.answers_per_user_hour));
     setDay(String(q.data.answers_per_tenant_day));
     setModel(q.data.answer_model ?? "");
+    setDescribe(q.data.describe_images);
+    setPerDay(String(q.data.describe_images_per_day));
+    setConfirmed(false);
   }, [q.data]);
   const save = useMutation({
     mutationFn: () =>
       api<WorkspaceSettings>("/admin/settings", {
         method: "PUT",
-        body: { answers_per_user_hour: Number(hour), answers_per_tenant_day: Number(day), answer_model: model || null },
+        body: {
+          answers_per_user_hour: Number(hour),
+          answers_per_tenant_day: Number(day),
+          answer_model: model || null,
+          describe_images: describe,
+          describe_images_per_day: Number(perDay),
+          confirm_pictures_are_sent: confirmed,
+        },
       }),
     onSuccess: (data) => qc.setQueryData(["settings"], data),
   });
@@ -33,7 +46,9 @@ export function SettingsPage() {
   const s = q.data;
   const hourN = Number(hour);
   const dayN = Number(day);
-  const valid = Number.isInteger(hourN) && hourN >= 1 && hourN <= 10000 && Number.isInteger(dayN) && dayN >= 1 && dayN <= 1_000_000;
+  const perDayN = Number(perDay);
+  const turningOn = describe && !s.describe_images;
+  const valid = Number.isInteger(perDayN) && perDayN >= 1 && perDayN <= 100000 && (!turningOn || confirmed) && Number.isInteger(hourN) && hourN >= 1 && hourN <= 10000 && Number.isInteger(dayN) && dayN >= 1 && dayN <= 1_000_000;
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -66,6 +81,44 @@ export function SettingsPage() {
             <p className="muted small">The server offers one model. Whoever runs the server can allow more in its configuration.</p>
           ) : null}
         </div>
+        <h2>Pictures</h2>
+        <div className="field">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={describe}
+              disabled={s.vision_model === null}
+              onChange={(e) => { setDescribe(e.target.checked); setConfirmed(false); }}
+              aria-describedby="describe-help"
+            />{" "}
+            Describe charts and diagrams in uploaded files
+          </label>
+          <p id="describe-help" className="muted small">
+            {s.vision_model === null
+              ? "No vision model is set up on this server, so this cannot be turned on. Whoever runs the server can add one in its configuration."
+              : "A vision model writes a few sentences about each chart or diagram, so questions about what a picture shows can be answered. The sentences are labelled as written by a model, and can be wrong. It applies to files processed after you turn it on; use Process again on a file to include its pictures."}
+          </p>
+        </div>
+        {s.vision_model !== null && describe ? (
+          <>
+            <div className="field">
+              <label htmlFor="per-day-descriptions">Descriptions per day for the whole workspace</label>
+              <input id="per-day-descriptions" inputMode="numeric" value={perDay} onChange={(e) => setPerDay(e.target.value)} />
+            </div>
+            <Banner tone="warning">
+              Pictures from uploaded files will be sent to <strong>{s.vision_model}</strong>,{" "}
+              {s.vision_where === "local" ? `which runs on this server's network (${s.vision_host})` : `a hosted service at ${s.vision_host}, outside your organisation`}.
+            </Banner>
+            {!s.describe_images ? (
+              <div className="field">
+                <label className="check">
+                  <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />{" "}
+                  I understand where the pictures go and I am allowed to turn this on
+                </label>
+              </div>
+            ) : null}
+          </>
+        ) : null}
         <dl className="facts">
           <div><dt>Provider</dt><dd>{s.provider}</dd></div>
           <div><dt>Address</dt><dd>{s.provider_host || "none"}</dd></div>

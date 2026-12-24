@@ -91,6 +91,23 @@ if seconds > 80:
 print("ok")
 PY
 
+echo "parser: finds a picture to describe, offline"
+docker compose exec -T parser python - <<'PY'
+import io, json, sys, urllib.request
+from PIL import Image, ImageDraw
+
+im = Image.new("RGB", (400, 300), "white")
+ImageDraw.Draw(im).rectangle((50, 50, 300, 250), fill=(40, 90, 200))
+buf = io.BytesIO(); im.save(buf, "PNG")
+req = urllib.request.Request(
+    "http://127.0.0.1:8090/pictures", data=buf.getvalue(), headers={"X-Atlas-Mime": "image/png"}
+)
+body = json.load(urllib.request.urlopen(req, timeout=60))
+if len(body["pictures"]) != 1:
+    print("FAIL: expected one picture, got", len(body["pictures"])); sys.exit(1)
+print("ok")
+PY
+
 echo "worker: can reach the parser"
 docker compose exec -T worker python -c \
   "import urllib.request; print(urllib.request.urlopen('http://parser:8090/health').read().decode())"

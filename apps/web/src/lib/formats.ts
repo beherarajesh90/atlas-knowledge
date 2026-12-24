@@ -12,5 +12,20 @@ export function positionLabel(locator: string, page: number | null): string | nu
   return `${word} ${page}`;
 }
 
-/** Said wherever recognised text is shown, since recognition makes mistakes. */
+/** Said wherever text that did not come straight from the file is shown. */
 export const OCR_NOTE = "Read from an image by text recognition. It may contain mistakes.";
+export const DESCRIBED_NOTE = "Written by a model from a picture. It may be wrong.";
+
+/** The note for a passage, or null when its text was read directly from the file. */
+export function extractionNote(extraction: string | null | undefined): string | null {
+  if (extraction === "ocr") return OCR_NOTE;
+  if (extraction === "described") return DESCRIBED_NOTE;
+  return null;
+}
+
+/** The short badge text for a passage, or null. */
+export function extractionBadge(extraction: string | null | undefined): string | null {
+  if (extraction === "ocr") return "Recognised text";
+  if (extraction === "described") return "Described by a model";
+  return null;
+}

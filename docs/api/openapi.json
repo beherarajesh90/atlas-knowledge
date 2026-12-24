@@ -1830,6 +1830,35 @@
             "minimum": 1.0,
             "title": "Answers Per User Hour",
             "type": "integer"
+          },
+          "confirm_pictures_are_sent": {
+            "default": false,
+            "title": "Confirm Pictures Are Sent",
+            "type": "boolean"
+          },
+          "describe_images": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Describe Images"
+          },
+          "describe_images_per_day": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Describe Images Per Day"
           }
         },
         "required": [
@@ -1871,6 +1900,16 @@
             "title": "Default Model",
             "type": "string"
           },
+          "describe_images": {
+            "default": false,
+            "title": "Describe Images",
+            "type": "boolean"
+          },
+          "describe_images_per_day": {
+            "default": 200,
+            "title": "Describe Images Per Day",
+            "type": "integer"
+          },
           "key_configured": {
             "title": "Key Configured",
             "type": "boolean"
@@ -1882,6 +1921,39 @@
           "provider_host": {
             "title": "Provider Host",
             "type": "string"
+          },
+          "vision_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vision Host"
+          },
+          "vision_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vision Model"
+          },
+          "vision_where": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vision Where"
           }
         },
         "required": [
@@ -2243,6 +2315,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "description_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Model"
+          },
           "error_code": {
             "anyOf": [
               {
@@ -2527,7 +2610,7 @@
   },
   "info": {
     "title": "Atlas Knowledge API",
-    "version": "0.2.1"
+    "version": "0.2.2"
   },
   "openapi": "3.1.0",
   "paths": {

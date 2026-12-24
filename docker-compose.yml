@@ -42,6 +42,13 @@ x-api-env: &api-env
   # subdomains; empty allows any public site. Set ATLAS_URL_INGEST_ENABLED=false to turn it off.
   ATLAS_URL_INGEST_ENABLED: ${ATLAS_URL_INGEST_ENABLED:-true}
   ATLAS_URL_ALLOWED_HOSTS: ${ATLAS_URL_ALLOWED_HOSTS:-}
+  # Descriptions of charts and diagrams (version 0.2.2). Empty provider means no vision model is
+  # set up and the workspace switch cannot be turned on. With "ollama" the pictures stay on the
+  # machine that runs it; with "openai" (any OpenAI-style host) they are sent there.
+  ATLAS_VISION_PROVIDER: ${ATLAS_VISION_PROVIDER:-}
+  ATLAS_VISION_BASE_URL: ${ATLAS_VISION_BASE_URL:-http://host.docker.internal:11434}
+  ATLAS_VISION_MODEL: ${ATLAS_VISION_MODEL:-}
+  ATLAS_VISION_REMOTE_API_KEY: ${ATLAS_VISION_REMOTE_API_KEY:-}
   # Files are read by the parser service, not by the worker itself.
   ATLAS_PARSER_MODE: service
   ATLAS_PARSER_URL: http://parser:8090

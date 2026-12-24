@@ -1,0 +1,23 @@
+{
+  "revenue-by-quarter.png": {
+    "department": "pictures",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "purchase-flow.png": {
+    "department": "pictures",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "site-photo.jpg": {
+    "department": "pictures",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  }
+}

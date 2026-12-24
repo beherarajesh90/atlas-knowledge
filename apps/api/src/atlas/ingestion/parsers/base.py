@@ -33,6 +33,12 @@ OCR_LONG_SIDE = 3000
 OCR_DPI = 200
 SCAN_MAX_TEXT_CHARS = 20
 SCAN_MIN_IMAGE_COVERAGE = 0.5
+# Pictures that a vision model may describe (version 0.2.2).
+MAX_PICTURES = 10
+MIN_PICTURE_PX = 150  # icons, bullets and logos are smaller
+MIN_PICTURE_PAGE_SHARE = 0.04  # of the page area, for a picture on a PDF page
+PICTURE_LONG_SIDE = 1568
+MAX_PICTURE_BYTES = 12 * 1024 * 1024  # all pictures of one file together, before base64
 
 
 class ParseError(Exception):

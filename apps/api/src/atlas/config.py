@@ -73,6 +73,17 @@ class Settings(BaseSettings):
     llm_first_token_timeout: float = 180.0  # a cold local model can take a minute to load
     llm_idle_timeout: float = 60.0
     llm_total_timeout: float = 300.0
+    # The model that describes charts and diagrams (version 0.2.2). Empty provider means none is
+    # configured and the workspace switch cannot be turned on. It has its own address and key, so
+    # a vision model can live elsewhere than the answer model. Descriptions are off per workspace
+    # until an admin turns them on.
+    vision_provider: str = ""  # "", "ollama", "openai" or "fake"
+    vision_base_url: str = "http://localhost:11434"
+    vision_model: str = ""
+    vision_remote_api_key: str = Field(default="", repr=False)
+    vision_timeout_seconds: float = 120.0
+    vision_max_tokens: int = 300
+    vision_file_budget_seconds: float = 600.0  # all the pictures of one file together
     # Evidence handed to the model, in rough tokens, and the similarity below which nothing is
     # considered relevant. The threshold is calibrated on evals/datasets, not guessed.
     answer_context_tokens: int = 2800

@@ -26,13 +26,31 @@ from atlas.evaluation.metrics import ndcg_at_k, recall_at_k, reciprocal_rank
 from atlas.ingestion.chunking import chunk_id, chunk_sections
 from atlas.ingestion.embeddings import Embedder, make_embedder
 from atlas.ingestion.index import IndexedChunk, OpenSearchIndex
-from atlas.ingestion.parsers import detect_mime, parse
+from atlas.ingestion.parsers import Section, detect_mime, parse, pictures_of
+from atlas.rag.vision import Describer, make_describer
 
 K = 5
 CANDIDATES = 50
 
 
-async def run(dataset: Dataset, root: Path, embedder: Embedder, opensearch_url: str) -> dict:  # type: ignore[type-arg]
+async def _described(describer: Describer, mime: str, data: bytes) -> list[Section]:
+    """What a vision model says about the pictures in a file, as sections to index."""
+    pictures, _ = pictures_of(mime, data)
+    out: list[Section] = []
+    for picture in pictures:
+        got = await describer.describe(picture.png)
+        if got.text:
+            out.append(Section(got.text, None, picture.page, "described"))
+    return out
+
+
+async def run(
+    dataset: Dataset,
+    root: Path,
+    embedder: Embedder,
+    opensearch_url: str,
+    describer: Describer | None = None,
+) -> dict:  # type: ignore[type-arg]
     tenant = uuid.uuid4()
     name = f"atlas-eval-{uuid.uuid4().hex[:8]}"
     index = OpenSearchIndex(
@@ -45,7 +63,11 @@ async def run(dataset: Dataset, root: Path, embedder: Embedder, opensearch_url: 
             if meta.status != "current":
                 continue
             data = (root / "corpus" / doc).read_bytes()
-            chunks = chunk_sections(parse(detect_mime(doc, data), data))
+            mime = detect_mime(doc, data)
+            sections = parse(mime, data)
+            if describer is not None:
+                sections += await _described(describer, mime, data)
+            chunks = chunk_sections(sections)
             vectors = await embedder.embed_documents(
                 [f"{c.section}\n{c.text}" if c.section else c.text for c in chunks]
             )
@@ -117,6 +139,7 @@ async def run(dataset: Dataset, root: Path, embedder: Embedder, opensearch_url: 
         "dataset": dataset.version,
         "when": datetime.now(UTC).isoformat(timespec="seconds"),
         "embedding_model": embedder.model_id,
+        "descriptions_by": describer.model if describer else None,
         "opensearch": version,
         "k": K,
         "cases_scored": len(configs["hybrid"]["recall"]),
@@ -141,14 +164,25 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--dataset", type=Path, required=True)
     p.add_argument("--out", type=Path)
+    p.add_argument(
+        "--describe",
+        action="store_true",
+        help="also index descriptions of the pictures, written by the configured vision model",
+    )
     args = p.parse_args()
     settings = get_settings()
+    describer = make_describer(settings) if args.describe else None
+    if args.describe and describer is None:
+        raise SystemExit(
+            "No vision model is configured (ATLAS_VISION_PROVIDER and ATLAS_VISION_MODEL)."
+        )
     result = asyncio.run(
         run(
             load_dataset(args.dataset),
             args.dataset,
             make_embedder(settings),
             settings.opensearch_url,
+            describer,
         )
     )
     text = json.dumps(result, indent=2)

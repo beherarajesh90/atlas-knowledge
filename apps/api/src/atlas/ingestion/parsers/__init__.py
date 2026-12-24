@@ -46,6 +46,7 @@ from atlas.ingestion.parsers.office import (
     parse_xlsx,
 )
 from atlas.ingestion.parsers.pdf import parse_pdf, pdf_text_pass
+from atlas.ingestion.parsers.pictures import Picture, read_pictures
 from atlas.ingestion.parsers.text import parse_csv, parse_json, parse_markdown, parse_plain
 
 __all__ = [
@@ -55,6 +56,8 @@ __all__ = [
     "MAX_SHEET_ROWS",
     "MAX_TEXT_CHARS",
     "PARSER_VERSION",
+    "Picture",
+    "pictures_of",
     "SUPPORTED_EXTENSIONS",
     "ParseError",
     "ParseResult",
@@ -223,6 +226,14 @@ def read_scans(mime: str, data: bytes, pages: list[int]) -> tuple[list[Section],
     if mime in IMAGE_MIMES:
         return read_image_frames(data, pages), []
     return read_pdf_pages(data, pages)
+
+
+def pictures_of(mime: str, data: bytes) -> tuple[list[Picture], list[str]]:
+    """Pictures a vision model may describe. Pages that are scans are left to text recognition."""
+    scans: list[int] = []
+    if mime == "application/pdf":
+        scans = pdf_text_pass(data)[1]
+    return read_pictures(mime, data, scans)
 
 
 def finish(sections: list[Section], notes: list[str]) -> ParseResult:

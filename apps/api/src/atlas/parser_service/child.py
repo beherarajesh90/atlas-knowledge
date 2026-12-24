@@ -1,6 +1,7 @@
 """One file, one process. Reads a header line and the file bytes from stdin, writes JSON to stdout.
 
-The header's `op` is "text" (the cheap first pass) or "ocr" (recognise the listed pages).
+The header's `op` is "text" (the cheap first pass), "ocr" (recognise the listed pages) or
+"pictures" (find the pictures a vision model may describe).
 
 The process exists for a single file and is gone afterwards, so nothing one customer's file does
 (a leaked allocation, a poisoned module global) can reach the next file. Memory, CPU time and file
@@ -39,7 +40,9 @@ def main() -> int:
     header = json.loads(stdin.readline())
     data = stdin.read()
 
-    from atlas.ingestion.parsers import ParseError, read_scans, text_pass
+    import base64
+
+    from atlas.ingestion.parsers import ParseError, pictures_of, read_scans, text_pass
     from atlas.ingestion.parsers.base import Section
 
     def encode(sections: list[Section]) -> list[dict[str, Any]]:
@@ -50,7 +53,15 @@ def main() -> int:
 
     out: dict[str, Any]
     try:
-        if header.get("op") == "ocr":
+        if header.get("op") == "pictures":
+            found, notes = pictures_of(header["mime"], data)
+            out = {
+                "pictures": [
+                    {"page": p.page, "png": base64.b64encode(p.png).decode("ascii")} for p in found
+                ],
+                "notes": notes,
+            }
+        elif header.get("op") == "ocr":
             sections, notes = read_scans(header["mime"], data, list(header["pages"]))
             out = {"sections": encode(sections), "notes": notes}
         else:

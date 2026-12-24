@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from atlas.config import get_settings
 from atlas.db.session import request_session
 from atlas.ingestion.chunking import chunk_id, chunk_sections
+from atlas.ingestion.describe import describe_pictures
 from atlas.ingestion.index import IndexedChunk
 from atlas.ingestion.outbox import document_principals, notify_index
 from atlas.ingestion.parser_client import parse_document
@@ -278,7 +279,8 @@ async def _run(
         await db.execute(
             text(
                 "UPDATE document_versions SET status = 'ready', parser_version = :p,"
-                " parse_notes = :n WHERE id = :v AND tenant_id = app_tenant()"
+                " parse_notes = :n, description_model = NULL"
+                " WHERE id = :v AND tenant_id = app_tenant()"
             ),
             {"v": version_id, "p": PARSER_VERSION, "n": "\n".join(parsed.notes) or None},
         )
@@ -313,6 +315,26 @@ async def _run(
         await notify_index(db, [document_id], "refresh_acl")
     await rt.index.delete_unlisted(tenant_id, version_id, [i.chunk_id for i in indexed])
     await rt.index.delete_other_versions(tenant_id, document_id, current)
+
+    # The file is searchable now. Descriptions of its pictures, if the workspace wants them, are a
+    # second step that can fail without taking the file down with it.
+    try:
+        await describe_pictures(
+            engine,
+            rt,
+            settings,
+            tenant_id,
+            document_id,
+            version_id,
+            mime,
+            filename,
+            data,
+            lambda: _renew(engine, tenant_id, job_id, attempt),
+        )
+    except LeaseLost:
+        raise
+    except Exception:
+        log.warning("description_step_failed", job_id=str(job_id), exc_info=True)
 
 
 async def relay_outbox(engine: AsyncEngine, rt: Runtime, limit: int = 50) -> int:

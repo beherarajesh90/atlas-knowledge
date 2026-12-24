@@ -13,6 +13,7 @@ every request, so a long scan neither outlives its lease nor loses everything wh
 """
 
 import asyncio
+import base64
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -21,7 +22,15 @@ from urllib.parse import quote
 import httpx
 
 from atlas.config import Settings
-from atlas.ingestion.parsers import ParseError, ParseResult, Section, finish, parse_full
+from atlas.ingestion.parsers import (
+    ParseError,
+    ParseResult,
+    Picture,
+    Section,
+    finish,
+    parse_full,
+    pictures_of,
+)
 from atlas.ingestion.parsers.base import OCR_BATCH, describe_pages
 from atlas.ingestion.parsers.ocr import IMAGE_MIMES
 
@@ -58,6 +67,7 @@ async def _call(
     crash_retries: int,
     clock: _Clock,
     progress: Progress | None,
+    key: str = "sections",
 ) -> dict[str, Any]:
     """One request with the retry rules. Returns the body, raises ParseError or ParserUnavailable.
 
@@ -80,7 +90,7 @@ async def _call(
             body = resp.json()
         except ValueError as exc:
             raise ParserUnavailable("bad_response") from exc
-        if resp.status_code == 200 and isinstance(body.get("sections"), list):
+        if resp.status_code == 200 and isinstance(body.get(key), list):
             clock.reading += time.monotonic() - began
             return dict(body)
         error = body.get("error") or {}
@@ -174,3 +184,48 @@ async def parse_document(
     finally:
         if own:
             await http.aclose()
+
+
+async def extract_pictures(
+    settings: Settings,
+    mime: str,
+    data: bytes,
+    filename: str | None,
+    *,
+    client: httpx.AsyncClient | None = None,
+    progress: Progress | None = None,
+) -> tuple[list[Picture], list[str]]:
+    """The pictures of a file that a vision model may describe, and notes about any left out.
+
+    Failures here never fail the file: the caller treats an unavailable or failing parser as "no
+    pictures this time" and says so in the file's notes.
+    """
+    if settings.parser_mode == "inprocess":
+        return pictures_of(mime, data)
+    base = {"X-Atlas-Mime": mime, "X-Atlas-Filename": quote(filename or "", safe="")}
+    own = client is None
+    http = client or httpx.AsyncClient(
+        base_url=settings.parser_url, timeout=settings.parser_request_seconds, trust_env=False
+    )
+    try:
+        body = await _call(
+            http,
+            settings,
+            "/pictures",
+            data,
+            base,
+            timeout=settings.parser_ocr_request_seconds,
+            timeout_retries=1,
+            crash_retries=CRASH_RETRIES,
+            clock=_Clock(),
+            progress=progress,
+            key="pictures",
+        )
+    finally:
+        if own:
+            await http.aclose()
+    try:
+        pictures = [Picture(p.get("page"), base64.b64decode(p["png"])) for p in body["pictures"]]
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ParserUnavailable("bad_response") from exc
+    return pictures, [str(n) for n in body.get("notes", [])]

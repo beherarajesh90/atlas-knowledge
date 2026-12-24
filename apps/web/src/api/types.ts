@@ -40,6 +40,8 @@ export interface Version {
   notes: string[];
   /** Read by an older parser than the one running now. */
   parser_outdated: boolean;
+  /** The vision model that described pictures in this version, if any. */
+  description_model: string | null;
 }
 export interface ExtractedPassage {
   ordinal: number;
@@ -226,6 +228,12 @@ export interface WorkspaceSettings {
   provider: string;
   provider_host: string;
   key_configured: boolean;
+  describe_images: boolean;
+  describe_images_per_day: number;
+  /** null: no vision model is set up on the server, so descriptions cannot be turned on. */
+  vision_model: string | null;
+  vision_where: "local" | "hosted" | null;
+  vision_host: string | null;
 }
 export type FeedbackReason = "wrong" | "incomplete" | "wrong_source" | "unclear" | "other";
 export interface FeedbackItem {

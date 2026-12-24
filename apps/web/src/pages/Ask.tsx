@@ -6,7 +6,7 @@ import { api } from "../api/client";
 import { streamAnswer } from "../api/stream";
 import type { AnswerSource, ChatMessage, ConversationDetail, ConversationPage, FeedbackReason, Passage } from "../api/types";
 import { Banner, Button, ErrorState, Loading, PageHeader, PermissionDenied, errorText, formatDate } from "../components/ui";
-import { OCR_NOTE } from "../lib/formats";
+import { extractionNote } from "../lib/formats";
 import { useWorkspace } from "../workspace/WorkspaceContext";
 
 /** What is shown while an answer is still being written. */
@@ -233,7 +233,7 @@ function SourcePanel({ source, onClose }: { source: AnswerSource; onClose: () =>
           <p className="muted small">
             {[q.data.filename, q.data.section, q.data.page ? `Page ${q.data.page}` : null].filter(Boolean).join(" · ")}
           </p>
-          {q.data.extraction === "ocr" ? <Banner tone="warning">{OCR_NOTE}</Banner> : null}
+          {extractionNote(q.data.extraction) ? <Banner tone="warning">{extractionNote(q.data.extraction)}</Banner> : null}
           <blockquote className="passage">{q.data.text}</blockquote>
         </>
       ) : null}

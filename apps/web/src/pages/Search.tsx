@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import type { Hit } from "../api/types";
 import { Banner, Button, EmptyState, PageHeader, PermissionDenied, errorText } from "../components/ui";
-import { OCR_NOTE } from "../lib/formats";
+import { extractionNote } from "../lib/formats";
 import { useWorkspace } from "../workspace/WorkspaceContext";
 
 export function SearchPage() {
@@ -48,7 +48,7 @@ export function SearchPage() {
             <p className="muted small">
               {[h.section, h.page ? `Page ${h.page}` : null].filter(Boolean).join(" · ") || "Document"}
             </p>
-            {h.extraction === "ocr" ? <p className="muted small">{OCR_NOTE}</p> : null}
+            {extractionNote(h.extraction) ? <p className="muted small">{extractionNote(h.extraction)}</p> : null}
             <p>{h.text.length > 600 ? `${h.text.slice(0, 600)}…` : h.text}</p>
           </li>
         ))}

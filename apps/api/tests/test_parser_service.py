@@ -420,3 +420,24 @@ async def test_time_spent_waiting_does_not_use_up_the_file_budget(
     got = await parse_document(settings, "application/pdf", pdf, "q.pdf")
     # Both batches were read, though more than the whole budget went by while waiting.
     assert not any("took too long" in n for n in got.notes)
+
+
+# ---------- pictures through the service ----------
+
+
+async def test_pictures_come_back_through_the_service(service: str) -> None:
+    from atlas.ingestion.parser_client import extract_pictures
+    from test_pictures import chart
+
+    data = encode(chart(), "PNG")
+    pictures, notes = await extract_pictures(settings_for(service), "image/png", data, "c.png")
+    assert notes == [] and len(pictures) == 1 and pictures[0].png.startswith(b"\x89PNG")
+
+
+async def test_a_hostile_image_is_refused_by_the_pictures_operation(service: str) -> None:
+    from atlas.ingestion.parser_client import extract_pictures
+
+    huge = encode(Image.new("L", (7000, 6000), 255), "PNG")
+    with pytest.raises(ParseError) as exc:
+        await extract_pictures(settings_for(service), "image/png", huge, "h.png")
+    assert exc.value.code == "image_too_large"

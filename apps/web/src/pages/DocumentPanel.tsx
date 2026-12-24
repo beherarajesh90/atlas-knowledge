@@ -3,7 +3,7 @@ import { Lock, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import type { Directory, Doc, ExtractedText, Grant, Permission, PrincipalType, Reader, RefreshResult, Version } from "../api/types";
-import { ACCEPT, FORMATS_HELP, OCR_NOTE, positionLabel } from "../lib/formats";
+import { ACCEPT, FORMATS_HELP, extractionBadge, extractionNote, positionLabel } from "../lib/formats";
 import { Badge, Banner, Button, ErrorState, SkeletonRows, errorText, formatDate } from "../components/ui";
 import { useWorkspace } from "../workspace/WorkspaceContext";
 
@@ -104,6 +104,7 @@ function Files({ doc }: { doc: Doc }) {
                 <span className="muted small"> {size(v.size_bytes)}</span>
                 {v.status === "failed" ? <span className="muted small"> {v.error_message ?? "Processing failed."}</span> : null}
                 {v.notes.map((n) => <span key={n} className="muted small note"> {n}</span>)}
+                {v.description_model ? <span className="muted small note"> Pictures described by {v.description_model}.</span> : null}
                 {v.parser_outdated && v.is_current ? <span className="muted small note"> Read by an older version of the reader. Process again to pick up scanned pages and images.</span> : null}
               </span>
               <span>
@@ -186,7 +187,7 @@ function ExtractedTextView({ doc }: { doc: Doc }) {
                   return (
                     <li key={p.ordinal}>
                       {where ? <span className="muted small">{where}</span> : null}
-                      {p.extraction === "ocr" ? <Badge tone="warning" title={OCR_NOTE}>Recognised text</Badge> : null}
+                      {extractionBadge(p.extraction) ? <Badge tone="warning" title={extractionNote(p.extraction) ?? undefined}>{extractionBadge(p.extraction)}</Badge> : null}
                       <p>{p.text}</p>
                     </li>
                   );
