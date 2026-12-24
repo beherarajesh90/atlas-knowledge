@@ -38,7 +38,7 @@ def test_the_hidden_instruction_and_page_furniture_are_not_stored() -> None:
 
 def test_every_format_in_the_corpus_is_covered_by_a_case() -> None:
     covered = {Path(d).suffix for c in DATASET.cases for d in c.relevant_documents}
-    assert len(covered) == len(DATASET.cases) == 12
+    assert len(DATASET.cases) == 17 and len(covered) == 14  # four of them are images and scans
 
 
 URL = os.environ.get("ATLAS_TEST_OPENSEARCH_URL", "http://127.0.0.1:9200")
@@ -62,5 +62,5 @@ async def test_keyword_search_finds_every_format() -> None:
     # fused score is checked with the real embedding model when the dataset is run by hand.
     keyword = result["by_format"]["bm25"]
     below = {fmt: v for fmt, v in keyword.items() if v < 1.0}
-    assert len(keyword) == 12 and not below, f"keyword recall below 1.0 for: {below}"
+    assert len(keyword) == 14 and not below, f"keyword recall below 1.0 for: {below}"
     assert result["permission_leaks"] == 0

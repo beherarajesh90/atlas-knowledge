@@ -21,7 +21,13 @@ from atlas.config import get_settings
 from atlas.db.session import request_session
 from atlas.errors import ProblemError, forbidden, not_found
 from atlas.ingestion.fetcher import Fetcher, FetchError
-from atlas.ingestion.parsers import ParseError, detect_mime, html_title, safe_filename
+from atlas.ingestion.parsers import (
+    PARSER_VERSION,
+    ParseError,
+    detect_mime,
+    html_title,
+    safe_filename,
+)
 from atlas.ingestion.runtime import Runtime
 
 router = APIRouter(tags=["ingestion"])
@@ -45,6 +51,10 @@ class VersionOut(BaseModel):
     error_message: str | None
     source_url: str | None = None
     fetched_at: datetime | None = None
+    # Sentences about pages that could not be read.
+    notes: list[str] = []
+    # Read by an older parser than the one running now, so processing again may find more.
+    parser_outdated: bool = False
 
 
 class UploadOut(BaseModel):
@@ -449,7 +459,7 @@ async def list_versions(
             text(
                 "SELECT v.id, v.version_number, v.filename, v.size_bytes, v.status,"
                 " v.id = d.current_version_id, v.created_at, j.status, j.error_code,"
-                " j.error_message, v.source_url, v.fetched_at, "
+                " j.error_message, v.source_url, v.fetched_at, v.parse_notes, v.parser_version, "
                 + acl_sql.CAN_MANAGE
                 + " FROM document_versions v JOIN documents d ON d.id = v.document_id"
                 " LEFT JOIN ingestion_jobs j ON j.version_id = v.id"
@@ -484,8 +494,10 @@ async def list_versions(
             error_code=r[8],
             error_message=r[9],
             # A query string can hold a token, so only people who manage the document see it.
-            source_url=r[10] if r[12] or not r[10] else _without_query(r[10]),
+            source_url=r[10] if r[14] or not r[10] else _without_query(r[10]),
             fetched_at=r[11],
+            notes=(r[12] or "").splitlines(),
+            parser_outdated=r[4] == "ready" and r[13] != PARSER_VERSION,
         )
         for r in rows
     ]

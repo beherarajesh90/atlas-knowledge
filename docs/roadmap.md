@@ -4,9 +4,9 @@ Version 0.1.0 is released. This roadmap covers what comes next, in stages. Each 
 
 Related: `docs/rag-concepts-roadmap.md` maps a set of RAG foundations notes to the project and explains the measurement ideas in more detail.
 
-## Stage 1: Many kinds of files (version 0.2.0, built; images and scans follow in 0.2.1)
+## Stage 1: Many kinds of files (versions 0.2.0 and 0.2.1, built)
 
-Version 0.1.0 accepted Markdown, plain text, PDF and Word (.docx). Version 0.2.0 adds the formats below, except images and scans. The design is in `docs/design/0.2-file-types.md` and the decisions are in ADRs 0014 to 0016.
+Version 0.1.0 accepted Markdown, plain text, PDF and Word (.docx). Version 0.2.0 added the formats below except images and scanned PDFs, and 0.2.1 added those. The designs are in `docs/design/0.2-file-types.md` and `docs/design/0.2.1-images-and-scans.md`, and the decisions are in ADRs 0014 to 0017. Descriptions of charts and diagrams by a vision model are not built; they are planned as a small separate release (0.2.2).
 
 - HTML files: remove scripts, navigation and styling, keep headings and text, and drop text hidden from view (a known way to slip instructions to a model).
 - Web pages by URL: fetch the page and ingest it as a document that keeps its address and fetch date. Refuse private and internal addresses, check again after every redirect, and cap size, time and redirects. No cookies or logins. This guards against server-side request forgery.

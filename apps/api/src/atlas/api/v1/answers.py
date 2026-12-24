@@ -382,6 +382,7 @@ class PassageOut(BaseModel):
     section: str | None
     page: int | None
     text: str
+    extraction: str | None = None
 
 
 @router.get("/sources/{chunk_id}", response_model=PassageOut)
@@ -394,7 +395,8 @@ async def open_source(
     row = (
         await db.execute(
             text(
-                "SELECT c.id, c.document_id, d.title, v.filename, c.section, c.page, c.text"
+                "SELECT c.id, c.document_id, d.title, v.filename, c.section, c.page, c.text,"
+                " c.extraction"
                 " FROM chunks c JOIN documents d ON d.id = c.document_id"
                 " AND d.tenant_id = c.tenant_id"
                 " JOIN document_versions v ON v.id = c.version_id"
@@ -414,4 +416,5 @@ async def open_source(
         section=row[4],
         page=row[5],
         text=row[6],
+        extraction=row[7],
     )

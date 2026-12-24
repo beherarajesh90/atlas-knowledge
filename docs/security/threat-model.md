@@ -57,7 +57,7 @@ OpenSearch runs with its security plugin disabled and Keycloak runs in dev mode.
 
 ## Out of scope for now
 
-Formal compliance certification, OCR, malware scanning engine (integration point only), multi-region failover.
+Formal compliance certification, malware scanning engine (integration point only), multi-region failover.
 
 ## Uploads and search (added in Phase 2)
 
@@ -128,5 +128,7 @@ Parsers as an attack path. The `parser` container has no route to the internet o
 Hidden text and prompt injection through documents. HTML drops scripts, styles, navigation, footers, form controls, comments and hidden elements, so instructions placed where a reader cannot see them are not stored. The `formats-v1` dataset has a page with a hidden instruction that must not appear in any passage.
 
 Server-side request forgery through web addresses. See ADR 0016. Loopback, private and link-local ranges, the metadata address, IPv6 and mapped forms, odd spellings, names that resolve to private addresses, redirects to them, a DNS answer that changes between lookups, other ports, credentials in the address, oversize and compressed bodies, slow sites and redirect loops are each tested in `tests/test_fetcher.py`, with the connection layer replaced so a blocked address is shown never to have been contacted. Not covered: a per-workspace allow-list, and pages behind a sign-in.
+
+Images and scans (added in version 0.2.1). Recognition runs only in the parser container, in its own subprocess with larger limits for recognition work only (4 GB of address space, 60 CPU seconds, 90 seconds wall time per batch of pages) and a single slot. Images over 40 megapixels are refused from the header, TIFFs over 20 frames and scans over 50 pages are limited, pages too big to render are skipped and named, and the whole file has a time budget. Image metadata is never read. A file named `.png` that is really something else is refused by its first bytes before anything decodes it. Text inside an image that tells a model to ignore its instructions is stored as ordinary labelled text and treated like any retrieved passage, as untrusted data; `formats-v1` has such an image as a case for a real-model run. The recognition models are inside the image, so the container still needs no network, and the sandbox check reads an image offline. Tests: `tests/test_ocr.py`, `tests/test_parser_service.py`. Not covered: a vision model describing images (not built), and the same kernel-level hardening gaps as the text parsers.
 
 Reading extracted text. `GET /documents/{id}/text` needs a role that may read content (auditors cannot) and a grant or ownership on the document (admins get no access from their role), the same as search. A revoke ends it at once. It shows only the current version. Tests: `tests/test_extracted_text.py`.

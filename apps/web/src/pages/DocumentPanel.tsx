@@ -3,7 +3,7 @@ import { Lock, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import type { Directory, Doc, ExtractedText, Grant, Permission, PrincipalType, Reader, RefreshResult, Version } from "../api/types";
-import { ACCEPT, FORMATS_HELP, positionLabel } from "../lib/formats";
+import { ACCEPT, FORMATS_HELP, OCR_NOTE, positionLabel } from "../lib/formats";
 import { Badge, Banner, Button, ErrorState, SkeletonRows, errorText, formatDate } from "../components/ui";
 import { useWorkspace } from "../workspace/WorkspaceContext";
 
@@ -103,6 +103,8 @@ function Files({ doc }: { doc: Doc }) {
                 v{v.version_number} {v.filename}
                 <span className="muted small"> {size(v.size_bytes)}</span>
                 {v.status === "failed" ? <span className="muted small"> {v.error_message ?? "Processing failed."}</span> : null}
+                {v.notes.map((n) => <span key={n} className="muted small note"> {n}</span>)}
+                {v.parser_outdated && v.is_current ? <span className="muted small note"> Read by an older version of the reader. Process again to pick up scanned pages and images.</span> : null}
               </span>
               <span>
                 {v.is_current ? <Badge tone="success">Current</Badge>
@@ -131,7 +133,7 @@ function Files({ doc }: { doc: Doc }) {
           <input id="new-version" type="file" accept={ACCEPT} aria-describedby="new-version-help" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
           <span id="new-version-help" className="muted small">{FORMATS_HELP}</span>
         </div>
-        {newest && newest.status !== "ready" ? (
+        {newest && (newest.status !== "ready" || newest.parser_outdated) ? (
           <Button busy={again.isPending} onClick={() => again.mutate()}>Process again</Button>
         ) : null}
       </div>
@@ -177,12 +179,14 @@ function ExtractedTextView({ doc }: { doc: Doc }) {
               <p className="muted small">
                 {text.data.total} {text.data.total === 1 ? "passage" : "passages"} from version {text.data.version_number}. This is what search and answers are built from.
               </p>
+              {text.data.notes.map((n) => <Banner key={n} tone="warning">{n}</Banner>)}
               <ol className="passages">
                 {text.data.passages.map((p) => {
                   const where = [p.section, positionLabel(text.data.locator, p.page)].filter(Boolean).join(", ");
                   return (
                     <li key={p.ordinal}>
                       {where ? <span className="muted small">{where}</span> : null}
+                      {p.extraction === "ocr" ? <Badge tone="warning" title={OCR_NOTE}>Recognised text</Badge> : null}
                       <p>{p.text}</p>
                     </li>
                   );

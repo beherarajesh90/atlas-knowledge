@@ -863,6 +863,14 @@
             "title": "Locator",
             "type": "string"
           },
+          "notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
           "passages": {
             "items": {
               "$ref": "#/components/schemas/atlas__api__v1__documents__PassageOut"
@@ -1259,6 +1267,17 @@
           "document_title": {
             "title": "Document Title",
             "type": "string"
+          },
+          "extraction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extraction"
           },
           "page": {
             "anyOf": [
@@ -2282,6 +2301,19 @@
             ],
             "title": "Job Status"
           },
+          "notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "parser_outdated": {
+            "default": false,
+            "title": "Parser Outdated",
+            "type": "boolean"
+          },
           "size_bytes": {
             "title": "Size Bytes",
             "type": "integer"
@@ -2371,6 +2403,17 @@
             "title": "Document Title",
             "type": "string"
           },
+          "extraction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extraction"
+          },
           "filename": {
             "anyOf": [
               {
@@ -2423,6 +2466,17 @@
       },
       "atlas__api__v1__documents__PassageOut": {
         "properties": {
+          "extraction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extraction"
+          },
           "ordinal": {
             "title": "Ordinal",
             "type": "integer"
@@ -2473,7 +2527,7 @@
   },
   "info": {
     "title": "Atlas Knowledge API",
-    "version": "0.2.0"
+    "version": "0.2.1"
   },
   "openapi": "3.1.0",
   "paths": {

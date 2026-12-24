@@ -36,6 +36,8 @@ class Hit(BaseModel):
     # Cosine similarity of the passage to the question (0 to 1), or None when only keyword search
     # found it. Answer generation uses this to decide when nothing relevant was found.
     similarity: float | None = None
+    # "ocr" when the passage was recognised from an image and may contain mistakes.
+    extraction: str | None = None
 
 
 class SearchOut(BaseModel):
@@ -86,7 +88,7 @@ async def search_chunks(
     rows = (
         await db.execute(
             text(
-                "SELECT c.id, c.document_id, d.title, c.section, c.page, c.text"
+                "SELECT c.id, c.document_id, d.title, c.section, c.page, c.text, c.extraction"
                 " FROM chunks c JOIN documents d ON d.id = c.document_id"
                 " AND d.tenant_id = c.tenant_id"
                 " WHERE c.id = ANY(:ids) AND c.tenant_id = app_tenant() AND d.status = 'active'"
@@ -110,6 +112,7 @@ async def search_chunks(
                     text=r[5],
                     score=round(score, 5),
                     similarity=round(similarity[cid], 4) if cid in similarity else None,
+                    extraction=r[6],
                 )
             )
         if len(hits) == limit:

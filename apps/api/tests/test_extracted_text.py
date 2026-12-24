@@ -121,3 +121,71 @@ async def test_a_deleted_document_has_no_text(engine, runtime, org) -> None:  # 
     assert (await org["kim"].call("DELETE", f"/documents/{doc}", t)).status_code == 204
     assert (await text_of(org["kim"], t, doc)).status_code == 404
     assert (await text_of(org["kim"], t, str(uuid.uuid4()))).status_code == 404
+
+
+# ---------- recognised text ----------
+
+pytest.importorskip("rapidocr")
+from PIL import Image  # noqa: E402
+
+import atlas.ingestion.parsers as parsers  # noqa: E402
+from atlas.db.session import request_session  # noqa: E402
+from atlas.ingestion.parsers import ParseError  # noqa: E402
+from test_ocr import SENTENCE, encode, merge, scan_pdf, text_image  # noqa: E402
+from test_parsing import minimal_pdf  # noqa: E402
+
+
+async def test_recognised_text_is_labelled_in_the_view_in_search_and_in_the_source(  # type: ignore[no-untyped-def]
+    engine, runtime, org
+) -> None:
+    t = org["tenant"]
+    body = await ready(engine, runtime, org, "board.png", encode(text_image([SENTENCE]), "PNG"))
+    doc = body["document_id"]
+    out = (await text_of(org["kim"], t, doc)).json()
+    assert out["locator"] == "image" and out["passages"][0]["extraction"] == "ocr"
+    assert "180" in out["passages"][0]["text"] and out["notes"] == []
+
+    hits = (
+        await org["kim"].call("POST", "/search", t, json={"query": "hotel limit per night"})
+    ).json()
+    assert hits["hits"][0]["extraction"] == "ocr"
+    chunk = hits["hits"][0]["chunk_id"]
+    passage = (await org["kim"].call("GET", f"/sources/{chunk}", t)).json()
+    assert passage["extraction"] == "ocr"
+
+    # Text read directly is not labelled.
+    plain = await ready(engine, runtime, org)
+    direct = (await text_of(org["kim"], t, plain["document_id"])).json()
+    assert direct["passages"][0]["extraction"] is None
+
+
+async def test_pages_that_could_not_be_read_are_named(engine, runtime, org, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    def fail(mime: str, data: bytes, pages: list[int]):  # type: ignore[no-untyped-def]
+        raise ParseError("corrupt_file", "bad")
+
+    monkeypatch.setattr(parsers, "read_scans", fail)
+    pdf = merge(
+        minimal_pdf("A readable digital page with enough words in it."),
+        scan_pdf([Image.new("RGB", (60, 80), "white")] * 2),
+    )
+    body = await ready(engine, runtime, org, "mixed.pdf", pdf)
+    out = (await text_of(org["kim"], org["tenant"], body["document_id"])).json()
+    assert out["notes"] == ["Pages 2 to 3 could not be read."]
+    versions = (
+        await org["kim"].call("GET", f"/documents/{body['document_id']}/versions", org["tenant"])
+    ).json()
+    assert versions[0]["notes"] == out["notes"]
+
+
+async def test_files_read_by_an_older_parser_are_flagged_for_processing_again(  # type: ignore[no-untyped-def]
+    engine, runtime, org
+) -> None:
+    t = org["tenant"]
+    body = await ready(engine, runtime, org)
+    path = f"/documents/{body['document_id']}/versions"
+    assert (await org["kim"].call("GET", path, t)).json()[0]["parser_outdated"] is False
+    async with request_session(engine, tenant_id=t) as db:
+        from sqlalchemy import text
+
+        await db.execute(text("UPDATE document_versions SET parser_version = 'parsers-2'"))
+    assert (await org["kim"].call("GET", path, t)).json()[0]["parser_outdated"] is True

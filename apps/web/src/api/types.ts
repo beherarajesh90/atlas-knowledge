@@ -37,12 +37,17 @@ export interface Version {
   error_message: string | null;
   source_url: string | null;
   fetched_at: string | null;
+  notes: string[];
+  /** Read by an older parser than the one running now. */
+  parser_outdated: boolean;
 }
-export interface Passage {
+export interface ExtractedPassage {
   ordinal: number;
   section: string | null;
   page: number | null;
   text: string;
+  /** "ocr" when the text was recognised from an image and may contain mistakes. */
+  extraction: string | null;
 }
 export interface ExtractedText {
   version_number: number;
@@ -50,7 +55,9 @@ export interface ExtractedText {
   /** What `page` means: page, slide, sheet, table, email, file or section. */
   locator: string;
   total: number;
-  passages: Passage[];
+  /** Sentences about pages that could not be read. */
+  notes: string[];
+  passages: ExtractedPassage[];
 }
 export interface RefreshResult {
   changed: boolean;
@@ -80,6 +87,7 @@ export interface Hit {
   page: number | null;
   text: string;
   score: number;
+  extraction: string | null;
 }
 export interface Page<T> {
   items: T[];
@@ -187,6 +195,7 @@ export interface Passage {
   section: string | null;
   page: number | null;
   text: string;
+  extraction: string | null;
 }
 
 export interface UsageTotals {

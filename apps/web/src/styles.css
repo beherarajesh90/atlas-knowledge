@@ -377,3 +377,4 @@ th.r, td.r { text-align: right; }
   .toolbar { flex-direction: column; align-items: stretch; }
   .toolbar select, .toolbar .field { width: 100%; max-width: 100%; min-width: 0; }
 }
+.note { display: block; }

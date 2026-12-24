@@ -240,8 +240,8 @@ async def _run(
             await db.execute(
                 text(
                     "INSERT INTO chunks (id, tenant_id, document_id, version_id, ordinal, text,"
-                    " section, page, content_hash) VALUES (:id, app_tenant(), :d, :v, :o, :t, :s,"
-                    " :p, md5(:t))"
+                    " section, page, extraction, content_hash) VALUES (:id, app_tenant(), :d, :v,"
+                    " :o, :t, :s, :p, :x, md5(:t))"
                 ),
                 {
                     "id": chunk_id(version_id, c.ordinal),
@@ -251,6 +251,7 @@ async def _run(
                     "t": c.text,
                     "s": c.section,
                     "p": c.page,
+                    "x": c.extraction,
                 },
             )
 
@@ -276,10 +277,10 @@ async def _run(
     async with request_session(engine, tenant_id=tenant_id) as db:
         await db.execute(
             text(
-                "UPDATE document_versions SET status = 'ready', parser_version = :p"
-                " WHERE id = :v AND tenant_id = app_tenant()"
+                "UPDATE document_versions SET status = 'ready', parser_version = :p,"
+                " parse_notes = :n WHERE id = :v AND tenant_id = app_tenant()"
             ),
-            {"v": version_id, "p": PARSER_VERSION},
+            {"v": version_id, "p": PARSER_VERSION, "n": "\n".join(parsed.notes) or None},
         )
         # Only move forward: a slow older version must not replace a newer one.
         await db.execute(

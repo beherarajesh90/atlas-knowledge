@@ -235,6 +235,7 @@ class PassageOut(BaseModel):
     section: str | None
     page: int | None
     text: str
+    extraction: str | None = None
 
 
 class ExtractedTextOut(BaseModel):
@@ -243,6 +244,8 @@ class ExtractedTextOut(BaseModel):
     # What `page` means for this file: page, slide, sheet, table, email, file or section.
     locator: str
     total: int
+    # Sentences about what could not be read, such as scanned pages that were skipped.
+    notes: list[str] = []
     passages: list[PassageOut]
 
 
@@ -265,7 +268,8 @@ async def extracted_text(
     head = (
         await db.execute(
             text(
-                "SELECT v.id, v.version_number, v.filename, v.mime_type FROM documents d"
+                "SELECT v.id, v.version_number, v.filename, v.mime_type, v.parse_notes"
+                " FROM documents d"
                 " JOIN document_versions v ON v.id = d.current_version_id"
                 " WHERE d.id = :i AND d.tenant_id = app_tenant()"
             ),
@@ -285,7 +289,7 @@ async def extracted_text(
     rows = (
         await db.execute(
             text(
-                "SELECT ordinal, section, page, text FROM chunks"
+                "SELECT ordinal, section, page, text, extraction FROM chunks"
                 " WHERE version_id = :v AND tenant_id = app_tenant()"
                 " ORDER BY ordinal OFFSET :o LIMIT :n"
             ),
@@ -297,7 +301,11 @@ async def extracted_text(
         filename=head[2],
         locator=locator_label(head[3]),
         total=total,
-        passages=[PassageOut(ordinal=r[0], section=r[1], page=r[2], text=r[3]) for r in rows],
+        notes=(head[4] or "").splitlines(),
+        passages=[
+            PassageOut(ordinal=r[0], section=r[1], page=r[2], text=r[3], extraction=r[4])
+            for r in rows
+        ],
     )
 
 

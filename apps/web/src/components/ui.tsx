@@ -41,8 +41,8 @@ export function Button({ variant = "secondary", busy, children, disabled, classN
   );
 }
 
-export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "accent" | "warning" | "danger" | "success"; children: ReactNode }) {
-  return <span className={`badge badge-${tone}`}>{children}</span>;
+export function Badge({ tone = "neutral", children, title }: { tone?: "neutral" | "accent" | "warning" | "danger" | "success"; children: ReactNode; title?: string }) {
+  return <span className={`badge badge-${tone}`} title={title}>{children}</span>;
 }
 
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {

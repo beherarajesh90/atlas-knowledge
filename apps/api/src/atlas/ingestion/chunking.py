@@ -21,6 +21,7 @@ class Chunk:
     text: str
     section: str | None
     page: int | None
+    extraction: str | None = None
 
 
 def chunk_id(version_id: uuid.UUID, ordinal: int) -> uuid.UUID:
@@ -70,10 +71,10 @@ def chunk_sections(sections: list[Section]) -> list[Chunk]:
         cur = ""
         for piece in _pieces(sec.text):
             if cur and len(cur) + 2 + len(piece) > MAX_CHARS:
-                chunks.append(Chunk(len(chunks), cur, sec.heading, sec.page))
+                chunks.append(Chunk(len(chunks), cur, sec.heading, sec.page, sec.extraction))
                 cur = f"{_tail(cur)} {piece}"
             else:
                 cur = f"{cur}\n\n{piece}" if cur else piece
         if cur:
-            chunks.append(Chunk(len(chunks), cur, sec.heading, sec.page))
+            chunks.append(Chunk(len(chunks), cur, sec.heading, sec.page, sec.extraction))
     return chunks

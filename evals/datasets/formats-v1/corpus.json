@@ -82,5 +82,40 @@
       "all-staff"
     ],
     "status": "current"
+  },
+  "whiteboard.png": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "delivery-photo.jpg": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "contract-scan.pdf": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "quarterly-report.pdf": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "vault-notice.png": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
   }
 }
