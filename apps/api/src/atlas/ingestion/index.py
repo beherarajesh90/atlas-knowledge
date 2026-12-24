@@ -47,18 +47,6 @@ class IndexedChunk:
 class SearchIndex(Protocol):
     async def ensure(self) -> None: ...
     async def upsert(self, chunks: list[IndexedChunk]) -> None: ...
-    async def _log_shard_state(self, c: httpx.AsyncClient) -> None:
-        """A 503 with no shard named means no shard was there to search. Record what the cluster
-        thought of the index at that moment, so the cause can be read from the log."""
-        try:
-            health = await c.get(f"/_cluster/health/{self._name}", params={"level": "shards"})
-            shards = await c.get(f"/_cat/shards/{self._name}", params={"format": "json"})
-            log.warning(
-                "opensearch_shard_state", health=health.text[:1500], shards=shards.text[:1500]
-            )
-        except httpx.HTTPError:
-            log.warning("opensearch_shard_state_unavailable", exc_info=True)
-
     async def delete_other_versions(
         self, tenant_id: uuid.UUID, document_id: uuid.UUID, keep_version: uuid.UUID
     ) -> None: ...
@@ -288,6 +276,18 @@ class OpenSearchIndex:
             out = r.json()
             if out.get("failures") or out.get("version_conflicts"):
                 raise RuntimeError(f"{path} on {self._name} did not apply to every chunk")
+
+    async def _log_shard_state(self, c: httpx.AsyncClient) -> None:
+        """A 503 with no shard named means no shard was there to search. Record what the cluster
+        thought of the index at that moment, so the cause can be read from the log."""
+        try:
+            health = await c.get(f"/_cluster/health/{self._name}", params={"level": "shards"})
+            shards = await c.get(f"/_cat/shards/{self._name}", params={"format": "json"})
+            log.warning(
+                "opensearch_shard_state", health=health.text[:1500], shards=shards.text[:1500]
+            )
+        except httpx.HTTPError:
+            log.warning("opensearch_shard_state_unavailable", exc_info=True)
 
     async def delete_other_versions(
         self, tenant_id: uuid.UUID, document_id: uuid.UUID, keep_version: uuid.UUID
