@@ -44,6 +44,7 @@ test("a picture of text is read, labelled as recognised text, and found in the e
 });
 
 test("an admin turns on picture descriptions, a chart is described, and processing again follows the switch", async ({ browser }) => {
+  test.setTimeout(300_000);
   // The stack runs with a fake vision model here. This checks the wiring from the Settings screen
   // through the worker to the badge on the passage, not what a real model would write.
   const alice = await newSession(browser, "alice", WORKSPACE);
@@ -62,18 +63,19 @@ test("an admin turns on picture descriptions, a chart is described, and processi
   await kim.getByRole("button", { name: "Upload", exact: true }).click();
   await kim.getByRole("button", { name: /revenue-by-quarter/i }).first().click();
   const panel = kim.getByRole("complementary", { name: /Details for revenue-by-quarter/i });
+  // Reading happens in the worker, so look again until the passages are what the step expects.
+  // Each attempt loads the page afresh, because the screen keeps recent answers for a few seconds.
+  let reloadFirst = false; // the panel is freshly open for the first look, and not for later ones
   const showText = async (expectation: () => Promise<void>) => {
     await expect(async () => {
-      const show = panel.getByRole("button", { name: "Show extracted text" });
-      if (await show.isVisible()) await show.click();
-      try {
-        await expectation();
-      } catch (error) {
-        // Close and open the view so the next attempt reads the passages again.
-        await panel.getByRole("button", { name: "Hide extracted text" }).click();
-        throw error;
+      if (reloadFirst) {
+        await kim.reload();
+        await kim.getByRole("button", { name: /revenue-by-quarter/i }).first().click();
       }
-    }).toPass({ timeout: 180_000, intervals: [3000] });
+      reloadFirst = true;
+      await panel.getByRole("button", { name: "Show extracted text" }).click();
+      await expectation();
+    }).toPass({ timeout: 150_000, intervals: [4000] });
   };
   await showText(() => expect(panel.getByText("Described by a model").first()).toBeVisible({ timeout: 4000 }));
   await expect(panel.getByText(/Pictures described by/)).toBeVisible();
