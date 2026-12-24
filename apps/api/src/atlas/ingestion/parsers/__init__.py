@@ -14,18 +14,28 @@ from pathlib import PurePath
 from atlas.ingestion.parsers.base import (
     MAX_COLUMNS,
     MAX_EXPANDED_BYTES,
+    MAX_OCR_PAGES,
     MAX_PAGES,
     MAX_SHEET_ROWS,
     MAX_TEXT_CHARS,
+    OCR_BATCH,
     PARSER_VERSION,
     ParseError,
     Section,
     decode_text,
+    describe_pages,
     has_text_bom,
     looks_binary,
     safe_filename,
 )
 from atlas.ingestion.parsers.html import html_title, parse_eml, parse_html
+from atlas.ingestion.parsers.ocr import (
+    IMAGE_MIMES,
+    check_image,
+    image_frames,
+    read_image_frames,
+    read_pdf_pages,
+)
 from atlas.ingestion.parsers.office import (
     DOCX_MIME,
     PPTX_MIME,
@@ -35,7 +45,7 @@ from atlas.ingestion.parsers.office import (
     parse_pptx,
     parse_xlsx,
 )
-from atlas.ingestion.parsers.pdf import parse_pdf
+from atlas.ingestion.parsers.pdf import parse_pdf, pdf_text_pass
 from atlas.ingestion.parsers.text import parse_csv, parse_json, parse_markdown, parse_plain
 
 __all__ = [
@@ -47,12 +57,18 @@ __all__ = [
     "PARSER_VERSION",
     "SUPPORTED_EXTENSIONS",
     "ParseError",
+    "ParseResult",
     "Section",
+    "TextPass",
     "detect_mime",
     "html_title",
     "locator_label",
+    "finish",
     "parse",
+    "parse_full",
+    "read_scans",
     "safe_filename",
+    "text_pass",
 ]
 
 SOURCE_MIME = "text/x-source"
@@ -115,6 +131,12 @@ _KINDS: dict[str, Kind] = {
     ".htm": Kind("text/html", "section", _page_check),
     ".eml": Kind("message/rfc822", "email", _email_check),
     **{ext: Kind(SOURCE_MIME, "file", _text_check()) for ext in _CODE},
+    ".png": Kind("image/png", "image", lambda d: check_image("image/png", d)),
+    ".jpg": Kind("image/jpeg", "image", lambda d: check_image("image/jpeg", d)),
+    ".jpeg": Kind("image/jpeg", "image", lambda d: check_image("image/jpeg", d)),
+    ".webp": Kind("image/webp", "image", lambda d: check_image("image/webp", d)),
+    ".tif": Kind("image/tiff", "image", lambda d: check_image("image/tiff", d)),
+    ".tiff": Kind("image/tiff", "image", lambda d: check_image("image/tiff", d)),
 }
 SUPPORTED_EXTENSIONS = sorted(_KINDS)
 
@@ -129,8 +151,8 @@ _REFUSED = {
         "Archives are not supported. Upload the files inside it.",
     ),
     **dict.fromkeys(
-        (".png", ".jpg", ".jpeg", ".gif", ".webp", ".tif", ".tiff", ".bmp"),
-        "Images are not supported yet.",
+        (".gif", ".bmp", ".heic", ".svg"),
+        "This image format is not supported. Save it as PNG, JPEG, WebP or TIFF.",
     ),
 }
 
@@ -160,14 +182,89 @@ def detect_mime(filename: str, data: bytes) -> str:
     return kind.mime
 
 
-def parse(mime: str, data: bytes, filename: str | None = None) -> list[Section]:
-    sections = _extract(mime, data, filename)
-    sections = [Section(s.text.strip(), s.heading, s.page) for s in sections if s.text.strip()]
-    if not sections:
-        raise ParseError("no_text", "No readable text was found (scanned files are not supported).")
-    if sum(len(s.text) for s in sections) > MAX_TEXT_CHARS:
+@dataclass(frozen=True)
+class TextPass:
+    """What can be read without text recognition, and which pages or frames need it."""
+
+    sections: list[Section]
+    ocr_pages: list[int]
+    notes: list[str]
+
+
+@dataclass(frozen=True)
+class ParseResult:
+    sections: list[Section]
+    # Plain sentences about what could not be read, such as pages that were skipped.
+    notes: list[str]
+
+
+def text_pass(mime: str, data: bytes, filename: str | None = None) -> TextPass:
+    """The cheap first pass. Images and scanned PDF pages come back as pages to be recognised."""
+    if mime in IMAGE_MIMES:
+        return TextPass([], list(range(1, image_frames(data) + 1)), [])
+    if mime == "application/pdf":
+        sections, scans = pdf_text_pass(data)
+        scan_set = set(scans)
+        kept = [s for s in sections if s.page not in scan_set]
+        notes = []
+        if len(scans) > MAX_OCR_PAGES:
+            extra = scans[MAX_OCR_PAGES:]
+            scans = scans[:MAX_OCR_PAGES]
+            notes.append(
+                f"Pages {describe_pages(extra)} are scans that were not read"
+                f" (the limit is {MAX_OCR_PAGES} scanned pages per file)."
+            )
+        return TextPass(kept, scans, notes)
+    return TextPass(_extract(mime, data, filename), [], [])
+
+
+def read_scans(mime: str, data: bytes, pages: list[int]) -> tuple[list[Section], list[str]]:
+    """Recognise the text on the given pages or frames. Returns sections and notes."""
+    if mime in IMAGE_MIMES:
+        return read_image_frames(data, pages), []
+    return read_pdf_pages(data, pages)
+
+
+def finish(sections: list[Section], notes: list[str]) -> ParseResult:
+    """Order, trim and check the sections that came out of the passes."""
+    kept = [
+        Section(s.text.strip(), s.heading, s.page, s.extraction) for s in sections if s.text.strip()
+    ]
+    if not kept:
+        raise ParseError("no_text", "No readable text was found in this file.")
+    if sum(len(s.text) for s in kept) > MAX_TEXT_CHARS:
         raise ParseError("too_much_text", "The file contains too much text.")
-    return sections
+    return ParseResult(kept, notes)
+
+
+def merge_pages(sections: list[Section]) -> list[Section]:
+    """PDF sections in page order, with recognised pages back among the ones read directly."""
+    return sorted(sections, key=lambda s: s.page or 0)
+
+
+def parse_full(mime: str, data: bytes, filename: str | None = None) -> ParseResult:
+    """Everything in one process: the text pass, then recognition of the pages that need it."""
+    first = text_pass(mime, data, filename)
+    sections = list(first.sections)
+    notes = list(first.notes)
+    for start in range(0, len(first.ocr_pages), OCR_BATCH):
+        batch = first.ocr_pages[start : start + OCR_BATCH]
+        try:
+            got, more = read_scans(mime, data, batch)
+        except ParseError as exc:
+            if mime in IMAGE_MIMES or exc.code == "ocr_unavailable":
+                raise
+            notes.append(f"Pages {describe_pages(batch)} could not be read.")
+            continue
+        sections += got
+        notes += more
+    if first.ocr_pages and mime == "application/pdf":
+        sections = merge_pages(sections)
+    return finish(sections, notes)
+
+
+def parse(mime: str, data: bytes, filename: str | None = None) -> list[Section]:
+    return parse_full(mime, data, filename).sections
 
 
 def _extract(mime: str, data: bytes, filename: str | None) -> list[Section]:

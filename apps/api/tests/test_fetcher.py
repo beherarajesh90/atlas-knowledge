@@ -316,6 +316,8 @@ async def test_a_slow_site_hits_the_overall_deadline() -> None:
         ("http://a.test/files/report.pdf", "application/octet-stream", "report.pdf"),
         ("http://a.test/README.md", "text/plain", "README.md"),
         ("http://a.test/data.csv", "text/csv", "data.csv"),
+        ("http://a.test/photos/board", "image/png", "board.png"),
+        ("http://a.test/photos/scan.jpeg", "application/octet-stream", "scan.jpeg"),
         ("http://a.test/notes.txt", "text/plain", "notes.txt"),
         ("http://a.test/../../etc/passwd", "text/plain", "passwd.txt"),
     ],
@@ -327,7 +329,7 @@ def test_file_names_match_the_content(url: str, ctype: str, expected: str) -> No
 @pytest.mark.parametrize(
     ("url", "ctype"),
     [
-        ("http://a.test/x.png", "image/png"),
+        ("http://a.test/x.gif", "image/gif"),
         ("http://a.test/x", "application/octet-stream"),
         ("http://a.test/x.exe", "application/octet-stream"),
         ("http://a.test/x.zip", "application/zip"),

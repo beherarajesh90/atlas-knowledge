@@ -268,7 +268,7 @@ def test_utf16_text_with_a_byte_order_mark() -> None:
         ("a.xls", "Save the file as .docx"),
         ("a.xlsm", "macros"),
         ("a.zip", "Archives"),
-        ("a.png", "Images"),
+        ("a.gif", "Save it as PNG"),
         ("a.exe", "Supported types"),
     ],
 )

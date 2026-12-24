@@ -105,7 +105,7 @@ async def test_unsupported_pages_are_refused_with_a_reason(runtime, org) -> None
     runtime.fetcher = Fetcher(
         settings(),
         resolver=resolver,
-        inner=Scripted({PUBLIC: page(b"\x89PNG", ctype="image/png")}),
+        inner=Scripted({PUBLIC: page(b"GIF89a", ctype="image/gif")}),
     )
     resp = await add(org["kim"], org["tenant"])
     assert resp.status_code == 422 and resp.json()["code"] == "unsupported_content_type"

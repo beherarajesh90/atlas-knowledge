@@ -13,7 +13,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import PurePath
 
-PARSER_VERSION = "parsers-2"
+PARSER_VERSION = "parsers-3"
 MAX_PAGES = 500
 MAX_EXPANDED_BYTES = 100 * 1024 * 1024
 MAX_ZIP_ENTRIES = 10_000
@@ -22,6 +22,17 @@ MAX_SHEET_ROWS = 50_000
 MAX_COLUMNS = 200
 # Sections stay under the chunk size so a group of table rows becomes one passage.
 SECTION_BUDGET = 1000
+
+# Text recognition (images and scanned pages). See docs/design/0.2.1-images-and-scans.md.
+MAX_OCR_PAGES = 50
+MAX_IMAGE_FRAMES = 20
+MAX_IMAGE_PIXELS = 40_000_000
+OCR_BATCH = 5
+OCR_MIN_CONFIDENCE = 0.5
+OCR_LONG_SIDE = 3000
+OCR_DPI = 200
+SCAN_MAX_TEXT_CHARS = 20
+SCAN_MIN_IMAGE_COVERAGE = 0.5
 
 
 class ParseError(Exception):
@@ -38,6 +49,21 @@ class Section:
     text: str
     heading: str | None = None
     page: int | None = None
+    # How the text was obtained. None means it was read directly from the file; "ocr" means it
+    # was recognised from pixels and may contain mistakes.
+    extraction: str | None = None
+
+
+def describe_pages(pages: Iterable[int]) -> str:
+    """[1, 2, 3, 7, 9, 10] -> "1 to 3, 7, 9 to 10"."""
+    ordered = sorted(set(pages))
+    runs: list[tuple[int, int]] = []
+    for p in ordered:
+        if runs and p == runs[-1][1] + 1:
+            runs[-1] = (runs[-1][0], p)
+        else:
+            runs.append((p, p))
+    return ", ".join(str(a) if a == b else f"{a} to {b}" for a, b in runs)
 
 
 def safe_filename(name: str) -> str:

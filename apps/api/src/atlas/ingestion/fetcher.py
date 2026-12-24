@@ -54,6 +54,10 @@ _BY_TYPE = {
     XLSX_MIME: ".xlsx",
     PPTX_MIME: ".pptx",
     "message/rfc822": ".eml",
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+    "image/webp": ".webp",
+    "image/tiff": ".tif",
 }
 _GENERIC = {"", "application/octet-stream", "binary/octet-stream"}
 _NAT64 = ipaddress.ip_network("64:ff9b::/96")
