@@ -79,6 +79,23 @@ def _filter(tenant_id: uuid.UUID, principals: list[str]) -> dict[str, Any]:
     }
 
 
+def _raise_for_status(r: httpx.Response) -> None:
+    """Like `raise_for_status`, but the reason the server gave is logged first.
+
+    OpenSearch explains a failure in the response body (which shard, which error). The status
+    line alone, such as a bare 503, is not enough to find the cause.
+    """
+    if r.is_error:
+        log.warning(
+            "opensearch_error",
+            status=r.status_code,
+            method=r.request.method,
+            path=r.request.url.path,
+            body=r.text[:2000],
+        )
+    r.raise_for_status()
+
+
 class _Shared:
     """Lets `async with index._client() as c` borrow a shared client without closing it."""
 
@@ -188,7 +205,7 @@ class OpenSearchIndex:
             r = await c.put(f"/{self._name}", json=body)
             if r.status_code >= 400:
                 if "resource_already_exists" not in r.text:
-                    r.raise_for_status()
+                    _raise_for_status(r)
                 existing = (await c.get(f"/{self._name}/_mapping")).json()
                 meta = existing[self._name]["mappings"].get("_meta", {})
                 if self._model_id and meta.get("embedding_model") != self._model_id:
@@ -210,7 +227,7 @@ class OpenSearchIndex:
         async with self._client() as c:
             r = await c.delete(f"/{self._name}")
             if r.status_code not in (200, 404):
-                r.raise_for_status()
+                _raise_for_status(r)
         self._ready = False
 
     async def upsert(self, chunks: list[IndexedChunk]) -> None:
@@ -239,7 +256,7 @@ class OpenSearchIndex:
                 content="\n".join(lines) + "\n",
                 headers={"Content-Type": "application/x-ndjson"},
             )
-            r.raise_for_status()
+            _raise_for_status(r)
             if r.json().get("errors"):
                 raise RuntimeError("bulk indexing reported item errors")
 
@@ -251,9 +268,9 @@ class OpenSearchIndex:
         silently ignored, because the outbox row is marked done when this returns.
         """
         async with self._client() as c:
-            (await c.post(f"/{self._name}/_refresh")).raise_for_status()
+            _raise_for_status(await c.post(f"/{self._name}/_refresh"))
             r = await c.post(f"/{self._name}/{path}?refresh={self._refresh}", json=body)
-            r.raise_for_status()
+            _raise_for_status(r)
             out = r.json()
             if out.get("failures") or out.get("version_conflicts"):
                 raise RuntimeError(f"{path} on {self._name} did not apply to every chunk")
@@ -335,7 +352,7 @@ class OpenSearchIndex:
             r = await c.post(f"/{self._name}/_search", json={**body, "_source": False})
             if r.status_code == 404 and "index_not_found" in r.text:
                 return []  # nothing has been ingested yet
-            r.raise_for_status()
+            _raise_for_status(r)
         return [(uuid.UUID(h["_id"]), float(h["_score"])) for h in r.json()["hits"]["hits"]]
 
     async def bm25(
@@ -445,8 +462,13 @@ class MemoryIndex:
         self, tenant_id: uuid.UUID, principals: list[str], query: str, k: int
     ) -> list[tuple[uuid.UUID, float]]:
         q = set(_words(query))
+        # The heading counts for more than the body, as in the OpenSearch query.
         scored = [
-            (len(q & set(_words(v.text))), v.chunk_id) for v in self._visible(tenant_id, principals)
+            (
+                len(q & set(_words(v.text))) + 1.5 * len(q & set(_words(v.section or ""))),
+                v.chunk_id,
+            )
+            for v in self._visible(tenant_id, principals)
         ]
         return [(i, float(s)) for s, i in sorted(scored, key=lambda x: -x[0])[:k] if s > 0]
 
