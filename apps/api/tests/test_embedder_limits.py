@@ -89,4 +89,4 @@ def test_search_connections_of_finished_event_loops_are_dropped() -> None:
     for _ in range(5):  # five jobs, five loops, one after another
         asyncio.run(use())
     asyncio.run(use())
-    assert len(index._clients) == 1
+    assert len(index._pool._clients) == 1

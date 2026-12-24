@@ -7,7 +7,6 @@ prefilter only: Postgres is rechecked before anything is returned, so a lagging 
 results but cannot reveal them.
 """
 
-import asyncio
 import json
 import math
 import re
@@ -17,6 +16,8 @@ from typing import Any, Protocol
 
 import httpx
 import structlog
+
+from atlas.ingestion._http import LoopClients, _Shared
 
 log = structlog.get_logger()
 
@@ -96,19 +97,6 @@ def _raise_for_status(r: httpx.Response) -> None:
     r.raise_for_status()
 
 
-class _Shared:
-    """Lets `async with index._client() as c` borrow a shared client without closing it."""
-
-    def __init__(self, client: httpx.AsyncClient) -> None:
-        self._client = client
-
-    async def __aenter__(self) -> httpx.AsyncClient:
-        return self._client
-
-    async def __aexit__(self, *exc: object) -> None:
-        return None
-
-
 class OpenSearchIndex:
     def __init__(
         self, url: str, name: str, dimension: int, *, refresh: bool = False, model_id: str = ""
@@ -119,27 +107,10 @@ class OpenSearchIndex:
         self._dim = dimension
         self._refresh = "true" if refresh else "false"
         self._ready = False
-        self._clients: dict[asyncio.AbstractEventLoop, httpx.AsyncClient] = {}
+        self._pool = LoopClients(self._url)
 
-    def _client(self) -> "_Shared":
-        """One connection pool per live event loop, reused by every call.
-
-        Building a client for each call costs several milliseconds of CPU (it loads the TLS
-        certificates even for a plain http address), which capped search at about 25 requests a
-        second on one core. A client belongs to the loop that made it. The API has one loop for its
-        whole life, but the worker starts a new loop for every job, so clients whose loop has
-        closed are dropped here, and their sockets close with them.
-        """
-        for old in [loop for loop in self._clients if loop.is_closed()]:
-            del self._clients[old]
-        loop = asyncio.get_running_loop()
-        client = self._clients.get(loop)
-        if client is None:
-            client = httpx.AsyncClient(
-                base_url=self._url, timeout=30, limits=httpx.Limits(max_connections=64)
-            )
-            self._clients[loop] = client
-        return _Shared(client)
+    def _client(self) -> _Shared:
+        return self._pool.client()
 
     async def ensure(self) -> None:
         if self._ready:
@@ -395,6 +366,8 @@ class OpenSearchIndex:
         self, tenant_id: uuid.UUID, principals: list[str], vector: list[float], k: int
     ) -> list[tuple[uuid.UUID, float]]:
         """Scores are cosine similarity mapped to 0..1 (OpenSearch's cosinesimil convention)."""
+        if not any(vector):
+            return []  # a zero vector has no direction, and OpenSearch refuses it with a 400
         return await self._ids(
             {
                 "size": k,
@@ -489,6 +462,9 @@ class MemoryIndex:
     async def knn(
         self, tenant_id: uuid.UUID, principals: list[str], vector: list[float], k: int
     ) -> list[tuple[uuid.UUID, float]]:
+        if not any(vector):
+            return []
+
         def cos(a: list[float], b: list[float]) -> float:
             return sum(x * y for x, y in zip(a, b, strict=True)) / (
                 math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)) or 1.0

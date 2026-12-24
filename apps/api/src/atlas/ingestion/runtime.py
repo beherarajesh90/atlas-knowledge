@@ -10,6 +10,7 @@ from atlas.config import Settings
 from atlas.ingestion.embeddings import Embedder, make_embedder
 from atlas.ingestion.fetcher import Fetcher
 from atlas.ingestion.index import OpenSearchIndex, SearchIndex
+from atlas.ingestion.qdrant_index import QdrantIndex
 from atlas.ingestion.storage import ObjectStore, S3Store
 from atlas.rag.llm import LLM, FakeLLM, make_llm
 from atlas.rag.rerank import NoopReranker, Reranker
@@ -60,16 +61,27 @@ def default_dispatch(tenant_id: uuid.UUID, job_id: uuid.UUID) -> None:
         log.warning("dispatch_failed", job_id=str(job_id), exc_info=True)
 
 
+def make_index(settings: Settings, model_id: str) -> SearchIndex:
+    if settings.search_backend == "qdrant":
+        return QdrantIndex(
+            settings.qdrant_url,
+            settings.index_name,
+            settings.embedding_dimension,
+            model_id=model_id,
+        )
+    return OpenSearchIndex(
+        settings.opensearch_url,
+        settings.index_name,
+        settings.embedding_dimension,
+        model_id=model_id,
+    )
+
+
 def build_runtime(settings: Settings) -> Runtime:
     embedder = make_embedder(settings)
     return Runtime(
         store=S3Store(settings),
-        index=OpenSearchIndex(
-            settings.opensearch_url,
-            settings.index_name,
-            settings.embedding_dimension,
-            model_id=embedder.model_id,
-        ),
+        index=make_index(settings, embedder.model_id),
         embedder=embedder,
         dispatch=default_dispatch,
         llm=make_llm(settings),

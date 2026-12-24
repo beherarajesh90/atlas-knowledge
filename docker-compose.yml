@@ -105,6 +105,20 @@ services:
       timeout: 5s
       retries: 30
 
+  # The second search backend (ATLAS_SEARCH_BACKEND=qdrant). It only starts with the "qdrant"
+  # profile: `docker compose --profile qdrant up -d qdrant`. See docs/design/0.3-measured-retrieval.md.
+  qdrant:
+    image: qdrant/qdrant:v1.21.0
+    profiles: ["qdrant"]
+    ports: ["127.0.0.1:6333:6333"]
+    volumes: [qdata:/qdrant/storage]
+    healthcheck:
+      # The image has no curl or wget, so open the port with bash.
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333 && printf \"GET /readyz HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q \"200\" <&3'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
   # S3-compatible object store. MinIO's community edition stopped shipping images in Oct 2025 and is
   # in maintenance mode, so Atlas uses SeaweedFS (Apache-2.0). See docs/adr/0006.
   seaweedfs:
@@ -251,4 +265,5 @@ volumes:
   pgdata:
   redisdata:
   osdata:
+  qdata:
   s3data:

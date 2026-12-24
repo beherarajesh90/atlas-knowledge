@@ -1,0 +1,329 @@
+"""The search index on Qdrant: the same contract as `OpenSearchIndex`, over Qdrant's REST API.
+
+One collection of chunks. Each point has a dense vector and a payload with `tenant_id`,
+`principals` (who may read the document: user:<id>, group:<id>, workspace:<tenant>), the document
+and version ids, the passage text and its heading. Every query filters on the tenant and on any of
+the caller's principals inside the search itself, so a restricted caller still gets a full page.
+Postgres is rechecked before anything is returned, so an index that lags can hide results but
+cannot reveal them.
+
+Keyword search is Qdrant's own BM25 over a full-text index with the `code` tokenizer (Qdrant
+1.20 and later), which splits identifiers such as session_timeout_minutes or maxLoginAttempts at
+underscores and case changes as the OpenSearch analyzer does. The heading is a second full-text
+field. OpenSearch ranks a chunk by its best field with the heading's score multiplied by 1.5, so
+the two fields are searched in one batch request and combined the same way.
+"""
+
+import uuid
+from dataclasses import dataclass
+from typing import Any
+
+import httpx
+import structlog
+
+from atlas.ingestion._http import LoopClients, _Shared
+from atlas.ingestion.index import IndexedChunk, _raise_for_status
+
+log = structlog.get_logger()
+
+# Bump when the keyword settings change. An older collection keeps working but needs a rebuild.
+TEXT_ANALYSIS = "qdrant-code-1"
+HEADING_BOOST = 1.5
+DENSE = "dense"
+
+
+@dataclass(frozen=True)
+class QdrantSettings:
+    """What the benchmark varies. The defaults are Qdrant's own until measurement says otherwise."""
+
+    m: int = 16
+    ef_construct: int = 100
+    payload_m: int | None = None
+    full_scan_threshold: int | None = None
+    ef_search: int | None = None
+    acorn: bool = False
+    quantization: str | None = None  # None, "scalar" or "binary"
+    rescore: bool = True
+    oversampling: float = 2.0
+    on_disk_vectors: bool = False
+
+
+def _match_tenant(tenant_id: uuid.UUID, principals: list[str]) -> dict[str, Any]:
+    return {
+        "must": [
+            {"key": "tenant_id", "match": {"value": str(tenant_id)}},
+            {"key": "principals", "match": {"any": principals}},
+        ]
+    }
+
+
+class QdrantIndex:
+    def __init__(
+        self,
+        url: str,
+        name: str,
+        dimension: int,
+        *,
+        model_id: str = "",
+        settings: QdrantSettings | None = None,
+    ) -> None:
+        self._name = name
+        self._dim = dimension
+        self._model_id = model_id
+        self._cfg = settings or QdrantSettings()
+        self._ready = False
+        self._pool = LoopClients(url)
+
+    def _client(self) -> _Shared:
+        return self._pool.client()
+
+    def _collection_body(self) -> dict[str, Any]:
+        cfg = self._cfg
+        dense: dict[str, Any] = {
+            "size": self._dim,
+            "distance": "Cosine",
+            "hnsw_config": {"m": cfg.m, "ef_construct": cfg.ef_construct},
+            "on_disk": cfg.on_disk_vectors,
+        }
+        if cfg.full_scan_threshold is not None:
+            dense["hnsw_config"]["full_scan_threshold"] = cfg.full_scan_threshold
+        if cfg.payload_m is not None:
+            dense["hnsw_config"]["payload_m"] = cfg.payload_m
+        body: dict[str, Any] = {
+            "vectors": {DENSE: dense},
+            # The embedding model is part of the collection: vectors from two models in one
+            # collection would be compared as if they meant the same thing.
+            "metadata": {"embedding_model": self._model_id, "text_analysis": TEXT_ANALYSIS},
+        }
+        if cfg.quantization == "scalar":
+            body["quantization_config"] = {"scalar": {"type": "int8", "quantile": 0.99}}
+        elif cfg.quantization == "binary":
+            body["quantization_config"] = {"binary": {}}
+        return body
+
+    async def _create_payload_indexes(self, c: httpx.AsyncClient) -> None:
+        """Before any point is written: the graph only gains filter-aware links when it is built
+        after the indexes exist. Document and version are looked up by delete and update requests,
+        not by search, so they get an index but no extra graph links."""
+        text_schema = {
+            "type": "text",
+            "tokenizer": "code",
+            "lowercase": True,
+            "scoring": {"type": "bm25"},
+        }
+        indexes: list[tuple[str, dict[str, Any]]] = [
+            ("tenant_id", {"type": "keyword", "is_tenant": True}),
+            ("principals", {"type": "keyword"}),
+            ("document_id", {"type": "keyword", "enable_hnsw": False}),
+            ("version_id", {"type": "keyword", "enable_hnsw": False}),
+            ("text", text_schema),
+            ("section", text_schema),
+        ]
+        for field, schema in indexes:
+            _raise_for_status(
+                await c.put(
+                    f"/collections/{self._name}/index",
+                    params={"wait": "true"},
+                    json={"field_name": field, "field_schema": schema},
+                )
+            )
+
+    async def ensure(self) -> None:
+        if self._ready:
+            return
+        async with self._client() as c:
+            r = await c.get(f"/collections/{self._name}")
+            if r.status_code == 404:
+                made = await c.put(f"/collections/{self._name}", json=self._collection_body())
+                if made.status_code >= 400 and "already exists" not in made.text:
+                    _raise_for_status(made)
+                if made.status_code < 400:
+                    await self._create_payload_indexes(c)
+                r = await c.get(f"/collections/{self._name}")
+            _raise_for_status(r)
+            meta = r.json()["result"]["config"].get("metadata") or {}
+            if self._model_id and meta.get("embedding_model") != self._model_id:
+                raise RuntimeError(
+                    f"index {self._name} holds vectors from {meta.get('embedding_model')!r}, "
+                    f"not {self._model_id!r}. Use a new index name and re-ingest."
+                )
+            if meta.get("text_analysis") != TEXT_ANALYSIS:
+                log.warning(
+                    "index_text_analysis_outdated",
+                    index=self._name,
+                    fix="python -m atlas.reindex --wipe",
+                )
+        self._ready = True
+
+    async def drop(self) -> None:
+        """Delete the whole collection. It is derived data, rebuilt by `python -m atlas.reindex`."""
+        async with self._client() as c:
+            r = await c.delete(f"/collections/{self._name}")
+            if r.status_code not in (200, 404):
+                _raise_for_status(r)
+        self._ready = False
+
+    async def upsert(self, chunks: list[IndexedChunk]) -> None:
+        if not chunks:
+            return
+        points = [
+            {
+                "id": str(ch.chunk_id),
+                "vector": {DENSE: ch.embedding},
+                "payload": {
+                    "tenant_id": str(ch.tenant_id),
+                    "document_id": str(ch.document_id),
+                    "version_id": str(ch.version_id),
+                    "ordinal": ch.ordinal,
+                    "text": ch.text,
+                    "section": ch.section or "",
+                    "principals": ch.principals,
+                },
+            }
+            for ch in chunks
+        ]
+        async with self._client() as c:
+            # wait=true: the points are searchable when this returns, as the outbox expects.
+            _raise_for_status(
+                await c.put(
+                    f"/collections/{self._name}/points",
+                    params={"wait": "true"},
+                    json={"points": points},
+                )
+            )
+
+    async def _delete(self, flt: dict[str, Any]) -> None:
+        async with self._client() as c:
+            r = await c.post(
+                f"/collections/{self._name}/points/delete",
+                params={"wait": "true"},
+                json={"filter": flt},
+            )
+            if r.status_code == 404:
+                return  # nothing was ever indexed
+            _raise_for_status(r)
+
+    async def delete_other_versions(
+        self, tenant_id: uuid.UUID, document_id: uuid.UUID, keep_version: uuid.UUID
+    ) -> None:
+        await self._delete(
+            {
+                "must": [
+                    {"key": "tenant_id", "match": {"value": str(tenant_id)}},
+                    {"key": "document_id", "match": {"value": str(document_id)}},
+                ],
+                "must_not": [{"key": "version_id", "match": {"value": str(keep_version)}}],
+            }
+        )
+
+    async def delete_unlisted(
+        self, tenant_id: uuid.UUID, version_id: uuid.UUID, keep: list[uuid.UUID]
+    ) -> None:
+        await self._delete(
+            {
+                "must": [
+                    {"key": "tenant_id", "match": {"value": str(tenant_id)}},
+                    {"key": "version_id", "match": {"value": str(version_id)}},
+                ],
+                "must_not": [{"has_id": [str(k) for k in keep]}],
+            }
+        )
+
+    async def delete_document(self, tenant_id: uuid.UUID, document_id: uuid.UUID) -> None:
+        await self._delete(
+            {
+                "must": [
+                    {"key": "tenant_id", "match": {"value": str(tenant_id)}},
+                    {"key": "document_id", "match": {"value": str(document_id)}},
+                ]
+            }
+        )
+
+    async def set_principals(
+        self, tenant_id: uuid.UUID, document_id: uuid.UUID, principals: list[str]
+    ) -> None:
+        async with self._client() as c:
+            r = await c.post(
+                f"/collections/{self._name}/points/payload",
+                params={"wait": "true"},
+                json={
+                    "payload": {"principals": principals},
+                    "filter": {
+                        "must": [
+                            {"key": "tenant_id", "match": {"value": str(tenant_id)}},
+                            {"key": "document_id", "match": {"value": str(document_id)}},
+                        ]
+                    },
+                },
+            )
+            if r.status_code == 404:
+                return
+            _raise_for_status(r)
+
+    async def bm25(
+        self, tenant_id: uuid.UUID, principals: list[str], query: str, k: int
+    ) -> list[tuple[uuid.UUID, float]]:
+        if not principals or not query.strip():
+            return []
+        flt = _match_tenant(tenant_id, principals)
+
+        def search(field: str) -> dict[str, Any]:
+            return {
+                "query": {"text": {"query": query, "scoring": {"bm25": {"k": 1.2, "b": 0.75}}}},
+                "using": field,
+                "filter": flt,
+                "limit": k,
+            }
+
+        async with self._client() as c:
+            r = await c.post(
+                f"/collections/{self._name}/points/query/batch",
+                json={"searches": [search("text"), search("section")]},
+            )
+            if r.status_code == 404:
+                return []  # nothing has been ingested yet
+            _raise_for_status(r)
+        best: dict[str, float] = {}
+        for boost, part in zip((1.0, HEADING_BOOST), r.json()["result"], strict=True):
+            for hit in part["points"]:
+                score = float(hit["score"]) * boost
+                if score > best.get(hit["id"], 0.0):
+                    best[hit["id"]] = score
+        ranked = sorted(best.items(), key=lambda kv: (-kv[1], kv[0]))[:k]
+        return [(uuid.UUID(i), s) for i, s in ranked]
+
+    def _search_params(self) -> dict[str, Any]:
+        cfg = self._cfg
+        params: dict[str, Any] = {}
+        if cfg.ef_search is not None:
+            params["hnsw_ef"] = cfg.ef_search
+        if cfg.acorn:
+            params["acorn"] = {"enable": True}
+        if cfg.quantization:
+            params["quantization"] = {"rescore": cfg.rescore, "oversampling": cfg.oversampling}
+        return params
+
+    async def knn(
+        self, tenant_id: uuid.UUID, principals: list[str], vector: list[float], k: int
+    ) -> list[tuple[uuid.UUID, float]]:
+        """Scores are cosine similarity mapped to 0..1, as OpenSearch's cosinesimil does."""
+        if not principals or not any(vector):
+            return []  # nobody to match, or a zero vector, which has no direction
+        body: dict[str, Any] = {
+            "query": vector,
+            "using": DENSE,
+            "filter": _match_tenant(tenant_id, principals),
+            "limit": k,
+        }
+        params = self._search_params()
+        if params:
+            body["params"] = params
+        async with self._client() as c:
+            r = await c.post(f"/collections/{self._name}/points/query", json=body)
+            if r.status_code == 404:
+                return []
+            _raise_for_status(r)
+        return [
+            (uuid.UUID(h["id"]), (1.0 + float(h["score"])) / 2.0)
+            for h in r.json()["result"]["points"]
+        ]

@@ -16,7 +16,11 @@ class Settings(BaseSettings):
     # Dependencies. DSNs carry credentials, so they have no defaults and are never logged.
     database_url: str = Field(default="", repr=False)
     redis_url: str = Field(default="", repr=False)
+    # Which engine holds the search index. Changing it means rebuilding the index from Postgres:
+    # python -m atlas.reindex --wipe
+    search_backend: Literal["opensearch", "qdrant"] = "opensearch"
     opensearch_url: str = "http://localhost:9200"
+    qdrant_url: str = "http://localhost:6333"
     storage_health_url: str = ""
 
     # Object storage (S3 API). Credentials have no defaults.

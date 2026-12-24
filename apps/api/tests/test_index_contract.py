@@ -1,8 +1,9 @@
 """What every search backend must do, run against each one that is reachable.
 
-The in-memory index always runs. OpenSearch runs when it is reachable (or must, when
-`ATLAS_TEST_OPENSEARCH_URL` is set, as in CI). A backend added later joins the `backend`
-fixture and has to pass the same tests, including the ones about who may see what.
+The in-memory index always runs. OpenSearch and Qdrant run when they are reachable (or must,
+when `ATLAS_TEST_OPENSEARCH_URL` or `ATLAS_TEST_QDRANT_URL` is set, as in CI). A backend added
+later joins the `index` fixture and has to pass the same tests, including the ones about who may
+see what.
 """
 
 import os
@@ -13,31 +14,43 @@ import httpx
 import pytest
 
 from atlas.ingestion.index import IndexedChunk, MemoryIndex, OpenSearchIndex, SearchIndex
+from atlas.ingestion.qdrant_index import QdrantIndex
 
 OPENSEARCH_URL = os.environ.get("ATLAS_TEST_OPENSEARCH_URL", "http://127.0.0.1:9200")
+QDRANT_URL = os.environ.get("ATLAS_TEST_QDRANT_URL", "http://127.0.0.1:6333")
 NEAR = [1.0, 0.0, 0.0, 0.0]
 FAR = [0.0, 1.0, 0.0, 0.0]
 MID = [0.7, 0.7, 0.0, 0.0]
 
 
-@pytest.fixture(params=["memory", "opensearch"])
+async def _reachable(url: str, variable: str, name: str) -> None:
+    try:
+        async with httpx.AsyncClient(timeout=2) as c:
+            (await c.get(url)).raise_for_status()
+    except httpx.HTTPError as exc:
+        if os.environ.get(variable):
+            pytest.fail(f"{name} not reachable: {exc}")
+        pytest.skip(f"{name} not reachable at {url}")
+
+
+@pytest.fixture(params=["memory", "opensearch", "qdrant"])
 async def index(request: pytest.FixtureRequest) -> AsyncIterator[SearchIndex]:
     if request.param == "memory":
         yield MemoryIndex()
-        return
-    try:
-        async with httpx.AsyncClient(timeout=2) as c:
-            (await c.get(OPENSEARCH_URL)).raise_for_status()
-    except httpx.HTTPError as exc:
-        if os.environ.get("ATLAS_TEST_OPENSEARCH_URL"):
-            pytest.fail(f"OpenSearch not reachable: {exc}")
-        pytest.skip(f"OpenSearch not reachable at {OPENSEARCH_URL}")
-    name = f"atlas-test-{uuid.uuid4().hex[:8]}"
-    idx = OpenSearchIndex(OPENSEARCH_URL, name, 4, refresh=True)
-    await idx.ensure()
-    yield idx
-    async with httpx.AsyncClient(timeout=5) as c:
-        await c.delete(f"{OPENSEARCH_URL}/{name}")
+    elif request.param == "opensearch":
+        await _reachable(OPENSEARCH_URL, "ATLAS_TEST_OPENSEARCH_URL", "OpenSearch")
+        name = f"atlas-test-{uuid.uuid4().hex[:8]}"
+        idx = OpenSearchIndex(OPENSEARCH_URL, name, 4, refresh=True)
+        await idx.ensure()
+        yield idx
+        async with httpx.AsyncClient(timeout=5) as c:
+            await c.delete(f"{OPENSEARCH_URL}/{name}")
+    else:
+        await _reachable(QDRANT_URL, "ATLAS_TEST_QDRANT_URL", "Qdrant")
+        qdrant = QdrantIndex(QDRANT_URL, f"atlas-test-{uuid.uuid4().hex[:8]}", 4)
+        await qdrant.ensure()
+        yield qdrant
+        await qdrant.drop()
 
 
 def chunk(
@@ -79,6 +92,14 @@ async def test_a_chunk_is_found_by_its_words_and_by_its_vector(index: SearchInde
     assert [i for i, _ in got] == [a.chunk_id, b.chunk_id]  # nearest first
     assert all(0.0 <= s <= 1.0 for _, s in got)
     assert got[0][1] > got[1][1]
+
+
+async def test_a_vector_with_no_direction_finds_nothing_and_does_not_fail(
+    index: SearchIndex,
+) -> None:
+    t = uuid.uuid4()
+    await index.upsert([chunk(t, uuid.uuid4(), NEAR, ["user:a"], text="something")])
+    assert await index.knn(t, ["user:a"], [0.0, 0.0, 0.0, 0.0], 5) == []
 
 
 async def test_nothing_comes_back_from_an_empty_index_or_an_empty_query(

@@ -52,6 +52,11 @@ async def check_opensearch(settings: Settings) -> None:
             raise RuntimeError("cluster red")
 
 
+async def check_qdrant(settings: Settings) -> None:
+    async with httpx.AsyncClient(timeout=settings.readiness_timeout_seconds) as client:
+        (await client.get(f"{settings.qdrant_url.rstrip('/')}/readyz")).raise_for_status()
+
+
 async def check_storage(settings: Settings) -> None:
     if not settings.storage_health_url:
         raise RuntimeError("not configured")
@@ -63,6 +68,7 @@ async def check_storage(settings: Settings) -> None:
 CHECKS: dict[str, Check] = {
     "postgres": check_postgres,
     "opensearch": check_opensearch,
+    "qdrant": check_qdrant,
     "redis": check_redis,
     "storage": check_storage,
 }
@@ -84,7 +90,10 @@ async def live() -> dict[str, str]:
 
 @router.get("/ready")
 async def ready(settings: Settings = Depends(get_settings)) -> JSONResponse:
-    results = await asyncio.gather(*(_run(n, c, settings) for n, c in CHECKS.items()))
+    # Only the engine that holds the index is checked; the other one may not be running at all.
+    unused = {"opensearch", "qdrant"} - {settings.search_backend}
+    active = {n: c for n, c in CHECKS.items() if n not in unused}
+    results = await asyncio.gather(*(_run(n, c, settings) for n, c in active.items()))
     deps = {name: ("ok" if ok else "unavailable") for name, ok in results}
     all_ok = all(ok for _, ok in results)
     return JSONResponse(
