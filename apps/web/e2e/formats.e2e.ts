@@ -77,8 +77,12 @@ test("an admin turns on picture descriptions, a chart is described, and processi
       await expectation();
     }).toPass({ timeout: 150_000, intervals: [4000] });
   };
-  await showText(() => expect(panel.getByText("Described by a model").first()).toBeVisible({ timeout: 4000 }));
-  await expect(panel.getByText(/Pictures described by/)).toBeVisible();
+  // The note about which model described the pictures comes from the version list, which the
+  // screen may have fetched before the worker finished, so it is awaited in the same loop.
+  await showText(async () => {
+    await expect(panel.getByText("Described by a model").first()).toBeVisible({ timeout: 4000 });
+    await expect(panel.getByText(/Pictures described by/)).toBeVisible({ timeout: 4000 });
+  });
 
   // Turn it off and read the file again: the descriptions go.
   await alice.reload();
