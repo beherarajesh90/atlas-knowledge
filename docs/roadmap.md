@@ -35,6 +35,7 @@ Permissions work the same for every format: a URL or a spreadsheet is shared and
 - Query rewriting for follow-up questions.
 - Contextual retrieval: a short per-chunk sentence about where it sits in its document, indexed in both BM25 and vector search, optional per workspace.
 - Parsing depth: header and footer removal for PDFs, tables that stay together, token-based chunk sizes and parent-child chunks.
+- A second search backend, Qdrant, behind the same index interface as OpenSearch, with keyword search done through sparse vectors. The permission tests and the adversarial suite run against both backends. Both are benchmarked on the synthetic corpus for recall against exact search, filtered recall at 100%, 10% and 1% visibility, latency percentiles, memory, build time and operating weight. An ADR records the result. OpenSearch stays the default unless the numbers say otherwise.
 - Each upgrade is kept only if it improves the v4 results.
 
 ## Stage 3: Agentic mode (version 0.4.0)
