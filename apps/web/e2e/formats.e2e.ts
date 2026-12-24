@@ -26,7 +26,7 @@ test("a picture of text is read, labelled as recognised text, and found in the e
   const kim = await newSession(browser, "kim", WORKSPACE);
   await open(kim, "Documents");
   await kim
-    .getByLabel("File")
+    .getByLabel("File", { exact: true })
     .setInputFiles("../../evals/datasets/formats-v1/corpus/whiteboard.png");
   await kim.getByRole("button", { name: "Upload" }).click();
   await kim.getByRole("button", { name: /whiteboard/i }).first().click();

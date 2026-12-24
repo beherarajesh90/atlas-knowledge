@@ -27,12 +27,13 @@ MAX_BODY_BYTES = 32 * 1024 * 1024
 MAX_OUTPUT_BYTES = 64 * 1024 * 1024
 # Limits per kind of work. Text parsing is cheap and gets tight limits. Recognition needs more
 # time, and more address space because ONNX Runtime reserves a lot; its real memory use is small.
-# A file only gets the larger ones for the pages that need recognition. Provisional until
-# measured in the container (docs/design/0.2.1-images-and-scans.md).
+# A file only gets the larger ones for the pages that need recognition. Measured on a CI runner:
+# five dense A4 pages took 24 s wall time (see infra/ops/check-parser-sandbox.sh), and the CPU
+# limit counts every thread, so it is set well above the wall time of a normal batch.
 WALL_SECONDS = 25.0
 OCR_WALL_SECONDS = 90.0
 OCR_MEMORY_MB = 4096
-OCR_CPU_SECONDS = 60
+OCR_CPU_SECONDS = 120
 MAX_PAGES_PER_REQUEST = 10
 BUSY_SECONDS = 5.0
 CHILD_COMMAND = [sys.executable, "-m", "atlas.parser_service.child"]
