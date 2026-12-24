@@ -21,3 +21,6 @@ backups/
 s3data.tgz
 apps/web/test-results/
 apps/web/playwright-report/
+
+# Benchmark corpus embeddings: derived from a seed and a model, never committed
+evals/synthetic/cache/
