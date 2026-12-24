@@ -184,8 +184,8 @@ async def _add_notes(
     async with request_session(engine, tenant_id=tenant_id) as db:
         await db.execute(
             text(
-                "UPDATE document_versions SET description_model = COALESCE(:m, description_model),"
-                " parse_notes = NULLIF(concat_ws(E'\\n', parse_notes, :n), '')"
+                "UPDATE document_versions SET description_model = COALESCE(CAST(:m AS text), description_model),"
+                " parse_notes = NULLIF(concat_ws(E'\\n', parse_notes, CAST(:n AS text)), '')"
                 " WHERE id = :v AND tenant_id = app_tenant()"
             ),
             {
@@ -259,8 +259,8 @@ async def _store(
             )
         await db.execute(
             text(
-                "UPDATE document_versions SET description_model = :m,"
-                " parse_notes = NULLIF(concat_ws(E'\\n', parse_notes, :n), '')"
+                "UPDATE document_versions SET description_model = CAST(:m AS text),"
+                " parse_notes = NULLIF(concat_ws(E'\\n', parse_notes, CAST(:n AS text)), '')"
                 " WHERE id = :v AND tenant_id = app_tenant()"
             ),
             {"v": version_id, "m": model, "n": "\n".join(notes)},
