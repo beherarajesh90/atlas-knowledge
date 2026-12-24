@@ -42,6 +42,9 @@ x-api-env: &api-env
   # subdomains; empty allows any public site. Set ATLAS_URL_INGEST_ENABLED=false to turn it off.
   ATLAS_URL_INGEST_ENABLED: ${ATLAS_URL_INGEST_ENABLED:-true}
   ATLAS_URL_ALLOWED_HOSTS: ${ATLAS_URL_ALLOWED_HOSTS:-}
+  # Files are read by the parser service, not by the worker itself.
+  ATLAS_PARSER_MODE: service
+  ATLAS_PARSER_URL: http://parser:8090
 
 services:
   postgres:
@@ -179,9 +182,40 @@ services:
     command: ["dramatiq", "atlas.worker", "--processes", "1", "--threads", "2"]
     environment: *api-env
     volumes: [models:/models]
+    networks: [default, parser]
     depends_on:
       redis: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
+      parser: { condition: service_healthy }
+
+  # Reads uploaded files. Every file is parsed in its own short-lived process with memory, CPU
+  # and write limits. The service has no secrets, no route to the internet and no route to the
+  # database, search or storage: it sits on an internal network shared only with the worker.
+  # It uses the API image, so it carries the parsing libraries; that image also holds code this
+  # service never runs, which is a size cost and not a reach.
+  parser:
+    build:
+      context: ./apps/api
+      dockerfile: ../../infra/docker/api.Dockerfile
+    command: ["python", "-m", "atlas.parser_service.server"]
+    environment:
+      ATLAS_PARSER_PORT: "8090"
+      ATLAS_PARSER_MEMORY_MB: "1024"
+      ATLAS_PARSER_CPU_SECONDS: "20"
+      ATLAS_PARSER_CONCURRENCY: "2"
+    networks: [parser]
+    read_only: true
+    tmpfs: ["/tmp:size=64m,noexec,nosuid"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: 3g
+    cpus: 2.0
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8090/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
 
   # Applies index changes and re-sends stuck ingestion jobs.
   maintenance:
@@ -193,6 +227,11 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
       opensearch: { condition: service_healthy }
+
+networks:
+  # No outside access and no published ports. Only the worker and the parser are attached.
+  parser:
+    internal: true
 
 volumes:
   ollama:

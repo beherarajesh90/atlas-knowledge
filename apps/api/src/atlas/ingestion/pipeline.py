@@ -13,11 +13,13 @@ import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from atlas.config import get_settings
 from atlas.db.session import request_session
 from atlas.ingestion.chunking import chunk_id, chunk_sections
 from atlas.ingestion.index import IndexedChunk
 from atlas.ingestion.outbox import document_principals, notify_index
-from atlas.ingestion.parsers import PARSER_VERSION, ParseError, parse
+from atlas.ingestion.parser_client import parse_document
+from atlas.ingestion.parsers import PARSER_VERSION, ParseError
 from atlas.ingestion.runtime import Runtime
 
 log = structlog.get_logger()
@@ -212,7 +214,8 @@ async def _run(
     storage_key, mime, number, filename = v
 
     data = await rt.store.get(storage_key)
-    chunks = chunk_sections(parse(mime, data, filename))
+    settings = rt.settings or get_settings()
+    chunks = chunk_sections(await parse_document(settings, mime, data, filename))
     # Headings go into the embedded text so a passage keeps its context in vector space.
     inputs = [f"{c.section}\n{c.text}" if c.section else c.text for c in chunks]
     vectors: list[list[float]] = []

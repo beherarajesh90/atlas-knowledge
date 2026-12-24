@@ -1,6 +1,7 @@
 """Runtime configuration. Every value comes from the environment; nothing secret is defaulted."""
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -33,6 +34,13 @@ class Settings(BaseSettings):
     embedding_dimension: int = 384
     index_name: str = "atlas-chunks-v1"
     max_upload_bytes: int = 20 * 1024 * 1024
+
+    # Where file bytes are turned into text. "service" sends them to the parser container, which
+    # reads each file in its own limited process. "inprocess" parses inside the worker and is for
+    # tests and development only.
+    parser_mode: Literal["inprocess", "service"] = "inprocess"
+    parser_url: str = "http://parser:8090"
+    parser_request_seconds: float = 60.0
 
     # Adding documents from a web address. The server fetches the page, so it must never be
     # allowed to reach internal addresses. The last switch exists only so local tests can fetch

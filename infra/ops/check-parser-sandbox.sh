@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Checks, against the running Compose stack, that the parser service is walled in.
+# Used by the e2e CI job and runnable by hand:  infra/ops/check-parser-sandbox.sh
+set -euo pipefail
+
+echo "parser: no route to the internet, no other services, no secrets, nothing writable"
+docker compose exec -T parser python - <<'PY'
+import os, socket, sys
+
+def refuses(host, port):
+    s = socket.socket(); s.settimeout(3)
+    try:
+        s.connect((host, port))
+    except OSError:
+        return True
+    finally:
+        s.close()
+    return False
+
+failures = []
+if not refuses("1.1.1.1", 443):
+    failures.append("reached the internet at 1.1.1.1")
+for name in ("postgres", "redis", "opensearch", "seaweedfs", "keycloak", "api"):
+    try:
+        socket.getaddrinfo(name, None)
+        failures.append(f"resolved {name}")
+    except socket.gaierror:
+        pass
+secrets = [k for k in os.environ if any(w in k for w in ("PASSWORD", "SECRET", "DATABASE", "KEY"))]
+if secrets:
+    failures.append(f"environment holds {secrets}")
+for path in ("/app/x", "/etc/x", "/usr/x"):
+    try:
+        open(path, "w")
+        failures.append(f"could write {path}")
+    except OSError:
+        pass
+if os.getuid() == 0:
+    failures.append("runs as root")
+caps = [l for l in open("/proc/self/status") if l.startswith("CapEff")][0].split()[1]
+if int(caps, 16) != 0:
+    failures.append(f"has capabilities {caps}")
+if failures:
+    print("FAIL:", *failures, sep="\n  ")
+    sys.exit(1)
+print("ok")
+PY
+
+echo "worker: can reach the parser"
+docker compose exec -T worker python -c \
+  "import urllib.request; print(urllib.request.urlopen('http://parser:8090/health').read().decode())"
+
+echo "api: cannot reach the parser"
+if docker compose exec -T api python -c \
+  "import urllib.request; urllib.request.urlopen('http://parser:8090/health', timeout=3)" 2>/dev/null; then
+  echo "FAIL: api reached the parser"; exit 1
+fi
+echo "ok"
