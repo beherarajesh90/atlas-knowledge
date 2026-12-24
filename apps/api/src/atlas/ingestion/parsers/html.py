@@ -60,10 +60,17 @@ def _clean(soup: BeautifulSoup) -> None:
             tag.decompose()
 
 
+TITLE_BYTES = 64 * 1024
+
+
 def html_title(data: bytes) -> str | None:
-    """The page's <title>, for naming a document made from a web address."""
+    """The page's <title>, for naming a document made from a web address.
+
+    This runs in the API process, not the parser container, so it reads only the start of the
+    page, where a title lives. A hostile page cannot make it do more work than that.
+    """
     try:
-        t = _soup(data).title
+        t = _soup(data[:TITLE_BYTES]).title
     except ParseError:
         return None
     text = " ".join(t.get_text().split()) if t is not None else ""

@@ -20,6 +20,7 @@ from atlas.authz.policy import (
 )
 from atlas.errors import ProblemError, forbidden, not_found
 from atlas.ingestion.outbox import notify_index
+from atlas.ingestion.parsers import locator_label
 
 router = APIRouter(tags=["documents"])
 
@@ -227,6 +228,77 @@ async def get_document(
     db: AsyncSession = DB,
 ) -> DocumentOut:
     return await _load(db, ctx, document_id)
+
+
+class PassageOut(BaseModel):
+    ordinal: int
+    section: str | None
+    page: int | None
+    text: str
+
+
+class ExtractedTextOut(BaseModel):
+    version_number: int
+    filename: str
+    # What `page` means for this file: page, slide, sheet, table, email, file or section.
+    locator: str
+    total: int
+    passages: list[PassageOut]
+
+
+@router.get("/documents/{document_id}/text", response_model=ExtractedTextOut)
+async def extracted_text(
+    document_id: uuid.UUID,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=500),
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = DB,
+) -> ExtractedTextOut:
+    """The passages stored for the current version, in order, so people can see what was read.
+
+    This is document content, so it needs what search needs: a role that may read content (not an
+    auditor) and a grant or ownership on the document. An admin with no grant gets 404. Passages
+    of older versions are deleted when a newer one becomes current, so only the current version
+    can be shown.
+    """
+    await _load(db, ctx, document_id)  # role and read checks; 404 for anyone not allowed
+    head = (
+        await db.execute(
+            text(
+                "SELECT v.id, v.version_number, v.filename, v.mime_type FROM documents d"
+                " JOIN document_versions v ON v.id = d.current_version_id"
+                " WHERE d.id = :i AND d.tenant_id = app_tenant()"
+            ),
+            {"i": document_id},
+        )
+    ).first()
+    if head is None:
+        raise ProblemError(
+            409, "not_ready", "Not ready", "This document has no readable version yet."
+        )
+    total = (
+        await db.execute(
+            text("SELECT count(*) FROM chunks WHERE version_id = :v AND tenant_id = app_tenant()"),
+            {"v": head[0]},
+        )
+    ).scalar_one()
+    rows = (
+        await db.execute(
+            text(
+                "SELECT ordinal, section, page, text FROM chunks"
+                " WHERE version_id = :v AND tenant_id = app_tenant()"
+                " ORDER BY ordinal OFFSET :o LIMIT :n"
+            ),
+            {"v": head[0], "o": offset, "n": limit},
+        )
+    ).all()
+    return ExtractedTextOut(
+        version_number=head[1],
+        filename=head[2],
+        locator=locator_label(head[3]),
+        total=total,
+        passages=[PassageOut(ordinal=r[0], section=r[1], page=r[2], text=r[3]) for r in rows],
+    )
 
 
 @router.delete("/documents/{document_id}", status_code=204)

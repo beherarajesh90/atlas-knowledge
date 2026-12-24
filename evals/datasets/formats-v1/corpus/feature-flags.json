@@ -1,0 +1,7 @@
+{
+  "flags": {
+    "checkout_v2": {"enabled": false, "owner": "payments team", "rollout_percent": 0},
+    "dark_mode": {"enabled": true, "owner": "web team", "rollout_percent": 100}
+  },
+  "updated": "2025-01-20"
+}

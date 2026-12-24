@@ -118,6 +118,13 @@ input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); ou
 input::placeholder { color: var(--muted); }
 .inline-form { display: flex; gap: var(--s3); align-items: flex-end; flex-wrap: wrap; margin-bottom: var(--s3); }
 .add-doc { margin-bottom: var(--s4); }
+.add-source { margin-bottom: var(--s3); }
+.field .small { display: block; margin-top: var(--s1); }
+.source { display: grid; gap: var(--s2); margin-bottom: var(--s3); }
+.source a { overflow-wrap: anywhere; }
+.extracted { margin-top: var(--s3); display: grid; gap: var(--s2); }
+.passages { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); max-height: 24rem; overflow: auto; }
+.passages p { margin: var(--s1) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Buttons */
 .btn {

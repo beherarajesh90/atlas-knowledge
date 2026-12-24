@@ -4,9 +4,9 @@ Version 0.1.0 is released. This roadmap covers what comes next, in stages. Each 
 
 Related: `docs/rag-concepts-roadmap.md` maps a set of RAG foundations notes to the project and explains the measurement ideas in more detail.
 
-## Stage 1: Many kinds of files (version 0.2.0)
+## Stage 1: Many kinds of files (version 0.2.0, built; images and scans follow in 0.2.1)
 
-Today Atlas accepts Markdown, plain text, PDF and Word (.docx). Everything else is refused with a clear message.
+Version 0.1.0 accepted Markdown, plain text, PDF and Word (.docx). Version 0.2.0 adds the formats below, except images and scans. The design is in `docs/design/0.2-file-types.md` and the decisions are in ADRs 0014 to 0016.
 
 - HTML files: remove scripts, navigation and styling, keep headings and text, and drop text hidden from view (a known way to slip instructions to a model).
 - Web pages by URL: fetch the page and ingest it as a document that keeps its address and fetch date. Refuse private and internal addresses, check again after every redirect, and cap size, time and redirects. No cookies or logins. This guards against server-side request forgery.

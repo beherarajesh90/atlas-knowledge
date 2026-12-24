@@ -1,0 +1,4 @@
+Data type,Retention period,Storage location
+Invoices,7 years,Finance archive
+Support tickets,2 years,Helpdesk system
+Server logs,90 days,Log store

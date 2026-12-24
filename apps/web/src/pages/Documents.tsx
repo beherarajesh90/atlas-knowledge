@@ -3,6 +3,7 @@ import { Upload } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import type { Doc, Page } from "../api/types";
+import { ACCEPT, FORMATS_HELP } from "../lib/formats";
 import { Badge, Banner, Button, EmptyState, ErrorState, PageHeader, SkeletonRows, errorText, formatDate } from "../components/ui";
 import { useWorkspace } from "../workspace/WorkspaceContext";
 import { DocumentPanel } from "./DocumentPanel";
@@ -24,6 +25,8 @@ export function DocumentsPage() {
   const [selected, setSelected] = useState<Doc | null>(null);
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [source, setSource] = useState<"file" | "web">("file");
+  const [address, setAddress] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
 
@@ -55,9 +58,23 @@ export function DocumentsPage() {
       void qc.invalidateQueries({ queryKey: ["documents"] });
     },
   });
+  const fromWeb = useMutation({
+    mutationFn: () =>
+      api<{ document_id: string }>("/documents/from-url", {
+        method: "POST",
+        body: { url: address.trim(), ...(title.trim() ? { title: title.trim() } : {}) },
+      }),
+    onSuccess: () => {
+      setTitle("");
+      setAddress("");
+      void qc.invalidateQueries({ queryKey: ["documents"] });
+    },
+  });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (file) create.mutate();
+    if (source === "web") {
+      if (address.trim()) fromWeb.mutate();
+    } else if (file) create.mutate();
   };
 
   return (
@@ -81,27 +98,58 @@ export function DocumentsPage() {
         }
       />
       {canCreate ? (
-        <form className="inline-form add-doc" onSubmit={submit}>
-          <div className="field">
-            <label htmlFor="doc-file">File (PDF, DOCX, Markdown or text, up to 20 MB)</label>
-            <input
-              id="doc-file"
-              ref={fileInput}
-              type="file"
-              accept=".pdf,.docx,.md,.txt"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            />
+        <>
+          <div className="segmented add-source" role="group" aria-label="Where the document comes from">
+            <button type="button" aria-pressed={source === "file"} onClick={() => setSource("file")}>Upload a file</button>
+            <button type="button" aria-pressed={source === "web"} onClick={() => setSource("web")}>From a web address</button>
           </div>
-          <div className="field grow">
-            <label htmlFor="doc-title">Title (optional, defaults to the file name)</label>
-            <input id="doc-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} />
-          </div>
-          <Button variant="primary" type="submit" busy={create.isPending} disabled={!file}>
-            <Upload size={14} aria-hidden="true" /> Upload
-          </Button>
-        </form>
+          <form className="inline-form add-doc" onSubmit={submit}>
+            {source === "file" ? (
+              <div className="field">
+                <label htmlFor="doc-file">File</label>
+                <input
+                  id="doc-file"
+                  ref={fileInput}
+                  type="file"
+                  accept={ACCEPT}
+                  aria-describedby="doc-file-help"
+                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                />
+                <span id="doc-file-help" className="muted small">{FORMATS_HELP}</span>
+              </div>
+            ) : (
+              <div className="field grow">
+                <label htmlFor="doc-url">Web address</label>
+                <input
+                  id="doc-url"
+                  type="url"
+                  inputMode="url"
+                  placeholder="https://example.com/handbook"
+                  aria-describedby="doc-url-help"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  maxLength={2048}
+                />
+                <span id="doc-url-help" className="muted small">A public page or file. Pages that need a sign-in can't be read.</span>
+              </div>
+            )}
+            <div className="field grow">
+              <label htmlFor="doc-title">Title (optional, defaults to the {source === "web" ? "page title" : "file name"})</label>
+              <input id="doc-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} />
+            </div>
+            <Button
+              variant="primary"
+              type="submit"
+              busy={create.isPending || fromWeb.isPending}
+              disabled={source === "web" ? !address.trim() : !file}
+            >
+              <Upload size={14} aria-hidden="true" /> {source === "web" ? "Fetch" : "Upload"}
+            </Button>
+          </form>
+        </>
       ) : null}
       {create.isError ? <Banner tone="danger">{errorText(create.error)}</Banner> : null}
+      {fromWeb.isError ? <Banner tone="danger">{errorText(fromWeb.error)}</Banner> : null}
 
       <div className={`doc-layout${selected ? " has-panel" : ""}`}>
         <section aria-label="Document list" className="doc-list">

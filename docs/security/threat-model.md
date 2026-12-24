@@ -26,7 +26,7 @@ Existence leaks. Controls: 404 for hidden resources, hash comparison scoped to o
 
 Prompt injection in documents. Controls: retrieved text is delimited untrusted data, the system prompt never takes instructions from it, citations validated against the retrieved set, output escaped on render, no tools that act on records. Proof: injection cases in the eval and security suites.
 
-Hostile uploads (oversized files, archive bombs, parser exploits). Controls: allowlist, size and expansion limits, content hashing, parsers in a resource-limited worker without network access, malware-scan hook. Proof: upload abuse tests.
+Hostile uploads (oversized files, archive bombs, parser exploits). Controls: allowlist, size and expansion limits, content hashing, parsers in a separate container without network access that reads each file in its own limited process, malware-scan hook. Proof: upload abuse tests and the parser sandbox check in CI.
 
 Citation manipulation. Controls: citations reference chunk IDs, validated server-side, permission re-checked when a citation is opened.
 
@@ -47,7 +47,7 @@ Built and tested: tenant isolation with row-level security; ACL filtering inside
 Built in part:
 - Stale access after delete. A deleted document is hidden at once, its index entries are removed and its passages can no longer be cited. The passage text in Postgres and the uploaded file in object storage are kept; the verified purge of those is not built. Someone deleting a document today should expect the data to remain in the database and the file store until a purge exists.
 - Sensitive data in telemetry. No question or answer text is written to logs, traces or the usage table (checked by reading the code, not by a test), but there is no redaction layer, and there are no per-workspace retention settings for conversation text. Conversations are kept until their owner deletes them. Usage rows are deleted after 400 days.
-- Hostile uploads. See "Uploads and search". Parsers run in the worker process, not in a sandbox without network access, and there is no malware scan.
+- Hostile uploads. See "Uploads and search". In the Compose stack parsers run in their own container (see below). There is no malware scan, and no kernel-level sandbox beyond the container.
 
 Not built: upload quotas per workspace, query cost caps beyond the question and passage limits, dependency vulnerability and license scanning in CI, and the "write-only secret settings in the UI" (the UI has no secret settings; provider keys live in the environment).
 
@@ -61,7 +61,7 @@ Formal compliance certification, OCR, malware scanning engine (integration point
 
 ## Uploads and search (added in Phase 2)
 
-Malicious or oversized files. Type is decided from content, not the browser's label. Uploads are capped at 20 MB while being read, so memory use is bounded. Parsers refuse PDFs over 500 pages, encrypted PDFs, DOCX files that expand past 100 MB (zip bombs) and extracted text past 5 million characters. A file that fails parsing is marked failed once and never retried. Tests: `tests/test_parsing.py`, `tests/test_ingestion_api.py`. Not covered yet: virus scanning, and running parsers in a separate sandboxed process.
+Malicious or oversized files. Type is decided from content, not the browser's label. Uploads are capped at 20 MB while being read, so memory use is bounded. Parsers refuse PDFs over 500 pages, encrypted PDFs, DOCX files that expand past 100 MB (zip bombs) and extracted text past 5 million characters. A file that fails parsing is marked failed once and never retried. Tests: `tests/test_parsing.py`, `tests/test_ingestion_api.py`. Not covered yet: virus scanning.
 
 Stale or wrong search index. The index narrows candidates but never decides access. Every result is rechecked in Postgres for read permission, active status and current version, so a revoke applies at once even while the index lags. Test: an index that lists a user with no grant returns nothing for them.
 
@@ -118,3 +118,15 @@ Found and fixed while writing it: a NUL character in any text field returned a 5
 Seen and left as designed: an admin can read a document's access list and change sharing, and delete it, by role, and still cannot read its content or anyone's chat; an auditor can list document metadata. Bodies are validated before the role check on a few write routes, so a caller without the role and with a malformed body sees 422 rather than 403; no data is exposed by this.
 
 Still not covered here: the OpenSearch filter under hostile query strings against a live index (the integration test covers filtering, not query syntax abuse), dependency vulnerability scanning, and anything about the deployment (TLS, network policy), which the development stack deliberately leaves open. A real browser against the web app is now covered by `apps/web/e2e`, which checks the main sign-in, answer and revoke journey, not every screen.
+
+## Many file types, web addresses and the parser container (added in version 0.2.0)
+
+Hostile files in the new formats. Spreadsheets, slides and Word files are zip files, so expansion is checked before reading: more than 100 MB expanded or more than 10,000 entries is refused. XML in all three is read with external entities off, and tests with an external-entity payload and an entity-expansion payload fail if that protection is removed. Files with macros and old binary Office formats are refused. A spreadsheet with more than 50,000 rows or 200 columns is refused instead of cut. Tests: `tests/test_parsers_formats.py`.
+
+Parsers as an attack path. The `parser` container has no route to the internet or to any other service, no secrets, a read-only file system, no capabilities and limits on memory, processes and CPU. Every file is read in its own subprocess limited to 1 GB of memory and 20 CPU seconds and killed at 25 seconds. A crash or timeout affects only that file, and the next one still works. Tests: `tests/test_parser_service.py` (hang, crash, memory, CPU, secrets in the environment), and `infra/ops/check-parser-sandbox.sh`, which CI runs against the live stack. What remains: the container shares the API image, there are no seccomp or gVisor profiles, and the API process still does structural type checks and reads the first 64 KB of a fetched page for its title.
+
+Hidden text and prompt injection through documents. HTML drops scripts, styles, navigation, footers, form controls, comments and hidden elements, so instructions placed where a reader cannot see them are not stored. The `formats-v1` dataset has a page with a hidden instruction that must not appear in any passage.
+
+Server-side request forgery through web addresses. See ADR 0016. Loopback, private and link-local ranges, the metadata address, IPv6 and mapped forms, odd spellings, names that resolve to private addresses, redirects to them, a DNS answer that changes between lookups, other ports, credentials in the address, oversize and compressed bodies, slow sites and redirect loops are each tested in `tests/test_fetcher.py`, with the connection layer replaced so a blocked address is shown never to have been contacted. Not covered: a per-workspace allow-list, and pages behind a sign-in.
+
+Reading extracted text. `GET /documents/{id}/text` needs a role that may read content (auditors cannot) and a grant or ownership on the document (admins get no access from their role), the same as search. A revoke ends it at once. It shows only the current version. Tests: `tests/test_extracted_text.py`.

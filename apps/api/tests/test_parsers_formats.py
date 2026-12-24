@@ -98,6 +98,13 @@ def test_html_title_for_documents_made_from_addresses() -> None:
     assert parsers.html_title(b"<html><body>x</body></html>") is None
 
 
+def test_html_title_only_reads_the_start_of_the_page() -> None:
+    page = b"<html><head><title>Real</title></head><body>" + b"<p>x</p>" * 100_000
+    assert parsers.html_title(page) == "Real"
+    late = b"<html><body>" + b"<p>x</p>" * 100_000 + b"<title>Too late</title>"
+    assert parsers.html_title(late) is None
+
+
 def test_html_declared_charset_is_honoured() -> None:
     page = '<html><head><meta charset="windows-1252"></head><body><p>café</p></body></html>'
     assert "café" in all_text(run("c.html", page.encode("cp1252")))

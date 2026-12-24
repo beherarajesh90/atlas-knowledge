@@ -9,7 +9,7 @@ A note on the stack. The notes teach Qdrant. Atlas uses OpenSearch, which does t
 | Topic in the notes | Today in Atlas |
 |---|---|
 | Indexing and querying pipelines | Upload, parse, chunk, embed, index in the worker. Search and answer at request time. |
-| Parsing | PDF, DOCX, Markdown and text parsers keep heading path and page. |
+| Parsing | PDF, Word, Excel, PowerPoint, HTML, CSV, JSON, e-mail, Markdown, text and source parsers keep heading path and position. Files are read in a separate container, and the document panel shows the extracted text. |
 | Metadata | Each chunk carries tenant, document, section, page and the principals allowed to read it. |
 | Chunking with overlap | Paragraph and sentence boundaries, 1,200 characters, 150 overlap (`ingestion/chunking.py`). |
 | Embeddings, dimensions | `BAAI/bge-small-en-v1.5`, 384 numbers per chunk, normalised. |

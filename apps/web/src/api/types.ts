@@ -35,6 +35,27 @@ export interface Version {
   job_status: string | null;
   error_code: string | null;
   error_message: string | null;
+  source_url: string | null;
+  fetched_at: string | null;
+}
+export interface Passage {
+  ordinal: number;
+  section: string | null;
+  page: number | null;
+  text: string;
+}
+export interface ExtractedText {
+  version_number: number;
+  filename: string;
+  /** What `page` means: page, slide, sheet, table, email, file or section. */
+  locator: string;
+  total: number;
+  passages: Passage[];
+}
+export interface RefreshResult {
+  changed: boolean;
+  version_number: number;
+  is_current: boolean;
 }
 export interface Job {
   id: string;

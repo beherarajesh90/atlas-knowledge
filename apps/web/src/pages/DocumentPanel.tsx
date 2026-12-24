@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
-import type { Directory, Doc, Grant, Permission, PrincipalType, Reader, Version } from "../api/types";
+import type { Directory, Doc, ExtractedText, Grant, Permission, PrincipalType, Reader, RefreshResult, Version } from "../api/types";
+import { ACCEPT, FORMATS_HELP, positionLabel } from "../lib/formats";
 import { Badge, Banner, Button, ErrorState, SkeletonRows, errorText, formatDate } from "../components/ui";
 import { useWorkspace } from "../workspace/WorkspaceContext";
 
@@ -82,6 +83,11 @@ function Files({ doc }: { doc: Doc }) {
   });
   const list = versions.data ?? [];
   const newest = list[0];
+  const source = list.find((v) => v.source_url);
+  const check = useMutation({
+    mutationFn: () => api<RefreshResult>(`/documents/${doc.id}/refresh-source`, { method: "POST" }),
+    onSuccess: refresh,
+  });
   return (
     <section aria-labelledby="files-h">
       <h3 id="files-h">File</h3>
@@ -107,11 +113,31 @@ function Files({ doc }: { doc: Doc }) {
           ))}
         </ul>
       )}
+      {source?.source_url ? (
+        <div className="source">
+          <p className="muted small">
+            From <a href={source.source_url} target="_blank" rel="noreferrer noopener">{source.source_url}</a>
+            {source.fetched_at ? `, fetched ${formatDate(source.fetched_at)}` : ""}
+          </p>
+          {canChange ? <Button busy={check.isPending} onClick={() => check.mutate()}>Refresh from web address</Button> : null}
+          {check.isSuccess ? (
+            <Banner tone="success">
+              {check.data.changed
+                ? "The page has changed. A new version is being processed."
+                : check.data.is_current
+                  ? "The page hasn't changed since the current version."
+                  : `The page matches version ${check.data.version_number}, which has since been replaced. Nothing new was added.`}
+            </Banner>
+          ) : null}
+          {check.isError ? <Banner tone="danger">{errorText(check.error)}</Banner> : null}
+        </div>
+      ) : null}
       {canChange ? (
       <div className="inline-form">
         <div className="field grow">
           <label htmlFor="new-version">Upload a new version</label>
-          <input id="new-version" type="file" accept=".pdf,.docx,.md,.txt" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
+          <input id="new-version" type="file" accept={ACCEPT} aria-describedby="new-version-help" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
+          <span id="new-version-help" className="muted small">{FORMATS_HELP}</span>
         </div>
         {newest && newest.status !== "ready" ? (
           <Button busy={again.isPending} onClick={() => again.mutate()}>Process again</Button>
@@ -120,7 +146,56 @@ function Files({ doc }: { doc: Doc }) {
       ) : null}
       {upload.isError ? <Banner tone="danger">{errorText(upload.error)}</Banner> : null}
       {again.isError ? <Banner tone="danger">{errorText(again.error)}</Banner> : null}
+      {list.some((v) => v.is_current) ? <ExtractedTextView doc={doc} /> : null}
     </section>
+  );
+}
+
+const PAGE = 50;
+
+/** What was read from the current version, so a missing or garbled passage can be seen. */
+function ExtractedTextView({ doc }: { doc: Doc }) {
+  const [open, setOpen] = useState(false);
+  const [shown, setShown] = useState(PAGE);
+  const text = useQuery({
+    queryKey: ["text", doc.id, shown],
+    queryFn: () => api<ExtractedText>(`/documents/${doc.id}/text?limit=${shown}`),
+    enabled: open,
+    retry: false,
+  });
+  return (
+    <div className="extracted">
+      <Button variant="ghost" aria-expanded={open} aria-controls="extracted-body" onClick={() => setOpen(!open)}>
+        {open ? "Hide extracted text" : "Show extracted text"}
+      </Button>
+      {open ? (
+        <div id="extracted-body">
+          {text.isPending ? <SkeletonRows rows={3} cols={1} /> : text.isError ? (
+            <ErrorState error={text.error} retry={() => void text.refetch()} />
+          ) : (
+            <>
+              <p className="muted small">
+                {text.data.total} {text.data.total === 1 ? "passage" : "passages"} from version {text.data.version_number}. This is what search and answers are built from.
+              </p>
+              <ol className="passages">
+                {text.data.passages.map((p) => {
+                  const where = [p.section, positionLabel(text.data.locator, p.page)].filter(Boolean).join(", ");
+                  return (
+                    <li key={p.ordinal}>
+                      {where ? <span className="muted small">{where}</span> : null}
+                      <p>{p.text}</p>
+                    </li>
+                  );
+                })}
+              </ol>
+              {text.data.passages.length < text.data.total ? (
+                <Button onClick={() => setShown(shown + PAGE)}>Show more</Button>
+              ) : null}
+            </>
+          )}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

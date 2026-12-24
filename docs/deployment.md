@@ -1,6 +1,6 @@
 # Deploying beyond a laptop
 
-Version 0.1.0 ships a development stack (`docker-compose.yml`). It has been run on one Windows machine and in CI on Linux. It has not been deployed anywhere else, and the steps below are a checklist of what has to change, not a tested recipe.
+Version 0.2.0 ships a development stack (`docker-compose.yml`). It has been run on one Windows machine and in CI on Linux. It has not been deployed anywhere else, and the steps below are a checklist of what has to change, not a tested recipe.
 
 ## What the development stack leaves open
 

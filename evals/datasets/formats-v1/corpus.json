@@ -1,0 +1,86 @@
+{
+  "expense-limits.xlsx": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "onboarding-week-one.pptx": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "remote-work-policy.docx": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "vpn-setup.html": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "offsite-booking.eml": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "feature-flags.json": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "data-retention.csv": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "deploy.sh": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "staff-faq.txt": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "billing-meeting-notes.md": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "portal-settings.yaml": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "password-policy.pdf": {
+    "department": "formats",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  }
+}
