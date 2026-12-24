@@ -1,5 +1,8 @@
 # Evaluation results
 
+Note from version 0.2.0: the search index now splits identifiers such as `session_timeout_minutes` into words, which changes keyword search for every document. The results below were produced before that change and have not been rerun, so they describe version 0.1.0 search. They are rerun before the next release.
+
+
 | File | What it measures |
 |---|---|
 | `v1-phase2-baseline.json` | Retrieval only (BM25, vector, fused) on the 8-case v1 set. Every configuration is near the ceiling, so it says little beyond "no permission leaks". |
