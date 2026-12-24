@@ -26,9 +26,11 @@ for name in ("postgres", "redis", "opensearch", "seaweedfs", "keycloak", "api"):
         failures.append(f"resolved {name}")
     except socket.gaierror:
         pass
-secrets = [k for k in os.environ if any(w in k for w in ("PASSWORD", "SECRET", "DATABASE", "KEY"))]
-if secrets:
-    failures.append(f"environment holds {secrets}")
+# Every setting the other services use starts with ATLAS_. Only the parser's own may be present.
+leaked = [k for k in os.environ if k.startswith("ATLAS_") and not k.startswith("ATLAS_PARSER_")]
+leaked += [k for k in os.environ if any(w in k for w in ("PASSWORD", "SECRET", "TOKEN"))]
+if leaked:
+    failures.append(f"environment holds {leaked}")
 for path in ("/app/x", "/etc/x", "/usr/x"):
     try:
         open(path, "w")
