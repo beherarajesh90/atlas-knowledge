@@ -1,0 +1,85 @@
+# Roadmap after version 0.1.0
+
+Version 0.1.0 is released. This roadmap covers what comes next, in stages. Each stage gets its own written design, tests, an ADR for each decision that needs one, a green CI run and a release tag. Later stages can change when the results of earlier ones come in.
+
+Related: `docs/rag-concepts-roadmap.md` maps a set of RAG foundations notes to the project and explains the measurement ideas in more detail.
+
+## Stage 1: Many kinds of files (version 0.2.0)
+
+Today Atlas accepts Markdown, plain text, PDF and Word (.docx). Everything else is refused with a clear message.
+
+- HTML files: remove scripts, navigation and styling, keep headings and text, and drop text hidden from view (a known way to slip instructions to a model).
+- Web pages by URL: fetch the page and ingest it as a document that keeps its address and fetch date. Refuse private and internal addresses, check again after every redirect, and cap size, time and redirects. No cookies or logins. This guards against server-side request forgery.
+- Excel and CSV: one section per sheet, rows grouped into chunks with the header row repeated on each one. Search finds rows well and is poor at totals, so sums wait for the calculator tool in stage 3.
+- PowerPoint: one section per slide, including speaker notes.
+- Smaller formats: JSON, email (.eml) and source code files.
+- Images and scanned PDFs, as a second pass: text recognition (OCR) for text inside images and for scans. Optionally, a vision model describes charts and diagrams. Those descriptions are labelled as machine-written, and the step is opt-in per workspace because it sends the image to a model.
+- Libraries: small format-specific parsers by default. Docling (the original spec's suggestion) is an optional setting for scans, images and complex tables, because it adds gigabytes of dependencies.
+- Parser sandbox: parsers run in a separate process with no network and strict memory and time limits. This closes a gap listed in the threat model.
+- Still refused: unknown types and archives such as zip files, with a clear reason.
+- An "extracted text" view on the document panel (not the Processing page, which admins can open without being allowed to read content), so people can check what was extracted before trusting search.
+- Tests: sample files for every format, plus evaluation questions that can only be answered from a spreadsheet table, a slide note or text inside an image.
+
+Permissions work the same for every format: a URL or a spreadsheet is shared and filtered like a PDF.
+
+## Stage 2: Measured retrieval (version 0.3.0)
+
+- A synthetic corpus of 50,000 to 200,000 chunks with realistic permissions.
+- Approximate search against exact search: recall@K, using the brute-force index that already exists for tests.
+- Recall and latency when a user can see 100%, 10% and 1% of the corpus. This is the permission-aware result that is specific to this project.
+- HNSW settings (`m`, `ef_construction`, `ef_search`) swept and recorded in an ADR with the numbers.
+- Memory cost per chunk, and a test of OpenSearch's compression options once it is confirmed what version 3.5 offers.
+- Sweeps over how many passages to retrieve, chunk size and passage order in the prompt.
+- A harder evaluation set (v4): near-duplicate documents, questions that need a heading for context, multi-document questions, follow-up questions, and questions where two users should get different answers. An LLM-judged faithfulness score is added next to the existing string checks, which stay as the hard gate.
+- A real reranker behind the empty hook, applied after the permission filter.
+- Query rewriting for follow-up questions.
+- Contextual retrieval: a short per-chunk sentence about where it sits in its document, indexed in both BM25 and vector search, optional per workspace.
+- Parsing depth: header and footer removal for PDFs, tables that stay together, token-based chunk sizes and parent-child chunks.
+- Each upgrade is kept only if it improves the v4 results.
+
+## Stage 3: Agentic mode (version 0.4.0)
+
+A mode that plans, searches several times, reads, and combines documents before answering, with a visible trace of its steps.
+
+- A switch in three layers. The server decides whether the mode exists. An admin turns it on per workspace, off by default, with limits on steps, time and spend per question. If both allow it, a switch next to the question box lets each person choose per question.
+- Tools: search, read a section or neighbouring passages, list document titles the caller may see, and a calculator for numbers found in tables. Every tool goes through the same permission-checked path as search.
+- A hidden document is never mentioned, even when it would have helped.
+- Instructions planted in a document can waste budget but cannot widen what the agent may read. The adversarial suite gets cases for this.
+- If the model fails at calling tools, the answer falls back to the normal mode and says so.
+- A trace under the answer: "Searched leave policy, read section 3, searched contractors, wrote answer".
+- Agentic answers are counted separately in usage and the audit log.
+- Evaluation against the improved single-shot baseline on multi-document cases, reporting pass rate, time and cost. It needs a stronger hosted model than the local 4B one, so a hosted route returns for this stage.
+
+## Stage 4: Trust and product features (version 0.5.0)
+
+- Source viewer: click a citation and the original opens at the right page with the passage highlighted.
+- Collections and scoped questions: tag documents into collections and ask within one or more of them, or within a single document.
+- Certified answers: a knowledge manager approves an answer to a common question, and Atlas serves it marked as verified without calling the model.
+- Feedback loop: a "content gaps" report of questions the documents could not answer, grouped by topic, and a one-click way to turn a thumbs-down into a regression case in the evaluation set.
+- Document freshness: flag stale documents and prefer the newest version, noting when a policy changed.
+
+## Stage 5: Integration and cost (version 0.6.0)
+
+- An MCP server that exposes search and read as tools to other AI clients, with every call running as the signed-in person. This needs API keys or service accounts.
+- Cost-aware model routing: a small model for simple questions, a stronger one for hard or agentic ones, chosen by retrieval confidence. Reported as pass rate and cost against a single-model setup.
+- Multilingual retrieval: a multilingual embedding model and non-English questions in the evaluation set.
+- An optional LLM trace view (Langfuse or similar) for latency and tokens per step.
+
+## Parked until the end
+
+- Identity: anyone can sign up and create their own workspace, automatic user and group provisioning (SCIM or group claims), service accounts.
+- Lifecycle and security: verified purge of deleted documents, retention and legal hold, upload quotas, PII detection, dependency and malware scanning, encryption at rest, audit export.
+- Connectors to SharePoint, Google Drive and similar systems, with incremental sync and mirrored permissions, and a Slack or Teams bot.
+- Operations: metrics and dashboards, alerts, scheduled backups, infrastructure as code, high availability.
+- A hosted demo.
+- The repo front page (description, topics, badges), a clean-clone test, and a demo recording.
+
+## Left out on purpose
+
+GraphRAG, because a corpus of 50 documents does not need it; an ADR will say so. Answer caching, because certified answers and routing give the cost benefit with fewer risks.
+
+## Rules for every stage
+
+- A written design comes before code.
+- New tests, including new adversarial cases wherever access is involved.
+- Honest limits written into the docs, as in version 0.1.0.
