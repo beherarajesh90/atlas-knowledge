@@ -21,3 +21,24 @@ test("a web address that points inside the network is refused", async ({ browser
   await kim.getByRole("button", { name: "Fetch" }).click();
   await expect(kim.getByText(/private or internal network/i)).toBeVisible();
 });
+
+test("a picture of text is read, labelled as recognised text, and found in the extracted text", async ({ browser }) => {
+  const kim = await newSession(browser, "kim", WORKSPACE);
+  await open(kim, "Documents");
+  await kim
+    .getByLabel("File")
+    .setInputFiles("../../evals/datasets/formats-v1/corpus/whiteboard.png");
+  await kim.getByRole("button", { name: "Upload" }).click();
+  await kim.getByRole("button", { name: /whiteboard/i }).first().click();
+  const panel = kim.getByRole("complementary", { name: /Details for whiteboard/i });
+  // Recognition runs in the worker through the parser container, so wait for it to finish by
+  // asking again until the text is there.
+  await expect(async () => {
+    const show = panel.getByRole("button", { name: "Show extracted text" });
+    if (await show.isVisible()) await show.click();
+    await expect(panel.getByText(/6284/).first()).toBeVisible({ timeout: 4000 });
+    await panel.getByRole("button", { name: "Hide extracted text" }).click();
+    await panel.getByRole("button", { name: "Show extracted text" }).click();
+  }).toPass({ timeout: 180_000, intervals: [3000] });
+  await expect(panel.getByText("Recognised text").first()).toBeVisible();
+});

@@ -188,4 +188,47 @@ async def test_files_read_by_an_older_parser_are_flagged_for_processing_again(  
         from sqlalchemy import text
 
         await db.execute(text("UPDATE document_versions SET parser_version = 'parsers-2'"))
+    # A Markdown file has nothing a newer reader could add, so it is not flagged.
+    assert (await org["kim"].call("GET", path, t)).json()[0]["parser_outdated"] is False
+    pdf = await ready(
+        engine, runtime, org, "old.pdf", minimal_pdf("A readable page with enough words.")
+    )
+    async with request_session(engine, tenant_id=t) as db:
+        await db.execute(text("UPDATE document_versions SET parser_version = 'parsers-2'"))
+    path = f"/documents/{pdf['document_id']}/versions"
     assert (await org["kim"].call("GET", path, t)).json()[0]["parser_outdated"] is True
+
+
+async def test_processing_again_never_lets_an_old_citation_point_at_different_text(  # type: ignore[no-untyped-def]
+    engine, runtime, org, monkeypatch
+) -> None:
+    """A scanned page read for the first time moves every later passage. The id of a passage
+    that now says something else must not stay valid, in the database or in the index."""
+    t = org["tenant"]
+
+    def nothing_read(mime: str, data: bytes, pages: list[int]):  # type: ignore[no-untyped-def]
+        raise ParseError("corrupt_file", "bad")
+
+    pdf = merge(
+        scan_pdf([text_image(["Scanned first page says the vault code is 5512 today."])]),
+        minimal_pdf("Digital second page about the parking rules for staff."),
+    )
+    with monkeypatch.context() as m:
+        m.setattr(parsers, "read_scans", nothing_read)
+        body = await ready(engine, runtime, org, "mixed.pdf", pdf)
+    doc = body["document_id"]
+    before = (await text_of(org["kim"], t, doc)).json()["passages"]
+    assert len(before) == 1 and "parking" in before[0]["text"]
+    hits = (await org["kim"].call("POST", "/search", t, json={"query": "parking rules"})).json()
+    old_id = hits["hits"][0]["chunk_id"]
+
+    assert (await org["kim"].call("POST", f"/documents/{doc}/reprocess", t)).status_code == 202
+    assert await ingest(engine, runtime, t, body) == "succeeded"
+
+    after = (await text_of(org["kim"], t, doc)).json()["passages"]
+    assert [p["extraction"] for p in after] == ["ocr", None]
+    # The old id belonged to ordinal 0, which now holds the scanned page.
+    assert (await org["kim"].call("GET", f"/sources/{old_id}", t)).status_code == 404
+    assert old_id not in {i for i in runtime.index.docs}  # type: ignore[attr-defined]
+    hits = (await org["kim"].call("POST", "/search", t, json={"query": "parking rules"})).json()
+    assert hits["hits"][0]["chunk_id"] != old_id and "parking" in hits["hits"][0]["text"]

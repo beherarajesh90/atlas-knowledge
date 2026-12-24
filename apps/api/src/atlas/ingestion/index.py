@@ -50,6 +50,12 @@ class SearchIndex(Protocol):
     async def delete_other_versions(
         self, tenant_id: uuid.UUID, document_id: uuid.UUID, keep_version: uuid.UUID
     ) -> None: ...
+    async def delete_unlisted(
+        self, tenant_id: uuid.UUID, version_id: uuid.UUID, keep: list[uuid.UUID]
+    ) -> None:
+        """Remove entries of this version that are not in `keep`: leftovers of an earlier run."""
+        ...
+
     async def delete_document(self, tenant_id: uuid.UUID, document_id: uuid.UUID) -> None: ...
     async def set_principals(
         self, tenant_id: uuid.UUID, document_id: uuid.UUID, principals: list[str]
@@ -270,6 +276,24 @@ class OpenSearchIndex:
             },
         )
 
+    async def delete_unlisted(
+        self, tenant_id: uuid.UUID, version_id: uuid.UUID, keep: list[uuid.UUID]
+    ) -> None:
+        await self._by_query(
+            "_delete_by_query",
+            {
+                "query": {
+                    "bool": {
+                        "filter": [
+                            {"term": {"tenant_id": str(tenant_id)}},
+                            {"term": {"version_id": str(version_id)}},
+                        ],
+                        "must_not": [{"ids": {"values": [str(k) for k in keep]}}],
+                    }
+                }
+            },
+        )
+
     async def delete_document(self, tenant_id: uuid.UUID, document_id: uuid.UUID) -> None:
         await self._by_query(
             "_delete_by_query",
@@ -385,6 +409,16 @@ class MemoryIndex:
                 and v.document_id == document_id
                 and v.version_id != keep_version
             )
+        }
+
+    async def delete_unlisted(
+        self, tenant_id: uuid.UUID, version_id: uuid.UUID, keep: list[uuid.UUID]
+    ) -> None:
+        wanted = set(keep)
+        self.docs = {
+            k: v
+            for k, v in self.docs.items()
+            if not (v.tenant_id == tenant_id and v.version_id == version_id and k not in wanted)
         }
 
     async def delete_document(self, tenant_id: uuid.UUID, document_id: uuid.UUID) -> None:

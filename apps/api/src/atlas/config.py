@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     parser_ocr_request_seconds: float = 120.0
     # Total time a file may spend in text recognition. Batches after this are named as unread.
     parser_ocr_file_budget_seconds: float = 480.0
+    # How long a job waits for a free reader before giving up and being retried later, and how
+    # often it asks. The wait does not count against the file budget.
+    parser_busy_wait_seconds: float = 600.0
+    parser_busy_poll_seconds: float = 3.0
 
     # Adding documents from a web address. The server fetches the page, so it must never be
     # allowed to reach internal addresses. The last switch exists only so local tests can fetch

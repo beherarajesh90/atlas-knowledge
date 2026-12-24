@@ -34,6 +34,7 @@ OCR_WALL_SECONDS = 90.0
 OCR_MEMORY_MB = 4096
 OCR_CPU_SECONDS = 60
 MAX_PAGES_PER_REQUEST = 10
+BUSY_SECONDS = 5.0
 CHILD_COMMAND = [sys.executable, "-m", "atlas.parser_service.child"]
 
 
@@ -143,10 +144,17 @@ class Handler(BaseHTTPRequestHandler):
                 return
         data = self.rfile.read(int(length))
         slots = self.ocr_slots if self.path == "/ocr" else self.slots
-        with slots:
+        # Waiting for a slot is bounded: a caller that is told "busy" asks again, which is cheaper
+        # than a connection that sits until the caller gives up while the work still runs.
+        if not slots.acquire(timeout=BUSY_SECONDS):
+            self._send(503, {"error": {"code": "parser_busy", "message": "All readers are busy."}})
+            return
+        try:
             status, body = run_child(
                 mime, filename, data, op="ocr" if pages else "text", pages=pages
             )
+        finally:
+            slots.release()
         self._send(status, body)
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002

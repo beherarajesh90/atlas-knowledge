@@ -5,6 +5,7 @@ little of the previous passage so a sentence cut at the boundary is still findab
 keeps its heading path and page so answers can point back to the source.
 """
 
+import hashlib
 import re
 import uuid
 from dataclasses import dataclass
@@ -24,9 +25,17 @@ class Chunk:
     extraction: str | None = None
 
 
-def chunk_id(version_id: uuid.UUID, ordinal: int) -> uuid.UUID:
-    """Stable id so reprocessing the same version rewrites rows instead of adding more."""
-    return uuid.uuid5(version_id, str(ordinal))
+def chunk_id(version_id: uuid.UUID, ordinal: int, text: str) -> uuid.UUID:
+    """Stable id, so reprocessing a file with the same result rewrites rows instead of adding more.
+
+    The text is part of the id. Processing a file again can change what a passage says (a scanned
+    page read for the first time moves every later passage), and an id kept from before would then
+    point at different words than the answer that cited it was written from. With the text in the
+    id, the old citation finds nothing and is shown as replaced.
+    """
+    return uuid.uuid5(
+        version_id, f"{ordinal}:{hashlib.md5(text.encode(), usedforsecurity=False).hexdigest()}"
+    )
 
 
 def _pieces(text: str) -> list[str]:

@@ -244,7 +244,7 @@ async def _run(
                     " :o, :t, :s, :p, :x, md5(:t))"
                 ),
                 {
-                    "id": chunk_id(version_id, c.ordinal),
+                    "id": chunk_id(version_id, c.ordinal, c.text),
                     "d": document_id,
                     "v": version_id,
                     "o": c.ordinal,
@@ -257,7 +257,7 @@ async def _run(
 
     indexed = [
         IndexedChunk(
-            chunk_id=chunk_id(version_id, c.ordinal),
+            chunk_id=chunk_id(version_id, c.ordinal, c.text),
             tenant_id=tenant_id,
             document_id=document_id,
             version_id=version_id,
@@ -311,6 +311,7 @@ async def _run(
         )
         # The ACL may have changed while we worked, before these chunks existed in the index.
         await notify_index(db, [document_id], "refresh_acl")
+    await rt.index.delete_unlisted(tenant_id, version_id, [i.chunk_id for i in indexed])
     await rt.index.delete_other_versions(tenant_id, document_id, current)
 
 

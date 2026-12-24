@@ -290,7 +290,8 @@ async def test_scanned_pages_are_sent_in_batches_with_the_lease_renewed(
     got = await parse_document(
         settings_for(service), "application/pdf", pdf, "long.pdf", progress=progress
     )
-    assert [len(c) for c in calls] == [5, 5, 2] and len(renewed) == 3
+    assert [len(c) for c in calls] == [5, 5, 2]
+    assert len(renewed) == 4  # the first pass and each of the three batches
     assert got.sections[0].extraction is None
 
 
@@ -349,3 +350,73 @@ async def test_the_ocr_endpoint_checks_its_input(service: str) -> None:
         assert (
             await c.post("/ocr", headers={**base, "X-Atlas-Pages": "a"}, content=b"x")
         ).status_code == 400
+
+
+# ---------- a busy reader ----------
+
+
+async def test_a_busy_reader_answers_quickly_and_the_job_waits_without_failing(
+    service: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(server, "BUSY_SECONDS", 0.2)
+    settings = settings_for(service).model_copy(update={"parser_busy_poll_seconds": 0.05})
+    data = encode(text_image([SENTENCE]), "PNG")
+
+    server.Handler.ocr_slots.acquire()
+    async with httpx.AsyncClient(base_url=service) as c:
+        resp = await c.post(
+            "/ocr", headers={"X-Atlas-Mime": "image/png", "X-Atlas-Pages": "1"}, content=data
+        )
+    assert resp.status_code == 503 and resp.json()["error"]["code"] == "parser_busy"
+
+    renewed: list[int] = []
+
+    async def progress() -> None:
+        renewed.append(1)
+        if len(renewed) == 4:  # the other file finished
+            server.Handler.ocr_slots.release()
+
+    try:
+        got = await parse_document(settings, "image/png", data, "n.png", progress=progress)
+    finally:
+        if len(renewed) < 4:
+            server.Handler.ocr_slots.release()
+    assert "180" in got.sections[0].text
+    # The lease is renewed before every attempt, including the ones that found the reader busy.
+    assert len(renewed) >= 4
+
+
+async def test_waiting_too_long_for_a_reader_is_a_transient_failure(
+    service: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(server, "BUSY_SECONDS", 0.05)
+    settings = settings_for(service).model_copy(
+        update={"parser_busy_poll_seconds": 0.05, "parser_busy_wait_seconds": 0.2}
+    )
+    server.Handler.ocr_slots.acquire()
+    try:
+        with pytest.raises(ParserUnavailable):
+            await parse_document(
+                settings, "image/png", encode(text_image([SENTENCE]), "PNG"), "n.png"
+            )
+    finally:
+        server.Handler.ocr_slots.release()
+
+
+async def test_time_spent_waiting_does_not_use_up_the_file_budget(
+    service: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(server, "BUSY_SECONDS", 0.05)
+    settings = settings_for(service).model_copy(
+        update={"parser_busy_poll_seconds": 0.5, "parser_ocr_file_budget_seconds": 3.0}
+    )
+    pdf = merge(
+        minimal_pdf("A readable digital page with words."),
+        scan_pdf([Image.new("RGB", (60, 80), "white")] * 6),
+    )
+    ocr_calls(monkeypatch, lambda n: (200, {"sections": [], "notes": []}))
+    server.Handler.ocr_slots.acquire()
+    threading.Timer(4.0, server.Handler.ocr_slots.release).start()
+    got = await parse_document(settings, "application/pdf", pdf, "q.pdf")
+    # Both batches were read, though more than the whole budget went by while waiting.
+    assert not any("took too long" in n for n in got.notes)

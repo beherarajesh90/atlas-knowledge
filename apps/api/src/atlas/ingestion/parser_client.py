@@ -8,10 +8,11 @@ batch of pages for text recognition once more after a timeout and twice more aft
 the file fails with `parser_failed`, or for a PDF the pages in that batch are named as unread and
 the rest of the file is kept.
 
-Recognition runs in batches of a few pages, one subprocess each, with the job lease renewed in
-between, so a long scan neither outlives its lease nor loses everything when one batch fails.
+Recognition runs in batches of a few pages, one subprocess each, with the job lease renewed before
+every request, so a long scan neither outlives its lease nor loses everything when one batch fails.
 """
 
+import asyncio
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -37,8 +38,17 @@ def _sections(items: list[dict[str, Any]]) -> list[Section]:
     return [Section(s["text"], s.get("heading"), s.get("page"), s.get("extraction")) for s in items]
 
 
+class _Clock:
+    """Time spent actually reading, which is what the file budget counts. Waiting for a free
+    reader is not counted: other people's files being ahead in line is not this file's fault."""
+
+    def __init__(self) -> None:
+        self.reading = 0.0
+
+
 async def _call(
     http: httpx.AsyncClient,
+    settings: Settings,
     path: str,
     data: bytes,
     headers: dict[str, str],
@@ -46,14 +56,22 @@ async def _call(
     timeout: float,  # noqa: ASYNC109
     timeout_retries: int,
     crash_retries: int,
+    clock: _Clock,
+    progress: Progress | None,
 ) -> dict[str, Any]:
     """One request with the retry rules. Returns the body, raises ParseError or ParserUnavailable.
 
     A timeout and a crash are counted apart: a file that takes too long once will usually take too
-    long again, so it gets fewer repeats than a one-off crash.
+    long again, so it gets fewer repeats than a one-off crash. A "busy" answer is neither: the job
+    renews its lease, waits and asks again, up to a total wait, then gives up as unavailable so the
+    worker retries the job later.
     """
     timeouts = crashes = 0
+    waited = 0.0
     while True:
+        if progress is not None:
+            await progress()
+        began = time.monotonic()
         try:
             resp = await http.post(path, content=data, headers=headers, timeout=timeout)
         except httpx.TransportError as exc:
@@ -63,11 +81,19 @@ async def _call(
         except ValueError as exc:
             raise ParserUnavailable("bad_response") from exc
         if resp.status_code == 200 and isinstance(body.get("sections"), list):
+            clock.reading += time.monotonic() - began
             return dict(body)
         error = body.get("error") or {}
         code = str(error.get("code", ""))
         if resp.status_code == 422 and code:
             raise ParseError(code, str(error.get("message", "The file could not be read.")))
+        if code == "parser_busy":
+            if waited >= settings.parser_busy_wait_seconds:
+                raise ParserUnavailable("busy")
+            await asyncio.sleep(settings.parser_busy_poll_seconds)
+            waited += settings.parser_busy_poll_seconds + (time.monotonic() - began)
+            continue
+        clock.reading += time.monotonic() - began
         if code not in _TRANSIENT:
             raise ParserUnavailable(f"status_{resp.status_code}")
         if code == "parser_timeout":
@@ -98,38 +124,42 @@ async def parse_document(
         base_url=settings.parser_url, timeout=settings.parser_request_seconds, trust_env=False
     )
     try:
+        clock = _Clock()
         first = await _call(
             http,
+            settings,
             "/parse",
             data,
             base,
             timeout=settings.parser_request_seconds,
             timeout_retries=CRASH_RETRIES,
             crash_retries=CRASH_RETRIES,
+            clock=clock,
+            progress=progress,
         )
         sections = _sections(first["sections"])
         notes = [str(n) for n in first.get("notes", [])]
         pages = [int(p) for p in first.get("ocr_pages", [])]
-        started = time.monotonic()
         for start in range(0, len(pages), OCR_BATCH):
             batch = pages[start : start + OCR_BATCH]
-            if time.monotonic() - started > settings.parser_ocr_file_budget_seconds:
+            if clock.reading > settings.parser_ocr_file_budget_seconds:
                 notes.append(
                     f"Pages {describe_pages(pages[start:])} are scans that were not read"
                     " (reading this file took too long)."
                 )
                 break
-            if progress is not None:
-                await progress()
             try:
                 got = await _call(
                     http,
+                    settings,
                     "/ocr",
                     data,
                     {**base, "X-Atlas-Pages": ",".join(str(p) for p in batch)},
                     timeout=settings.parser_ocr_request_seconds,
                     timeout_retries=1,
                     crash_retries=CRASH_RETRIES,
+                    clock=clock,
+                    progress=progress,
                 )
             except ParseError:
                 if mime in IMAGE_MIMES:

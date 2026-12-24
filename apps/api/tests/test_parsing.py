@@ -122,7 +122,8 @@ def test_chunks_respect_budget_keep_metadata_and_have_stable_ids() -> None:
     # Consecutive chunks share a little text so a cut sentence stays findable.
     assert chunks[0].text[-40:].split()[-1] in chunks[1].text
     v = uuid.uuid4()
-    assert chunk_id(v, 2) == chunk_id(v, 2) != chunk_id(v, 3)
+    assert chunk_id(v, 2, "a") == chunk_id(v, 2, "a")
+    assert chunk_id(v, 2, "a") != chunk_id(v, 3, "a") != chunk_id(v, 3, "b")
 
 
 def test_one_giant_unbroken_line_is_still_split() -> None:

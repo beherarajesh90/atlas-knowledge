@@ -459,7 +459,8 @@ async def list_versions(
             text(
                 "SELECT v.id, v.version_number, v.filename, v.size_bytes, v.status,"
                 " v.id = d.current_version_id, v.created_at, j.status, j.error_code,"
-                " j.error_message, v.source_url, v.fetched_at, v.parse_notes, v.parser_version, "
+                " j.error_message, v.source_url, v.fetched_at, v.parse_notes, v.parser_version,"
+                " v.mime_type, "
                 + acl_sql.CAN_MANAGE
                 + " FROM document_versions v JOIN documents d ON d.id = v.document_id"
                 " LEFT JOIN ingestion_jobs j ON j.version_id = v.id"
@@ -494,10 +495,13 @@ async def list_versions(
             error_code=r[8],
             error_message=r[9],
             # A query string can hold a token, so only people who manage the document see it.
-            source_url=r[10] if r[14] or not r[10] else _without_query(r[10]),
+            source_url=r[10] if r[15] or not r[10] else _without_query(r[10]),
             fetched_at=r[11],
             notes=(r[12] or "").splitlines(),
-            parser_outdated=r[4] == "ready" and r[13] != PARSER_VERSION,
+            # Only PDFs can hold scanned pages the earlier reader skipped.
+            parser_outdated=(
+                r[4] == "ready" and r[14] == "application/pdf" and r[13] != PARSER_VERSION
+            ),
         )
         for r in rows
     ]

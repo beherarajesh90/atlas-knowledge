@@ -53,7 +53,7 @@ async def run(dataset: Dataset, root: Path, embedder: Embedder, opensearch_url: 
             document = uuid.uuid5(tenant, "doc:" + doc)
             indexed = []
             for c, v in zip(chunks, vectors, strict=True):
-                cid = chunk_id(version, c.ordinal)
+                cid = chunk_id(version, c.ordinal, c.text)
                 chunk_doc[cid] = doc
                 indexed.append(
                     IndexedChunk(

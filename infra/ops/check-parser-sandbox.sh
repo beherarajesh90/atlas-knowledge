@@ -48,22 +48,46 @@ if failures:
 print("ok")
 PY
 
-echo "parser: reads an image offline, with the models already in the image"
+echo "parser: reads a dense five-page scan offline, and how long and how much memory that takes"
 docker compose exec -T parser python - <<'PY'
-import io, json, sys, urllib.request
+import io, json, sys, time, urllib.request
 from PIL import Image, ImageDraw, ImageFont
 
-im = Image.new("RGB", (900, 200), "white")
-ImageDraw.Draw(im).text((30, 60), "Offline check code 4417", fill="black", font=ImageFont.load_default(size=44))
-buf = io.BytesIO(); im.save(buf, "PNG")
-req = urllib.request.Request(
-    "http://127.0.0.1:8090/ocr", data=buf.getvalue(),
-    headers={"X-Atlas-Mime": "image/png", "X-Atlas-Pages": "1"},
-)
-body = json.load(urllib.request.urlopen(req, timeout=120))
+font = ImageFont.load_default(size=22)
+pages = []
+for n in range(5):
+    im = Image.new("RGB", (1240, 1754), "white")  # A4 at 150 dpi
+    draw = ImageDraw.Draw(im)
+    for row in range(40):
+        draw.text((80, 80 + row * 40), f"Page {n + 1} line {row + 1}: the quarterly figure for site {row * 7 + n} was {4400 + row} units and code 4417.", fill="black", font=font)
+    pages.append(im)
+buf = io.BytesIO()
+pages[0].save(buf, "PDF", save_all=True, append_images=pages[1:], resolution=150.0)
+pdf = buf.getvalue()
+
+def call(path, headers):
+    req = urllib.request.Request("http://127.0.0.1:8090" + path, data=pdf, headers={"X-Atlas-Mime": "application/pdf", **headers})
+    return json.load(urllib.request.urlopen(req, timeout=180))
+
+first = call("/parse", {})
+if first["ocr_pages"] != [1, 2, 3, 4, 5]:
+    print("FAIL: expected five scanned pages, got", first["ocr_pages"]); sys.exit(1)
+began = time.monotonic()
+body = call("/ocr", {"X-Atlas-Pages": "1,2,3,4,5"})
+seconds = time.monotonic() - began
 text = " ".join(s["text"] for s in body["sections"])
-if "4417" not in text:
-    print("FAIL: recognition returned", repr(text)); sys.exit(1)
+peak = "unknown"
+for path in ("/sys/fs/cgroup/memory.peak", "/sys/fs/cgroup/memory/memory.max_usage_in_bytes"):
+    try:
+        peak = f"{int(open(path).read()) / 2**20:.0f} MB"
+        break
+    except OSError:
+        pass
+print(f"MEASURED five dense pages: {seconds:.1f} s wall, container peak memory {peak}, {len(text)} characters read")
+if text.count("4417") < 100:
+    print("FAIL: recognition read too little of the pages"); sys.exit(1)
+if seconds > 80:
+    print("FAIL: a batch took more than 80 s, close to the 90 s limit"); sys.exit(1)
 print("ok")
 PY
 
