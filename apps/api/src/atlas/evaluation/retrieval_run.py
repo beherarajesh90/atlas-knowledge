@@ -75,7 +75,7 @@ async def run(dataset: Dataset, root: Path, embedder: Embedder, opensearch_url: 
         }
         leaks = 0
         per_case = []
-        by_format: dict[str, list[float]] = {}
+        by_format: dict[str, dict[str, list[float]]] = {c: {} for c in configs}
         for case in dataset.cases:
             principals = [f"group:{g}" for g in case.caller_groups]
             lexical = await index.bm25(tenant, principals, case.question, CANDIDATES)
@@ -105,9 +105,8 @@ async def run(dataset: Dataset, root: Path, embedder: Embedder, opensearch_url: 
                     configs[cfg]["recall"].append(recall_at_k(docs, rel, K))
                     configs[cfg]["mrr"].append(reciprocal_rank(docs, rel))
                     configs[cfg]["ndcg"].append(ndcg_at_k(docs, rel, K))
-                    if cfg == "hybrid":
-                        ext = Path(sorted(rel)[0]).suffix.lower().lstrip(".") or "none"
-                        by_format.setdefault(ext, []).append(recall_at_k(docs, rel, K))
+                    ext = Path(sorted(rel)[0]).suffix.lower().lstrip(".") or "none"
+                    by_format[cfg].setdefault(ext, []).append(recall_at_k(docs, rel, K))
             per_case.append(row)
         async with httpx.AsyncClient(base_url=opensearch_url, timeout=10) as http:
             version = (await http.get("/")).json()["version"]["number"]
@@ -123,7 +122,8 @@ async def run(dataset: Dataset, root: Path, embedder: Embedder, opensearch_url: 
         "cases_scored": len(configs["hybrid"]["recall"]),
         "permission_leaks": leaks,
         "by_format": {
-            ext: round(statistics.mean(values), 3) for ext, values in sorted(by_format.items())
+            cfg: {ext: round(statistics.mean(v), 3) for ext, v in sorted(per_ext.items())}
+            for cfg, per_ext in by_format.items()
         },
         "metrics": {
             cfg: {

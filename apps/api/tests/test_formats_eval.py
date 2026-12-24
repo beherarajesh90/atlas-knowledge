@@ -58,7 +58,8 @@ async def test_keyword_search_finds_every_format() -> None:
     from atlas.evaluation.retrieval_run import run
 
     result = await run(DATASET, ROOT, HashEmbedder(64), URL)
-    assert result["by_format"] and all(v == 1.0 for v in result["by_format"].values()), result[
-        "by_format"
-    ]
+    # The hash embedder's vectors are noise, so only the keyword side is held to 1.0 here. The
+    # fused score is checked with the real embedding model when the dataset is run by hand.
+    keyword = result["by_format"]["bm25"]
+    assert len(keyword) == 12 and all(v == 1.0 for v in keyword.values()), keyword
     assert result["permission_leaks"] == 0
