@@ -33,6 +33,27 @@ def top_k(
     return ids, scores
 
 
+def recall_with_ties(
+    found: list[int],
+    query: np.ndarray,
+    vectors: np.ndarray,
+    mask: np.ndarray,
+    exact_scores: np.ndarray,
+    k: int,
+) -> float:
+    """Recall where a chunk that scores the same as the k-th best counts as right.
+
+    Two chunks can be equally near, and then which one is "in" the top k is arbitrary. A chunk the
+    caller may not see never counts, however near it is.
+    """
+    wanted = int(np.isfinite(exact_scores[:k]).sum())
+    if wanted == 0:
+        return 1.0
+    floor = float(exact_scores[wanted - 1]) - 1e-5
+    right = {i for i in found[:k] if mask[i] and float(vectors[i] @ query) >= floor}
+    return min(len(right), wanted) / wanted
+
+
 def recall_at_k(found: list[int], exact: np.ndarray, k: int) -> float:
     """The share of the exact top k that the engine returned. 1.0 when nothing was visible."""
     wanted = {int(i) for i in exact[:k] if i >= 0}

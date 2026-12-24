@@ -15,7 +15,7 @@ the two fields are searched in one batch request and combined the same way.
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import httpx
@@ -42,6 +42,9 @@ class QdrantSettings:
     full_scan_threshold: int | None = None
     ef_search: int | None = None
     acorn: bool = False
+    exact: bool = (
+        False  # a full scan instead of the graph: the baseline the graph is judged against
+    )
     quantization: str | None = None  # None, "scalar" or "binary"
     rescore: bool = True
     oversampling: float = 2.0
@@ -76,6 +79,10 @@ class QdrantIndex:
 
     def _client(self) -> _Shared:
         return self._pool.client()
+
+    def tune_search(self, **changes: Any) -> None:
+        """Change the query-time settings (search effort, ACORN, rescoring) between runs."""
+        self._cfg = replace(self._cfg, **changes)
 
     def _collection_body(self) -> dict[str, Any]:
         cfg = self._cfg
@@ -299,6 +306,8 @@ class QdrantIndex:
             params["hnsw_ef"] = cfg.ef_search
         if cfg.acorn:
             params["acorn"] = {"enable": True}
+        if cfg.exact:
+            params["exact"] = True
         if cfg.quantization:
             params["quantization"] = {"rescore": cfg.rescore, "oversampling": cfg.oversampling}
         return params

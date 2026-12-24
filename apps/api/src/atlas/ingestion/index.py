@@ -99,8 +99,18 @@ def _raise_for_status(r: httpx.Response) -> None:
 
 class OpenSearchIndex:
     def __init__(
-        self, url: str, name: str, dimension: int, *, refresh: bool = False, model_id: str = ""
+        self,
+        url: str,
+        name: str,
+        dimension: int,
+        *,
+        refresh: bool = False,
+        model_id: str = "",
+        hnsw: dict[str, Any] | None = None,
     ) -> None:
+        # Method parameters of the HNSW graph (m, ef_construction, an encoder), set by the
+        # benchmark. None keeps the engine's own defaults, which is what production uses.
+        self._hnsw = hnsw
         self._model_id = model_id
         self._url = url.rstrip("/")
         self._name = name
@@ -167,6 +177,7 @@ class OpenSearchIndex:
                             "name": "hnsw",
                             "space_type": "cosinesimil",
                             "engine": "lucene",
+                            **({"parameters": self._hnsw} if self._hnsw else {}),
                         },
                     },
                 },

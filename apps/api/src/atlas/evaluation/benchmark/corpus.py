@@ -83,6 +83,7 @@ class Caller:
 class TopicQuery:
     text: str
     topic: int
+    index: int  # position in the full query pool, to find its embedding
 
 
 @dataclass
@@ -357,9 +358,9 @@ def topic_queries(corpus: Corpus, count: int, seed: int = 23) -> list[TopicQuery
     rng = np.random.default_rng([seed, 0])
     cdf = _cdf(corpus.spec.words_per_topic)
     out: list[TopicQuery] = []
-    for _ in range(count):
+    for position in range(count):
         topic = int(rng.integers(corpus.spec.topics))
         picked = _pick(rng, cdf, int(rng.integers(6, 11)))
         text = " ".join(corpus.topic_words[topic][i] for i in picked)
-        out.append(TopicQuery(text, topic))
+        out.append(TopicQuery(text, topic, position))
     return out

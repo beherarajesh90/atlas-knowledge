@@ -9,7 +9,7 @@ from atlas.evaluation.benchmark.corpus import (
     build_corpus,
     topic_queries,
 )
-from atlas.evaluation.benchmark.exact import recall_at_k, top_k
+from atlas.evaluation.benchmark.exact import recall_at_k, recall_with_ties, top_k
 
 # Real-looking words are not needed to test structure: any list that is long enough will do.
 WORDS = sorted(
@@ -147,3 +147,14 @@ def test_recall_counts_the_share_of_the_exact_answer_that_was_found() -> None:
     exact = np.array([5, 6, 7, 8])
     assert recall_at_k([5, 6, 99, 98], exact, 4) == 0.5
     assert recall_at_k([8, 7, 6, 5], exact, 4) == 1.0
+
+
+def test_equally_near_chunks_are_interchangeable_but_hidden_ones_never_count() -> None:
+    vectors = np.array([[1, 0], [1, 0], [1, 0], [0, 1]], dtype=np.float32)
+    query = np.array([1, 0], dtype=np.float32)
+    mask = np.array([True, True, False, True])
+    _, scores = top_k(vectors, mask, query[None, :], 1)
+    assert recall_with_ties([0], query, vectors, mask, scores[0], 1) == 1.0
+    assert recall_with_ties([1], query, vectors, mask, scores[0], 1) == 1.0  # a tie
+    assert recall_with_ties([2], query, vectors, mask, scores[0], 1) == 0.0  # not visible
+    assert recall_with_ties([3], query, vectors, mask, scores[0], 1) == 0.0  # not near
