@@ -28,7 +28,7 @@ test("a picture of text is read, labelled as recognised text, and found in the e
   await kim
     .getByLabel("File", { exact: true })
     .setInputFiles("../../evals/datasets/formats-v1/corpus/whiteboard.png");
-  await kim.getByRole("button", { name: "Upload" }).click();
+  await kim.getByRole("button", { name: "Upload", exact: true }).click();
   await kim.getByRole("button", { name: /whiteboard/i }).first().click();
   const panel = kim.getByRole("complementary", { name: /Details for whiteboard/i });
   // Recognition runs in the worker through the parser container, so wait for it to finish by
