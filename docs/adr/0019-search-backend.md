@@ -26,7 +26,9 @@ Qdrant's fastest setting that reached the recall bar was a forced graph (`m=32`,
 | p95, spread 1% | 4.7 and 5.0 ms | 6.5 and 5.9 ms |
 | p95, concentrated 10% | 9.9 and 10.0 ms | 8.5 and 7.6 ms |
 
-It misses three conditions. Recall at concentrated 10% is 0.035 lower, where 0.01 was allowed. With everything visible p95 is 26% to 43% slower, where 20% was allowed, and the two OpenSearch builds differ by only 0.3 ms. And identifiers typed as separate words ("session timeout minutes") are found in the top 5 for 81.0% of 600 cases against 86.7%; 35 questions were answered only by OpenSearch and 1 only by Qdrant. Whole identifiers and numbers were found every time by both. The second keyword route in the design (our own sparse vectors) was not built, since the other two misses had already decided the question.
+It misses on recall and on identifier search, and those two decide it. Recall at concentrated 10% is 0.035 lower, where 0.01 was allowed (at spread 1% it is 0.992 and 0.974 against 1.000). And identifiers typed as separate words ("session timeout minutes") are found in the top 5 for 81.0% of 600 cases against 86.7%; 35 questions were answered only by OpenSearch and 1 only by Qdrant. Whole identifiers and numbers were found every time by both. The cause of that gap was not established. The second keyword route in the design (our own sparse vectors) was not built, since the other two misses had already decided the question.
+
+Speed is weaker evidence. In the two builds above, p95 with everything visible was 26% to 43% slower than OpenSearch, where 20% was allowed. A later single run of the shipped OpenSearch configuration took 8.5 ms in that cell, level with Qdrant's 8.3 and 9.0.
 
 On the retrieval sets the engines were equal: the same recall@5 on `v1`, `formats-v1` and `pictures-v1` (without picture descriptions) and on the last question of each `v2` and `v3` conversation, with no question that only one engine answered. Neither returned a chunk the caller may not see in any run.
 
@@ -51,6 +53,8 @@ It also turned up the cause of an intermittent 503 on permission changes. The k-
 Tried at 100,000 chunks, not adopted. OpenSearch's Lucene scalar quantization (`encoder: sq`) dropped recall to between 0.75 and 0.84. Qdrant's scalar (int8) quantization kept recall (0.989 or better) but its container used no less memory (356 MB against 319 MB), because the original vectors stay in memory for rescoring. Qdrant's binary quantization dropped recall to between 0.52 and 0.73 even with rescoring. Keeping the originals on disk, which is where a saving would come from, was not measured.
 
 ## Limits
+
+The design asked for at least 1,000 queries in every cell. The finalist builds used 1,000 with three timing repeats; the sweeps and the 50,000, 200,000, production and compression runs used 500, several with a single repeat. Whether an engine used its graph or an exact scan was not recorded for each cell. From the thresholds, Qdrant's perfect recall at 10% and 1% with its default settings is probably exact scanning.
 
 At 200,000 chunks OpenSearch at search effort 200 reached 0.947 with everything visible, just under the bar. Effort 400 reached 0.982 with p95 up to 15 ms. Larger installs should measure again before trusting the default. Queries with eight at once were limited by the Python benchmark client and are not used above. Keyword search time was not measured.
 

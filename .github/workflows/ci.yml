@@ -158,10 +158,11 @@ jobs:
           npx playwright test
       - name: Show any index error the stack logged
         if: always()
-        # Permission updates that the search index refused used to pass unnoticed here. The body
-        # of the reply says why, so print it. Becomes a failing check once the cause is fixed.
+        # A permission update the search index refused fails the job, even when a retry or the
+        # outbox recovered it, so it cannot pass unnoticed.
         run: |
-          docker compose logs --no-color maintenance worker api | grep -E "opensearch_error|opensearch_shard_state|outbox_item_failed" | cut -c1-1800 || true
+          found=$(docker compose logs --no-color maintenance worker api | grep -E "opensearch_error|opensearch_shard_state|outbox_item_failed" | cut -c1-1800 || true)
+          if [ -n "$found" ]; then echo "$found"; exit 1; fi
       - name: Keep the report and the logs when it fails
         if: failure()
         run: |

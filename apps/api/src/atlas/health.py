@@ -16,6 +16,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from atlas.config import Settings, get_settings
+from atlas.ingestion.runtime import make_index
 
 router = APIRouter(prefix="/health", tags=["health"])
 log = structlog.get_logger()
@@ -74,6 +75,38 @@ CHECKS: dict[str, Check] = {
 }
 
 
+async def has_documents(settings: Settings) -> bool:
+    """Whether any document should be in the search index. The function sees every workspace,
+    which the app role cannot do by reading the tables."""
+    engine = create_async_engine(settings.database_url)
+    try:
+        async with engine.connect() as conn:
+            rows = await conn.execute(text("SELECT 1 FROM atlas_index_work(NULL, 1)"))
+            return rows.first() is not None
+    finally:
+        await engine.dispose()
+
+
+async def index_warnings(settings: Settings) -> list[str]:
+    """An empty index behind stored documents answers every question with nothing, which looks
+    healthy. It is what happens after switching `ATLAS_SEARCH_BACKEND` without a rebuild."""
+
+    async def look() -> bool:
+        return await make_index(settings, "").is_empty() and await has_documents(settings)
+
+    try:
+        empty = await asyncio.wait_for(look(), timeout=settings.readiness_timeout_seconds)
+    except Exception as exc:  # noqa: BLE001 - a warning must never make the service unready
+        log.warning("index_warning_check_failed", error_type=type(exc).__name__)
+        return []
+    if not empty:
+        return []
+    log.warning(
+        "search_index_empty", backend=settings.search_backend, fix="python -m atlas.reindex --wipe"
+    )
+    return ["search_index_empty"]
+
+
 async def _run(name: str, check: Check, settings: Settings) -> tuple[str, bool]:
     try:
         await asyncio.wait_for(check(settings), timeout=settings.readiness_timeout_seconds)
@@ -96,7 +129,7 @@ async def ready(settings: Settings = Depends(get_settings)) -> JSONResponse:
     results = await asyncio.gather(*(_run(n, c, settings) for n, c in active.items()))
     deps = {name: ("ok" if ok else "unavailable") for name, ok in results}
     all_ok = all(ok for _, ok in results)
-    return JSONResponse(
-        status_code=200 if all_ok else 503,
-        content={"status": "ok" if all_ok else "degraded", "dependencies": deps},
-    )
+    content: dict[str, object] = {"status": "ok" if all_ok else "degraded", "dependencies": deps}
+    if all_ok and (warnings := await index_warnings(settings)):
+        content["warnings"] = warnings
+    return JSONResponse(status_code=200 if all_ok else 503, content=content)

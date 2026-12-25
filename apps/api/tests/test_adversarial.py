@@ -17,14 +17,43 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from httpx import ASGITransport, AsyncClient
 
 from atlas.config import get_settings
+from atlas.ingestion.embeddings import HashEmbedder
+from atlas.ingestion.index import MemoryIndex, OpenSearchIndex, SearchIndex
+from atlas.ingestion.qdrant_index import QdrantIndex
+from atlas.ingestion.runtime import Runtime
+from atlas.ingestion.storage import MemoryStore
 from atlas.main import create_app
 from atlas.rag.llm import ChatMessage, FakeLLM
 from atlas.rag.prompt import Source, build_messages
 from helpers import add_member, make_workspace
 from test_admin import RUN
 from test_answers import QUESTION, ask, doc_ready
+from test_index_contract import OPENSEARCH_URL, QDRANT_URL, _reachable
 
 LEAKY = ("Traceback", "asyncpg", "sqlalchemy", "psycopg", 'File "', "SELECT ", "INSERT INTO")
+
+
+@pytest.fixture(params=["memory", "opensearch", "qdrant"])
+async def runtime(request: pytest.FixtureRequest):  # type: ignore[no-untyped-def]
+    """Every attack runs with each search engine behind the API, as well as the in-memory one."""
+    name = f"atlas-test-{uuid.uuid4().hex[:8]}"
+    index: SearchIndex = MemoryIndex()
+    if request.param == "opensearch":
+        await _reachable(OPENSEARCH_URL, "ATLAS_TEST_OPENSEARCH_URL", "OpenSearch")
+        index = OpenSearchIndex(OPENSEARCH_URL, name, 64, refresh=True)
+    elif request.param == "qdrant":
+        await _reachable(QDRANT_URL, "ATLAS_TEST_QDRANT_URL", "Qdrant")
+        index = QdrantIndex(QDRANT_URL, name, 64)
+    await index.ensure()
+    rt = Runtime(
+        store=MemoryStore(),
+        index=index,
+        embedder=HashEmbedder(64),
+        dispatch=lambda tenant, job: rt.dispatched.append((tenant, job)),  # type: ignore[attr-defined]
+    )
+    rt.dispatched = []  # type: ignore[attr-defined]
+    yield rt
+    await index.drop()
 
 
 @pytest.fixture(autouse=True)

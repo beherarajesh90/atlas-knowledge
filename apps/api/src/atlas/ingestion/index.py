@@ -48,6 +48,7 @@ class IndexedChunk:
 
 class SearchIndex(Protocol):
     async def ensure(self) -> None: ...
+    async def is_empty(self) -> bool: ...
     async def upsert(self, chunks: list[IndexedChunk]) -> None: ...
     async def delete_other_versions(
         self, tenant_id: uuid.UUID, document_id: uuid.UUID, keep_version: uuid.UUID
@@ -222,6 +223,14 @@ class OpenSearchIndex:
                         fix="python -m atlas.reindex --wipe",
                     )
         self._ready = True
+
+    async def is_empty(self) -> bool:
+        async with self._client() as c:
+            r = await c.get(f"/{self._name}/_count")
+            if r.status_code == 404:
+                return True
+            _raise_for_status(r)
+        return int(r.json()["count"]) == 0
 
     async def drop(self) -> None:
         """Delete the whole index. It is derived data, rebuilt by `python -m atlas.reindex`."""
@@ -436,6 +445,9 @@ class MemoryIndex:
 
     async def ensure(self) -> None:
         return None
+
+    async def is_empty(self) -> bool:
+        return not self.docs
 
     async def drop(self) -> None:
         self.docs.clear()

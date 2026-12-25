@@ -168,6 +168,14 @@ class QdrantIndex:
                 )
         self._ready = True
 
+    async def is_empty(self) -> bool:
+        async with self._client() as c:
+            r = await c.post(f"/collections/{self._name}/points/count", json={"exact": False})
+            if r.status_code == 404:
+                return True
+            _raise_for_status(r)
+        return int(r.json()["result"]["count"]) == 0
+
     async def drop(self) -> None:
         """Delete the whole collection. It is derived data, rebuilt by `python -m atlas.reindex`."""
         async with self._client() as c:

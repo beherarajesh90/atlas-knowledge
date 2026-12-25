@@ -19,7 +19,7 @@ Version 0.2.2 ships a development stack (`docker-compose.yml`). It has been run 
 ## Things to do before you rely on it
 
 - Run `docker compose run --rm migrate` on every upgrade, after a backup (`docs/runbooks/backup-restore-and-reindex.md`), and run the restore drill once against your real backup location.
-- Upgrading to 0.3.0: rebuild the search index with `docker compose exec api python -m atlas.reindex --wipe`. Older indexes keep the old graph settings and can still answer 503 to permission changes.
+- Upgrading to 0.3.0: rebuild the search index with `docker compose exec api python -m atlas.reindex --wipe`. Older indexes keep the old graph settings and can still answer 503 to permission changes. Search returns nothing until the rebuild reaches each document, and the new index takes more disk (227 MB before and 837 MB after, for 100,000 chunks).
 - Decide who gets which role and who is allowed to create workspaces: the first person to create a workspace becomes its admin.
 - Set the question limits and the allowed models in Settings and in the environment.
 - Plan for deleted documents: they are hidden and removed from the index, but their text and file are kept until a purge is built.
