@@ -111,6 +111,7 @@ class OpenSearchIndex:
         # Method parameters of the HNSW graph (m, ef_construction, an encoder), set by the
         # benchmark. None keeps the engine's own defaults, which is what production uses.
         self._hnsw = hnsw
+        self._ef_search: int | None = None
         self._model_id = model_id
         self._url = url.rstrip("/")
         self._name = name
@@ -373,12 +374,19 @@ class OpenSearchIndex:
             }
         )
 
+    def tune_search(self, *, ef_search: int | None = None) -> None:
+        """Change the search effort between benchmark runs. None keeps the engine's default."""
+        self._ef_search = ef_search
+
     async def knn(
         self, tenant_id: uuid.UUID, principals: list[str], vector: list[float], k: int
     ) -> list[tuple[uuid.UUID, float]]:
         """Scores are cosine similarity mapped to 0..1 (OpenSearch's cosinesimil convention)."""
         if not any(vector):
             return []  # a zero vector has no direction, and OpenSearch refuses it with a 400
+        # Lucene searches as many candidates as `k` asks for, so more search effort is a larger
+        # `k` with `size` cutting the reply back to what the caller wanted.
+        candidates = max(k, self._ef_search or k)
         return await self._ids(
             {
                 "size": k,
@@ -386,7 +394,7 @@ class OpenSearchIndex:
                     "knn": {
                         "embedding": {
                             "vector": vector,
-                            "k": k,
+                            "k": candidates,
                             # Inside the k-NN clause, so the filter narrows the candidate set
                             # instead of trimming a fixed top-k afterwards.
                             "filter": _filter(tenant_id, principals),

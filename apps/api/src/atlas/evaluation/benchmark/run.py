@@ -67,17 +67,13 @@ def make_index(args: argparse.Namespace, engine: Engine, name: str) -> SearchInd
 
 
 def searcher(index: SearchIndex, tenant: uuid.UUID, effort: int | None):  # type: ignore[no-untyped-def]
-    """The production `knn` call. Search effort is Qdrant's `hnsw_ef`. OpenSearch's Lucene engine
-    has no such setting, so more candidates are asked for and the list is cut to the top 10."""
-    if isinstance(index, QdrantIndex):
+    """The production `knn` call for the top 10. Search effort is Qdrant's `hnsw_ef`. For
+    OpenSearch's Lucene engine it is the number of candidates searched (`k`), with `size` at 10."""
+    if isinstance(index, OpenSearchIndex | QdrantIndex):
         index.tune_search(ef_search=effort)
-        wanted = K
-    else:
-        wanted = max(K, effort or K)
 
     async def search(caller: Caller, vector: np.ndarray) -> list[tuple[uuid.UUID, float]]:
-        got = await index.knn(tenant, list(caller.principals), vector.tolist(), wanted)
-        return got[:K]
+        return await index.knn(tenant, list(caller.principals), vector.tolist(), K)
 
     return search
 

@@ -10,6 +10,8 @@ x-api-env: &api-env
   ATLAS_DATABASE_URL: postgresql+asyncpg://atlas_app:${ATLAS_APP_PASSWORD:?set in .env}@postgres:5432/atlas
   ATLAS_REDIS_URL: redis://redis:6379/0
   ATLAS_OPENSEARCH_URL: http://opensearch:9200
+  ATLAS_SEARCH_BACKEND: ${ATLAS_SEARCH_BACKEND:-opensearch}
+  ATLAS_QDRANT_URL: http://qdrant:6333
   ATLAS_STORAGE_HEALTH_URL: http://seaweedfs:9333/cluster/status
   ATLAS_STORAGE_ENDPOINT: http://seaweedfs:8333
   ATLAS_STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?set in .env}

@@ -175,6 +175,10 @@ def settle(engine: Engine, name: str, chunks: int, *, timeout: float = 3600) -> 
                 "docs": got["points_count"],
                 "indexed_vectors": got["indexed_vectors_count"],
                 "indexed_share": share,
+                # Which payload fields also get graph links, as the server reports it.
+                "payload_indexes": {
+                    k: v.get("params") for k, v in got.get("payload_schema", {}).items()
+                },
             }
     info["seconds"] = time.monotonic() - began
     return info

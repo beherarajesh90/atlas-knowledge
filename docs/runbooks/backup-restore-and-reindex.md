@@ -6,7 +6,7 @@ What holds what, and what happens if each piece is lost.
 |---|---|---|
 | Postgres (`atlas` database) | Everything that is a fact: workspaces, people, groups, documents, sharing rules, passage text, conversations, ratings, usage, settings, evaluation runs, the audit log | Restore from a backup. Anything after the backup is gone. |
 | Object storage (SeaweedFS) | The uploaded files, as uploaded | Restore from a backup. Without the files, re-uploads and "reprocess" cannot work. The passages already in Postgres still answer questions. |
-| OpenSearch | Searchable copies of passage text, vectors and who may read each document | Nothing is lost. Rebuild it with `python -m atlas.reindex`. |
+| OpenSearch or Qdrant (whichever `ATLAS_SEARCH_BACKEND` names) | Searchable copies of passage text, vectors and who may read each document | Nothing is lost. Rebuild it with `python -m atlas.reindex`. |
 | Keycloak (development) | Demo users, imported from `infra/keycloak/atlas-realm.json` on every start | Nothing is lost in this stack. A real identity provider needs its own backup. |
 | Redis | Job queue messages | Stuck jobs are re-sent by the maintenance service. |
 
@@ -74,6 +74,18 @@ The index holds nothing that is not derived. For each document in every workspac
 On 2026-12-23 a wipe and rebuild of the live index took 6 seconds for 48 documents and 160 passages, and the search results for three different users were identical before and after.
 
 If you change the embedding model, set a new `ATLAS_INDEX_NAME` first and then rebuild. An index holds vectors from one model, and the API refuses to start using one built by another. The old index can be deleted once the new one is serving.
+
+## Switch the search engine
+
+The index can be held by OpenSearch or by Qdrant. Nothing is migrated between them: the other engine's index is built from Postgres.
+
+1. Start the engine. For Qdrant: `docker compose --profile qdrant up -d qdrant`.
+2. Set `ATLAS_SEARCH_BACKEND` to `qdrant` (or `opensearch`) in `.env`. The compose stack uses `ATLAS_QDRANT_URL=http://qdrant:6333`.
+3. Recreate the services so they read it: `docker compose up -d api worker maintenance`.
+4. Build the index: `docker compose exec api python -m atlas.reindex --wipe`. Search returns nothing until the rebuild reaches each document.
+5. Check `/health/ready`, which now checks the engine in use, and run one search as two different people.
+
+Switching back is the same steps with the other name. The old engine's index is left as it was, and it goes stale from the moment you switch, so wipe and rebuild it if you return.
 
 ## What this does not cover
 

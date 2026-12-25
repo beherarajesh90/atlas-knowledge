@@ -1,4 +1,4 @@
-"""Measure retrieval quality on an evaluation dataset against a real OpenSearch index.
+"""Measure retrieval quality on an evaluation dataset against a real search index.
 
 Indexes the dataset's current documents into a throwaway index, asks every case's question as a
 caller with that case's groups, and scores the ranked documents. Three configurations are
@@ -6,7 +6,8 @@ compared (BM25 only, vector only, fused) so a change to chunking, the model or f
 a number. Superseded documents are not indexed, matching the production rule. A permission case
 counts as a leak if any returned chunk belongs to a document the caller may not see.
 
-Run (needs OpenSearch):  python -m atlas.evaluation.retrieval_run --dataset evals/datasets/v1
+Run (needs the engine):  python -m atlas.evaluation.retrieval_run --dataset evals/datasets/v1
+Add `--backend qdrant` to measure Qdrant instead of the configured backend.
 """
 
 import argparse
@@ -27,6 +28,7 @@ from atlas.ingestion.chunking import chunk_id, chunk_sections
 from atlas.ingestion.embeddings import Embedder, make_embedder
 from atlas.ingestion.index import IndexedChunk, OpenSearchIndex
 from atlas.ingestion.parsers import Section, detect_mime, parse, pictures_of
+from atlas.ingestion.qdrant_index import QdrantIndex
 from atlas.rag.vision import Describer, make_describer
 
 K = 5
@@ -48,14 +50,19 @@ async def run(
     dataset: Dataset,
     root: Path,
     embedder: Embedder,
-    opensearch_url: str,
+    url: str,
     describer: Describer | None = None,
+    backend: str = "opensearch",
 ) -> dict:  # type: ignore[type-arg]
     tenant = uuid.uuid4()
     name = f"atlas-eval-{uuid.uuid4().hex[:8]}"
-    index = OpenSearchIndex(
-        opensearch_url, name, embedder.dimension, refresh=True, model_id=embedder.model_id
-    )
+    index: OpenSearchIndex | QdrantIndex
+    if backend == "qdrant":
+        index = QdrantIndex(url, name, embedder.dimension, model_id=embedder.model_id)
+    else:
+        index = OpenSearchIndex(
+            url, name, embedder.dimension, refresh=True, model_id=embedder.model_id
+        )
     await index.ensure()
     chunk_doc: dict[uuid.UUID, str] = {}
     try:
@@ -130,17 +137,17 @@ async def run(
                     ext = Path(sorted(rel)[0]).suffix.lower().lstrip(".") or "none"
                     by_format[cfg].setdefault(ext, []).append(recall_at_k(docs, rel, K))
             per_case.append(row)
-        async with httpx.AsyncClient(base_url=opensearch_url, timeout=10) as http:
-            version = (await http.get("/")).json()["version"]["number"]
+        async with httpx.AsyncClient(base_url=url, timeout=10) as http:
+            reported = (await http.get("/")).json()["version"]
+        version = reported["number"] if isinstance(reported, dict) else reported
     finally:
-        async with httpx.AsyncClient(base_url=opensearch_url, timeout=10) as http:
-            await http.delete(f"/{name}")
+        await index.drop()
     return {
         "dataset": dataset.version,
         "when": datetime.now(UTC).isoformat(timespec="seconds"),
         "embedding_model": embedder.model_id,
         "descriptions_by": describer.model if describer else None,
-        "opensearch": version,
+        backend: version,
         "k": K,
         "cases_scored": len(configs["hybrid"]["recall"]),
         "permission_leaks": leaks,
@@ -169,8 +176,10 @@ def main() -> None:
         action="store_true",
         help="also index descriptions of the pictures, written by the configured vision model",
     )
+    p.add_argument("--backend", choices=("opensearch", "qdrant"))
     args = p.parse_args()
     settings = get_settings()
+    backend = args.backend or settings.search_backend
     describer = make_describer(settings) if args.describe else None
     if args.describe and describer is None:
         raise SystemExit(
@@ -181,8 +190,9 @@ def main() -> None:
             load_dataset(args.dataset),
             args.dataset,
             make_embedder(settings),
-            settings.opensearch_url,
+            settings.qdrant_url if backend == "qdrant" else settings.opensearch_url,
             describer,
+            backend,
         )
     )
     text = json.dumps(result, indent=2)
