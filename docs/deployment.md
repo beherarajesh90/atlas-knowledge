@@ -8,6 +8,7 @@ Version 0.2.2 ships a development stack (`docker-compose.yml`). It has been run 
 |---|---|---|
 | Keycloak | `start-dev`, in-memory state, fixed demo users and password, realm imported from `infra/keycloak/atlas-realm.json` | Production mode with a real database, TLS, your own realm and users, no demo accounts, a registered client with exact redirect URIs, and an issuer URL users can reach (`ATLAS_OIDC_ISSUER`) |
 | OpenSearch | Security plugin off, no TLS, single node | Security plugin on with TLS and a service account for the API and worker; more than one node if you need availability |
+| Qdrant (only with `ATLAS_SEARCH_BACKEND=qdrant`) | No API key, no TLS, single node | Keep it on a private network. The API has no setting for a Qdrant key yet, so the network is the only protection |
 | Postgres | One container, the superuser password in `.env` | A managed database or a hardened one with TLS; keep the three roles (`atlas_admin` for bootstrap only, `atlas_owner` for migrations, `atlas_app` with no bypass of row-level security) |
 | Object storage | SeaweedFS with one key pair from `.env` | S3 or an equivalent with a key scoped to one bucket; set the `ATLAS_STORAGE_*` variables |
 | Redis | No password, append-only file | A password or private network; it only holds job messages |
@@ -18,6 +19,7 @@ Version 0.2.2 ships a development stack (`docker-compose.yml`). It has been run 
 ## Things to do before you rely on it
 
 - Run `docker compose run --rm migrate` on every upgrade, after a backup (`docs/runbooks/backup-restore-and-reindex.md`), and run the restore drill once against your real backup location.
+- Upgrading to 0.3.0: rebuild the search index with `docker compose exec api python -m atlas.reindex --wipe`. Older indexes keep the old graph settings and can still answer 503 to permission changes.
 - Decide who gets which role and who is allowed to create workspaces: the first person to create a workspace becomes its admin.
 - Set the question limits and the allowed models in Settings and in the environment.
 - Plan for deleted documents: they are hidden and removed from the index, but their text and file are kept until a purge is built.
@@ -25,4 +27,4 @@ Version 0.2.2 ships a development stack (`docker-compose.yml`). It has been run 
 
 ## Scale
 
-The load test (`docs/performance.md`) ran one API process against a 160-passage index on a laptop. It says nothing about a large corpus or many API processes. Limits and locks live in Postgres, so more API processes are expected to share them correctly, but that has not been run.
+The load test (`docs/performance.md`) ran one API process against a 160-passage index on a laptop. It says nothing about a large corpus or many API processes. The search engines were measured up to 200,000 generated chunks (ADR 0019); at that size the default search effort fell just under its recall target when a caller could see everything. Limits and locks live in Postgres, so more API processes are expected to share them correctly, but that has not been run.

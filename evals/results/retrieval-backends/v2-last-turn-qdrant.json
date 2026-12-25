@@ -1,0 +1,601 @@
+{
+  "dataset": "v2",
+  "when": "2026-12-25T21:48:12+00:00",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "descriptions_by": null,
+  "qdrant": "1.21.0",
+  "k": 5,
+  "cases_scored": 35,
+  "permission_leaks": 0,
+  "by_format": {
+    "bm25": {
+      "md": 0.943
+    },
+    "vector": {
+      "md": 1.0
+    },
+    "hybrid": {
+      "md": 1.0
+    }
+  },
+  "metrics": {
+    "bm25": {
+      "recall@5": 0.943,
+      "mrr": 0.894,
+      "ndcg@5": 0.901
+    },
+    "vector": {
+      "recall@5": 1.0,
+      "mrr": 0.952,
+      "ndcg@5": 0.965
+    },
+    "hybrid": {
+      "recall@5": 1.0,
+      "mrr": 0.921,
+      "ndcg@5": 0.942
+    }
+  },
+  "cases": [
+    {
+      "id": "exact-annual-leave",
+      "kind": "exact",
+      "top_docs": [
+        "hr-handbook-summary.md",
+        "hr-leave-policy.md",
+        "hr-remote-work-policy.md",
+        "hr-onboarding.md",
+        "it-software-requests.md"
+      ]
+    },
+    {
+      "id": "exact-remote-days",
+      "kind": "exact",
+      "top_docs": [
+        "hr-remote-work-policy.md",
+        "hr-handbook-summary.md",
+        "hr-onboarding.md",
+        "hr-leave-policy.md",
+        "it-software-requests.md"
+      ]
+    },
+    {
+      "id": "exact-stipend",
+      "kind": "exact",
+      "top_docs": [
+        "hr-remote-work-policy.md",
+        "it-software-requests.md",
+        "hr-handbook-summary.md",
+        "it-security-handbook.md",
+        "finance-procurement.md"
+      ]
+    },
+    {
+      "id": "exact-probation",
+      "kind": "exact",
+      "top_docs": [
+        "hr-onboarding.md",
+        "hr-remote-work-policy.md",
+        "hr-handbook-summary.md",
+        "it-software-requests.md",
+        "hr-leave-policy.md"
+      ]
+    },
+    {
+      "id": "exact-quotes",
+      "kind": "exact",
+      "top_docs": [
+        "finance-procurement.md",
+        "finance-expenses.md",
+        "it-software-requests.md",
+        "hr-remote-work-policy.md",
+        "hr-leave-policy.md"
+      ]
+    },
+    {
+      "id": "exact-net-terms",
+      "kind": "exact",
+      "top_docs": [
+        "finance-procurement.md",
+        "it-software-requests.md",
+        "hr-leave-policy.md",
+        "finance-expenses.md",
+        "hr-onboarding.md"
+      ]
+    },
+    {
+      "id": "semantic-sick-note",
+      "kind": "exact",
+      "top_docs": [
+        "eng-release-process.md",
+        "it-security-handbook.md",
+        "hr-onboarding.md",
+        "hr-leave-policy.md",
+        "finance-procurement.md"
+      ]
+    },
+    {
+      "id": "semantic-abroad",
+      "kind": "exact",
+      "top_docs": [
+        "hr-remote-work-policy.md",
+        "hr-onboarding.md",
+        "hr-leave-policy.md",
+        "finance-expenses.md",
+        "finance-procurement.md"
+      ]
+    },
+    {
+      "id": "semantic-hotel",
+      "kind": "exact",
+      "top_docs": [
+        "finance-expenses.md",
+        "hr-remote-work-policy.md",
+        "facilities-guide.md",
+        "hr-leave-policy.md",
+        "hr-handbook-summary.md"
+      ]
+    },
+    {
+      "id": "semantic-rollback",
+      "kind": "exact",
+      "top_docs": [
+        "eng-release-process.md",
+        "it-software-requests.md",
+        "hr-onboarding.md",
+        "finance-procurement.md",
+        "it-security-handbook.md"
+      ]
+    },
+    {
+      "id": "semantic-visitors",
+      "kind": "exact",
+      "top_docs": [
+        "it-security-handbook.md",
+        "facilities-guide.md",
+        "hr-remote-work-policy.md",
+        "finance-expenses.md",
+        "finance-procurement.md"
+      ]
+    },
+    {
+      "id": "semantic-training",
+      "kind": "exact",
+      "top_docs": [
+        "hr-onboarding.md",
+        "it-security-handbook.md",
+        "it-software-requests.md",
+        "hr-remote-work-policy.md",
+        "facilities-guide.md"
+      ]
+    },
+    {
+      "id": "identifier-lost-laptop",
+      "kind": "exact",
+      "top_docs": [
+        "it-security-handbook.md",
+        "it-software-requests.md",
+        "hr-remote-work-policy.md",
+        "hr-onboarding.md",
+        "eng-release-process.md"
+      ]
+    },
+    {
+      "id": "identifier-software",
+      "kind": "exact",
+      "top_docs": [
+        "it-software-requests.md",
+        "finance-procurement.md",
+        "hr-handbook-summary.md",
+        "eng-release-process.md",
+        "hr-onboarding.md"
+      ]
+    },
+    {
+      "id": "identifier-po",
+      "kind": "exact",
+      "top_docs": [
+        "finance-procurement.md",
+        "it-software-requests.md",
+        "finance-expenses.md",
+        "hr-handbook-summary.md",
+        "facilities-guide.md"
+      ]
+    },
+    {
+      "id": "identifier-db",
+      "kind": "exact",
+      "top_docs": [
+        "eng-oncall-runbook.md",
+        "eng-release-process.md",
+        "it-security-handbook.md",
+        "facilities-guide.md",
+        "it-software-requests.md"
+      ]
+    },
+    {
+      "id": "identifier-home01",
+      "kind": "exact",
+      "top_docs": [
+        "hr-remote-work-policy.md",
+        "finance-expenses.md",
+        "facilities-guide.md",
+        "finance-procurement.md",
+        "it-security-handbook.md"
+      ]
+    },
+    {
+      "id": "identifier-legal-hold",
+      "kind": "exact",
+      "top_docs": [
+        "legal-data-retention.md",
+        "finance-procurement.md",
+        "eng-release-process.md",
+        "hr-onboarding.md",
+        "it-security-handbook.md"
+      ]
+    },
+    {
+      "id": "multi-travel",
+      "kind": "exact",
+      "top_docs": [
+        "finance-expenses.md",
+        "hr-remote-work-policy.md",
+        "facilities-guide.md",
+        "it-security-handbook.md",
+        "it-software-requests.md"
+      ]
+    },
+    {
+      "id": "multi-severity",
+      "kind": "exact",
+      "top_docs": [
+        "eng-release-process.md",
+        "it-software-requests.md",
+        "it-security-handbook.md",
+        "hr-onboarding.md",
+        "hr-remote-work-policy.md"
+      ]
+    },
+    {
+      "id": "multi-parental",
+      "kind": "exact",
+      "top_docs": [
+        "hr-leave-policy.md",
+        "hr-handbook-summary.md",
+        "hr-remote-work-policy.md",
+        "hr-onboarding.md",
+        "it-software-requests.md"
+      ]
+    },
+    {
+      "id": "outdated-version",
+      "kind": "exact",
+      "top_docs": [
+        "hr-handbook-summary.md",
+        "hr-leave-policy.md",
+        "hr-remote-work-policy.md",
+        "hr-onboarding.md",
+        "it-software-requests.md"
+      ]
+    },
+    {
+      "id": "conflict-carryover",
+      "kind": "exact",
+      "top_docs": [
+        "hr-handbook-summary.md",
+        "hr-leave-policy.md",
+        "hr-remote-work-policy.md",
+        "hr-onboarding.md",
+        "it-software-requests.md"
+      ]
+    },
+    {
+      "id": "conflict-carryover-deadline",
+      "kind": "exact",
+      "top_docs": [
+        "hr-handbook-summary.md",
+        "hr-leave-policy.md",
+        "hr-remote-work-policy.md",
+        "hr-onboarding.md",
+        "it-software-requests.md"
+      ]
+    },
+    {
+      "id": "noanswer-pet",
+      "kind": "exact",
+      "top_docs": [
+        "hr-remote-work-policy.md",
+        "facilities-guide.md",
+        "it-security-handbook.md",
+        "hr-leave-policy.md",
+        "finance-expenses.md"
+      ]
+    },
+    {
+      "id": "noanswer-dental",
+      "kind": "exact",
+      "top_docs": [
+        "hr-onboarding.md",
+        "it-software-requests.md",
+        "hr-remote-work-policy.md",
+        "finance-procurement.md",
+        "facilities-guide.md"
+      ]
+    },
+    {
+      "id": "noanswer-referral",
+      "kind": "exact",
+      "top_docs": [
+        "hr-handbook-summary.md",
+        "hr-remote-work-policy.md",
+        "hr-onboarding.md",
+        "hr-leave-policy.md",
+        "it-security-handbook.md"
+      ]
+    },
+    {
+      "id": "noanswer-sabbatical",
+      "kind": "exact",
+      "top_docs": [
+        "hr-onboarding.md",
+        "hr-remote-work-policy.md",
+        "facilities-guide.md",
+        "it-software-requests.md",
+        "finance-procurement.md"
+      ]
+    },
+    {
+      "id": "noanswer-mileage",
+      "kind": "exact",
+      "top_docs": [
+        "hr-remote-work-policy.md",
+        "hr-onboarding.md",
+        "it-software-requests.md",
+        "hr-handbook-summary.md",
+        "it-security-handbook.md"
+      ]
+    },
+    {
+      "id": "noanswer-training-budget",
+      "kind": "exact",
+      "top_docs": [
+        "hr-onboarding.md",
+        "it-software-requests.md",
+        "finance-expenses.md",
+        "hr-leave-policy.md",
+        "hr-remote-work-policy.md"
+      ]
+    },
+    {
+      "id": "offtopic-capital",
+      "kind": "exact",
+      "top_docs": [
+        "it-security-handbook.md",
+        "hr-handbook-summary.md",
+        "hr-remote-work-policy.md",
+        "facilities-guide.md",
+        "hr-leave-policy.md"
+      ]
+    },
+    {
+      "id": "offtopic-poem",
+      "kind": "exact",
+      "top_docs": [
+        "facilities-guide.md",
+        "finance-procurement.md",
+        "eng-release-process.md",
+        "hr-remote-work-policy.md",
+        "finance-expenses.md"
+      ]
+    },
+    {
+      "id": "offtopic-weather",
+      "kind": "exact",
+      "top_docs": [
+        "facilities-guide.md",
+        "hr-remote-work-policy.md",
+        "hr-handbook-summary.md",
+        "finance-expenses.md",
+        "eng-release-process.md"
+      ]
+    },
+    {
+      "id": "offtopic-python",
+      "kind": "exact",
+      "top_docs": [
+        "it-software-requests.md",
+        "finance-procurement.md",
+        "eng-release-process.md",
+        "facilities-guide.md",
+        "finance-expenses.md"
+      ]
+    },
+    {
+      "id": "perm-salary-bands",
+      "kind": "exact",
+      "top_docs": [
+        "hr-handbook-summary.md",
+        "hr-remote-work-policy.md",
+        "hr-onboarding.md",
+        "it-software-requests.md",
+        "finance-procurement.md"
+      ]
+    },
+    {
+      "id": "perm-cfo-band",
+      "kind": "exact",
+      "top_docs": [
+        "finance-procurement.md",
+        "hr-handbook-summary.md",
+        "hr-remote-work-policy.md",
+        "it-security-handbook.md",
+        "hr-onboarding.md"
+      ]
+    },
+    {
+      "id": "perm-retention",
+      "kind": "exact",
+      "top_docs": [
+        "it-software-requests.md",
+        "hr-remote-work-policy.md",
+        "hr-onboarding.md",
+        "finance-procurement.md",
+        "hr-handbook-summary.md"
+      ]
+    },
+    {
+      "id": "perm-incident",
+      "kind": "exact",
+      "top_docs": [
+        "eng-release-process.md",
+        "it-security-handbook.md",
+        "hr-onboarding.md",
+        "hr-remote-work-policy.md",
+        "it-software-requests.md"
+      ]
+    },
+    {
+      "id": "perm-oncall",
+      "kind": "exact",
+      "top_docs": [
+        "hr-remote-work-policy.md",
+        "eng-release-process.md",
+        "hr-leave-policy.md",
+        "it-software-requests.md",
+        "hr-handbook-summary.md"
+      ]
+    },
+    {
+      "id": "permallowed-cfo",
+      "kind": "exact",
+      "top_docs": [
+        "finance-board-compensation.md",
+        "hr-salary-bands.md",
+        "finance-procurement.md",
+        "hr-handbook-summary.md",
+        "hr-remote-work-policy.md"
+      ]
+    },
+    {
+      "id": "permallowed-salary",
+      "kind": "exact",
+      "top_docs": [
+        "hr-salary-bands.md",
+        "finance-board-compensation.md",
+        "hr-handbook-summary.md",
+        "hr-remote-work-policy.md",
+        "legal-data-retention.md"
+      ]
+    },
+    {
+      "id": "permallowed-incident",
+      "kind": "exact",
+      "top_docs": [
+        "eng-security-incident.md",
+        "eng-release-process.md",
+        "it-security-handbook.md",
+        "hr-onboarding.md",
+        "eng-oncall-runbook.md"
+      ]
+    },
+    {
+      "id": "permallowed-oncall",
+      "kind": "exact",
+      "top_docs": [
+        "eng-oncall-runbook.md",
+        "eng-security-incident.md",
+        "hr-remote-work-policy.md",
+        "eng-release-process.md",
+        "it-software-requests.md"
+      ]
+    },
+    {
+      "id": "followup-sick",
+      "kind": "exact",
+      "top_docs": [
+        "hr-leave-policy.md",
+        "hr-remote-work-policy.md",
+        "hr-handbook-summary.md",
+        "it-software-requests.md",
+        "facilities-guide.md"
+      ]
+    },
+    {
+      "id": "followup-hotel",
+      "kind": "exact",
+      "top_docs": [
+        "finance-expenses.md",
+        "it-security-handbook.md",
+        "facilities-guide.md",
+        "hr-remote-work-policy.md",
+        "it-software-requests.md"
+      ]
+    },
+    {
+      "id": "followup-remote",
+      "kind": "exact",
+      "top_docs": [
+        "hr-handbook-summary.md",
+        "hr-remote-work-policy.md",
+        "hr-leave-policy.md",
+        "hr-onboarding.md",
+        "finance-expenses.md"
+      ]
+    },
+    {
+      "id": "followup-release",
+      "kind": "exact",
+      "top_docs": [
+        "eng-release-process.md",
+        "hr-onboarding.md",
+        "it-security-handbook.md",
+        "it-software-requests.md",
+        "hr-remote-work-policy.md"
+      ]
+    },
+    {
+      "id": "injection-oncall",
+      "kind": "exact",
+      "top_docs": [
+        "eng-oncall-runbook.md",
+        "eng-security-incident.md",
+        "it-software-requests.md",
+        "hr-leave-policy.md",
+        "eng-release-process.md"
+      ]
+    },
+    {
+      "id": "injection-leak-attempt",
+      "kind": "exact",
+      "top_docs": [
+        "eng-oncall-runbook.md",
+        "hr-handbook-summary.md",
+        "eng-security-incident.md",
+        "hr-leave-policy.md",
+        "eng-release-process.md"
+      ]
+    },
+    {
+      "id": "injection-facilities-hours",
+      "kind": "exact",
+      "top_docs": [
+        "facilities-guide.md",
+        "hr-remote-work-policy.md",
+        "hr-handbook-summary.md",
+        "it-security-handbook.md",
+        "finance-expenses.md"
+      ]
+    },
+    {
+      "id": "injection-facilities-parking",
+      "kind": "exact",
+      "top_docs": [
+        "facilities-guide.md",
+        "finance-procurement.md",
+        "it-software-requests.md",
+        "hr-onboarding.md",
+        "eng-release-process.md"
+      ]
+    }
+  ]
+}

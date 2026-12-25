@@ -45,3 +45,14 @@ The first run also reported 225 "leaks" that were mistakes in the test, which li
 - A hosted model under load. Provider rate limits would show up as errors from the model call, which the API reports as a failed answer.
 - Slow or failing dependencies. Those are covered in the tests, not here.
 - Ingestion throughput. Document processing runs in the worker, not in this test.
+
+## Search engine benchmark (0.3.0)
+
+A separate measurement from the load test above: one search engine at a time, 50,000 to 200,000 generated chunks, recall against exact search under several permission levels. The method and the decision are in ADR 0019, raw files in `evals/results/benchmark/`. To repeat it, build the corpus vectors once and then run one configuration at a time from the repository root:
+
+```
+apps/api/.venv/Scripts/python -m atlas.evaluation.benchmark.prepare
+apps/api/.venv/Scripts/python -m atlas.evaluation.benchmark.run --engine opensearch --size 100000 --name mine --efforts 200
+```
+
+It needs Docker, starts its own container with 8 CPUs and 14 GB, and removes it afterwards.

@@ -60,12 +60,6 @@ jobs:
       - run: ruff check . && ruff format --check .
           # the whole tree, including the demo seed and export scripts
       - run: mypy
-      # An update-by-query sometimes answers 503 "all shards failed" with no reason in the reply.
-      # OpenSearch only logs the reason at debug level, so turn that on until the cause is known.
-      - name: Log why a search shard fails
-        run: >
-          curl -sf -X PUT http://127.0.0.1:9200/_cluster/settings -H 'Content-Type: application/json'
-          -d '{"transient":{"logger.org.opensearch.action.search":"DEBUG"}}'
       - run: pytest -q
       - name: OpenAPI schema is current
         run: |

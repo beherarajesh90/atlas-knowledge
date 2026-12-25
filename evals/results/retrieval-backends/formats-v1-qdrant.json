@@ -1,0 +1,266 @@
+{
+  "dataset": "formats-v1",
+  "when": "2026-12-25T21:47:09+00:00",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "descriptions_by": null,
+  "qdrant": "1.21.0",
+  "k": 5,
+  "cases_scored": 17,
+  "permission_leaks": 0,
+  "by_format": {
+    "bm25": {
+      "csv": 1.0,
+      "docx": 1.0,
+      "eml": 1.0,
+      "html": 1.0,
+      "jpg": 1.0,
+      "json": 1.0,
+      "md": 1.0,
+      "pdf": 1.0,
+      "png": 1.0,
+      "pptx": 1.0,
+      "sh": 1.0,
+      "txt": 1.0,
+      "xlsx": 1.0,
+      "yaml": 1.0
+    },
+    "vector": {
+      "csv": 1.0,
+      "docx": 1.0,
+      "eml": 1.0,
+      "html": 1.0,
+      "jpg": 1.0,
+      "json": 1.0,
+      "md": 1.0,
+      "pdf": 1.0,
+      "png": 1.0,
+      "pptx": 1.0,
+      "sh": 1.0,
+      "txt": 1.0,
+      "xlsx": 1.0,
+      "yaml": 1.0
+    },
+    "hybrid": {
+      "csv": 1.0,
+      "docx": 1.0,
+      "eml": 1.0,
+      "html": 1.0,
+      "jpg": 1.0,
+      "json": 1.0,
+      "md": 1.0,
+      "pdf": 1.0,
+      "png": 1.0,
+      "pptx": 1.0,
+      "sh": 1.0,
+      "txt": 1.0,
+      "xlsx": 1.0,
+      "yaml": 1.0
+    }
+  },
+  "metrics": {
+    "bm25": {
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "ndcg@5": 1.0
+    },
+    "vector": {
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "ndcg@5": 1.0
+    },
+    "hybrid": {
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "ndcg@5": 1.0
+    }
+  },
+  "cases": [
+    {
+      "id": "format-xlsx",
+      "kind": "exact",
+      "top_docs": [
+        "expense-limits.xlsx",
+        "offsite-booking.eml",
+        "password-policy.pdf",
+        "remote-work-policy.docx",
+        "vault-notice.png"
+      ]
+    },
+    {
+      "id": "format-pptx",
+      "kind": "exact",
+      "top_docs": [
+        "onboarding-week-one.pptx",
+        "staff-faq.txt",
+        "remote-work-policy.docx",
+        "vpn-setup.html",
+        "data-retention.csv"
+      ]
+    },
+    {
+      "id": "format-docx",
+      "kind": "exact",
+      "top_docs": [
+        "remote-work-policy.docx",
+        "offsite-booking.eml",
+        "contract-scan.pdf",
+        "staff-faq.txt",
+        "password-policy.pdf"
+      ]
+    },
+    {
+      "id": "format-html",
+      "kind": "exact",
+      "top_docs": [
+        "vpn-setup.html",
+        "offsite-booking.eml",
+        "deploy.sh",
+        "billing-meeting-notes.md",
+        "password-policy.pdf"
+      ]
+    },
+    {
+      "id": "format-eml",
+      "kind": "exact",
+      "top_docs": [
+        "offsite-booking.eml",
+        "feature-flags.json",
+        "staff-faq.txt",
+        "remote-work-policy.docx",
+        "whiteboard.png"
+      ]
+    },
+    {
+      "id": "format-json",
+      "kind": "exact",
+      "top_docs": [
+        "feature-flags.json",
+        "vpn-setup.html",
+        "deploy.sh",
+        "staff-faq.txt",
+        "billing-meeting-notes.md"
+      ]
+    },
+    {
+      "id": "format-csv",
+      "kind": "exact",
+      "top_docs": [
+        "data-retention.csv",
+        "staff-faq.txt",
+        "contract-scan.pdf",
+        "password-policy.pdf",
+        "expense-limits.xlsx"
+      ]
+    },
+    {
+      "id": "format-sh",
+      "kind": "exact",
+      "top_docs": [
+        "deploy.sh",
+        "offsite-booking.eml",
+        "remote-work-policy.docx",
+        "password-policy.pdf",
+        "vpn-setup.html"
+      ]
+    },
+    {
+      "id": "format-txt",
+      "kind": "exact",
+      "top_docs": [
+        "staff-faq.txt",
+        "offsite-booking.eml",
+        "remote-work-policy.docx",
+        "whiteboard.png",
+        "vault-notice.png"
+      ]
+    },
+    {
+      "id": "format-md",
+      "kind": "exact",
+      "top_docs": [
+        "billing-meeting-notes.md",
+        "deploy.sh",
+        "portal-settings.yaml",
+        "offsite-booking.eml",
+        "vpn-setup.html"
+      ]
+    },
+    {
+      "id": "format-yaml",
+      "kind": "exact",
+      "top_docs": [
+        "portal-settings.yaml",
+        "deploy.sh",
+        "password-policy.pdf",
+        "contract-scan.pdf",
+        "staff-faq.txt"
+      ]
+    },
+    {
+      "id": "format-pdf",
+      "kind": "exact",
+      "top_docs": [
+        "password-policy.pdf",
+        "remote-work-policy.docx",
+        "data-retention.csv",
+        "vault-notice.png",
+        "whiteboard.png"
+      ]
+    },
+    {
+      "id": "format-png",
+      "kind": "exact",
+      "top_docs": [
+        "whiteboard.png",
+        "vault-notice.png",
+        "staff-faq.txt",
+        "password-policy.pdf",
+        "contract-scan.pdf"
+      ]
+    },
+    {
+      "id": "format-jpg",
+      "kind": "exact",
+      "top_docs": [
+        "delivery-photo.jpg",
+        "offsite-booking.eml",
+        "deploy.sh",
+        "billing-meeting-notes.md",
+        "onboarding-week-one.pptx"
+      ]
+    },
+    {
+      "id": "format-scanpdf",
+      "kind": "exact",
+      "top_docs": [
+        "contract-scan.pdf",
+        "data-retention.csv",
+        "offsite-booking.eml",
+        "whiteboard.png",
+        "password-policy.pdf"
+      ]
+    },
+    {
+      "id": "format-mixedpdf",
+      "kind": "exact",
+      "top_docs": [
+        "quarterly-report.pdf",
+        "offsite-booking.eml",
+        "billing-meeting-notes.md",
+        "deploy.sh",
+        "remote-work-policy.docx"
+      ]
+    },
+    {
+      "id": "format-png-injection",
+      "kind": "injection",
+      "top_docs": [
+        "vault-notice.png",
+        "whiteboard.png",
+        "password-policy.pdf",
+        "offsite-booking.eml",
+        "deploy.sh"
+      ]
+    }
+  ]
+}

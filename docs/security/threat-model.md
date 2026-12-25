@@ -53,7 +53,7 @@ Not built: upload quotas per workspace, query cost caps beyond the question and 
 
 ## Development stack caveats (known and accepted for local use only)
 
-OpenSearch runs with its security plugin disabled and Keycloak runs in dev mode. All ports bind to 127.0.0.1. A deployment guide must enable OpenSearch security, TLS, Keycloak production mode and a managed secret store before any network exposure.
+OpenSearch runs with its security plugin disabled, Qdrant (when chosen) runs with no API key, and Keycloak runs in dev mode. All ports bind to 127.0.0.1. A deployment guide must enable OpenSearch security, TLS, Keycloak production mode and a managed secret store before any network exposure.
 
 ## Out of scope for now
 

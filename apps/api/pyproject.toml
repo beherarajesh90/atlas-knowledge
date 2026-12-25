@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "atlas-api"
-version = "0.2.2"
+version = "0.3.0"
 description = "Atlas Knowledge API and worker (modular monolith)"
 requires-python = ">=3.12"
 license = { text = "Apache-2.0" }

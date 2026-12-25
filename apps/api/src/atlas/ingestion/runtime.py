@@ -79,6 +79,7 @@ def make_index(settings: Settings, model_id: str) -> SearchIndex:
 
 def build_runtime(settings: Settings) -> Runtime:
     embedder = make_embedder(settings)
+    log.info("search_backend", backend=settings.search_backend, index=settings.index_name)
     return Runtime(
         store=S3Store(settings),
         index=make_index(settings, embedder.model_id),

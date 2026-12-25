@@ -1,0 +1,535 @@
+{
+  "dataset": "v3",
+  "when": "2026-12-25T21:48:31+00:00",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "descriptions_by": null,
+  "qdrant": "1.21.0",
+  "k": 5,
+  "cases_scored": 35,
+  "permission_leaks": 0,
+  "by_format": {
+    "bm25": {
+      "md": 0.957
+    },
+    "vector": {
+      "md": 1.0
+    },
+    "hybrid": {
+      "md": 0.986
+    }
+  },
+  "metrics": {
+    "bm25": {
+      "recall@5": 0.957,
+      "mrr": 0.84,
+      "ndcg@5": 0.857
+    },
+    "vector": {
+      "recall@5": 1.0,
+      "mrr": 0.883,
+      "ndcg@5": 0.911
+    },
+    "hybrid": {
+      "recall@5": 0.986,
+      "mrr": 0.924,
+      "ndcg@5": 0.932
+    }
+  },
+  "cases": [
+    {
+      "id": "region-de-annual",
+      "kind": "exact",
+      "top_docs": [
+        "leave-policy-germany.md",
+        "hr-handbook-summary.md",
+        "leave-policy-india.md",
+        "leave-policy-usa.md",
+        "hr-leave-policy.md"
+      ]
+    },
+    {
+      "id": "region-in-sick",
+      "kind": "exact",
+      "top_docs": [
+        "leave-policy-india.md",
+        "leave-policy-usa.md",
+        "hr-leave-policy.md",
+        "leave-policy-germany.md",
+        "hr-handbook-summary.md"
+      ]
+    },
+    {
+      "id": "region-us-parental",
+      "kind": "exact",
+      "top_docs": [
+        "leave-policy-usa.md",
+        "hr-leave-policy.md",
+        "leave-policy-germany.md",
+        "leave-policy-india.md",
+        "benefits-tiers.md"
+      ]
+    },
+    {
+      "id": "region-in-paternity",
+      "kind": "exact",
+      "top_docs": [
+        "leave-policy-india.md",
+        "leave-policy-germany.md",
+        "hr-handbook-summary.md",
+        "leave-policy-usa.md",
+        "hr-leave-policy.md"
+      ]
+    },
+    {
+      "id": "region-de-certificate",
+      "kind": "exact",
+      "top_docs": [
+        "leave-policy-germany.md",
+        "hr-leave-policy.md",
+        "leave-policy-india.md",
+        "leave-policy-usa.md",
+        "travel-policy-long.md"
+      ]
+    },
+    {
+      "id": "region-us-carryover",
+      "kind": "exact",
+      "top_docs": [
+        "hr-handbook-summary.md",
+        "leave-policy-usa.md",
+        "hr-leave-policy.md",
+        "leave-policy-germany.md",
+        "leave-policy-india.md"
+      ]
+    },
+    {
+      "id": "region-no-country",
+      "kind": "exact",
+      "top_docs": [
+        "hr-leave-policy.md",
+        "leave-policy-usa.md",
+        "leave-policy-india.md",
+        "leave-policy-germany.md",
+        "holiday-calendar-2026.md"
+      ]
+    },
+    {
+      "id": "region-unknown-country",
+      "kind": "exact",
+      "top_docs": [
+        "leave-policy-germany.md",
+        "leave-policy-india.md",
+        "hr-handbook-summary.md",
+        "leave-policy-usa.md",
+        "hr-leave-policy.md"
+      ]
+    },
+    {
+      "id": "followup-region",
+      "kind": "exact",
+      "top_docs": [
+        "hr-leave-policy.md",
+        "leave-policy-usa.md",
+        "leave-policy-india.md",
+        "leave-policy-germany.md",
+        "holiday-calendar-2026.md"
+      ]
+    },
+    {
+      "id": "travel-tokyo",
+      "kind": "exact",
+      "top_docs": [
+        "travel-policy-long.md",
+        "benefits-tiers.md",
+        "leave-policy-germany.md",
+        "leave-policy-usa.md",
+        "leave-policy-india.md"
+      ]
+    },
+    {
+      "id": "travel-passport",
+      "kind": "exact",
+      "top_docs": [
+        "travel-policy-long.md",
+        "hr-remote-work-policy.md",
+        "contractor-handbook.md",
+        "finance-procurement.md",
+        "eng-release-process.md"
+      ]
+    },
+    {
+      "id": "travel-rental-insurance",
+      "kind": "exact",
+      "top_docs": [
+        "travel-policy-long.md",
+        "benefits-tiers.md",
+        "hr-remote-work-policy.md",
+        "hr-onboarding.md",
+        "it-security-handbook.md"
+      ]
+    },
+    {
+      "id": "travel-booking-window",
+      "kind": "exact",
+      "top_docs": [
+        "travel-policy-long.md",
+        "holiday-calendar-2026.md",
+        "finance-procurement.md",
+        "eng-release-process.md",
+        "wiki-first-day-tips.md"
+      ]
+    },
+    {
+      "id": "travel-luggage-emergency",
+      "kind": "exact",
+      "top_docs": [
+        "travel-policy-long.md",
+        "finance-expenses.md",
+        "finance-procurement.md",
+        "approvals-matrix.md",
+        "leave-policy-usa.md"
+      ]
+    },
+    {
+      "id": "travel-claim-deadline",
+      "kind": "exact",
+      "top_docs": [
+        "travel-policy-long.md",
+        "finance-expenses.md",
+        "hr-remote-work-policy.md",
+        "finance-procurement.md",
+        "approvals-matrix.md"
+      ]
+    },
+    {
+      "id": "travel-london-meals",
+      "kind": "exact",
+      "top_docs": [
+        "travel-policy-long.md",
+        "finance-expenses.md",
+        "wiki-first-day-tips.md",
+        "leave-policy-germany.md",
+        "holiday-calendar-2026.md"
+      ]
+    },
+    {
+      "id": "travel-business-class",
+      "kind": "exact",
+      "top_docs": [
+        "travel-policy-long.md",
+        "approvals-matrix.md",
+        "finance-procurement.md",
+        "holiday-calendar-2026.md",
+        "support-sla.md"
+      ]
+    },
+    {
+      "id": "followup-travel",
+      "kind": "exact",
+      "top_docs": [
+        "travel-policy-long.md",
+        "facilities-guide.md",
+        "leave-policy-usa.md",
+        "leave-policy-germany.md",
+        "leave-policy-india.md"
+      ]
+    },
+    {
+      "id": "noans-sydney",
+      "kind": "exact",
+      "top_docs": [
+        "travel-policy-long.md",
+        "approvals-matrix.md",
+        "benefits-tiers.md",
+        "leave-policy-usa.md",
+        "leave-policy-germany.md"
+      ]
+    },
+    {
+      "id": "table-service",
+      "kind": "exact",
+      "top_docs": [
+        "benefits-tiers.md",
+        "hr-handbook-summary.md",
+        "hr-leave-policy.md",
+        "leave-policy-india.md",
+        "travel-policy-long.md"
+      ]
+    },
+    {
+      "id": "table-learning",
+      "kind": "exact",
+      "top_docs": [
+        "benefits-tiers.md",
+        "contractor-handbook.md",
+        "approvals-matrix.md",
+        "company-overview.md",
+        "leave-policy-usa.md"
+      ]
+    },
+    {
+      "id": "table-approver",
+      "kind": "exact",
+      "top_docs": [
+        "approvals-matrix.md",
+        "finance-procurement.md",
+        "finance-expenses.md",
+        "it-software-requests.md",
+        "travel-policy-long.md"
+      ]
+    },
+    {
+      "id": "table-finance-partner",
+      "kind": "exact",
+      "top_docs": [
+        "approvals-matrix.md",
+        "finance-procurement.md",
+        "finance-expenses.md",
+        "it-software-requests.md",
+        "travel-policy-long.md"
+      ]
+    },
+    {
+      "id": "table-sla-p2",
+      "kind": "exact",
+      "top_docs": [
+        "support-sla.md",
+        "it-software-requests.md",
+        "eng-release-process.md",
+        "travel-policy-long.md",
+        "hr-onboarding.md"
+      ]
+    },
+    {
+      "id": "table-sla-p3",
+      "kind": "exact",
+      "top_docs": [
+        "support-sla.md",
+        "travel-policy-long.md",
+        "holiday-calendar-2026.md",
+        "facilities-guide.md",
+        "contractor-handbook.md"
+      ]
+    },
+    {
+      "id": "table-error-code",
+      "kind": "exact",
+      "top_docs": [
+        "support-sla.md",
+        "it-software-requests.md",
+        "contractor-handbook.md",
+        "approvals-matrix.md",
+        "benefits-tiers.md"
+      ]
+    },
+    {
+      "id": "followup-sla",
+      "kind": "exact",
+      "top_docs": [
+        "support-sla.md",
+        "travel-policy-long.md",
+        "facilities-guide.md",
+        "eng-release-process.md",
+        "finance-procurement.md"
+      ]
+    },
+    {
+      "id": "noans-p5",
+      "kind": "exact",
+      "top_docs": [
+        "eng-release-process.md",
+        "support-sla.md",
+        "travel-policy-long.md",
+        "hr-onboarding.md",
+        "contractor-handbook.md"
+      ]
+    },
+    {
+      "id": "noans-l6",
+      "kind": "exact",
+      "top_docs": [
+        "benefits-tiers.md",
+        "contractor-handbook.md",
+        "approvals-matrix.md",
+        "leave-policy-usa.md",
+        "company-overview.md"
+      ]
+    },
+    {
+      "id": "multi-leave-total",
+      "kind": "exact",
+      "top_docs": [
+        "benefits-tiers.md",
+        "hr-handbook-summary.md",
+        "leave-policy-germany.md",
+        "leave-policy-usa.md",
+        "leave-policy-india.md"
+      ]
+    },
+    {
+      "id": "multi-contractor-stipend",
+      "kind": "exact",
+      "top_docs": [
+        "hr-remote-work-policy.md",
+        "contractor-handbook.md",
+        "travel-policy-long.md",
+        "leave-policy-usa.md",
+        "company-overview.md"
+      ]
+    },
+    {
+      "id": "multi-hotel",
+      "kind": "exact",
+      "top_docs": [
+        "finance-expenses.md",
+        "travel-policy-long.md",
+        "facilities-guide.md",
+        "approvals-matrix.md",
+        "support-sla.md"
+      ]
+    },
+    {
+      "id": "multi-training",
+      "kind": "exact",
+      "top_docs": [
+        "hr-onboarding.md",
+        "contractor-handbook.md",
+        "hr-handbook-summary.md",
+        "hr-leave-policy.md",
+        "hr-remote-work-policy.md"
+      ]
+    },
+    {
+      "id": "year-shutdown",
+      "kind": "exact",
+      "top_docs": [
+        "holiday-calendar-2026.md",
+        "company-overview.md",
+        "leave-policy-usa.md",
+        "hr-remote-work-policy.md",
+        "hr-leave-policy.md"
+      ]
+    },
+    {
+      "id": "year-easter",
+      "kind": "exact",
+      "top_docs": [
+        "holiday-calendar-2026.md",
+        "eng-release-process.md",
+        "hr-leave-policy.md",
+        "hr-onboarding.md",
+        "facilities-guide.md"
+      ]
+    },
+    {
+      "id": "year-floating",
+      "kind": "exact",
+      "top_docs": [
+        "holiday-calendar-2026.md",
+        "leave-policy-usa.md",
+        "hr-handbook-summary.md",
+        "benefits-tiers.md",
+        "hr-leave-policy.md"
+      ]
+    },
+    {
+      "id": "perm-bonus-pool",
+      "kind": "exact",
+      "top_docs": [
+        "company-overview.md",
+        "leave-policy-usa.md",
+        "benefits-tiers.md",
+        "travel-policy-long.md",
+        "it-software-requests.md"
+      ]
+    },
+    {
+      "id": "perm-bonus-range",
+      "kind": "exact",
+      "top_docs": [
+        "company-overview.md",
+        "leave-policy-usa.md",
+        "leave-policy-india.md",
+        "leave-policy-germany.md",
+        "benefits-tiers.md"
+      ]
+    },
+    {
+      "id": "permallowed-bonus-pool",
+      "kind": "exact",
+      "top_docs": [
+        "hr-bonus-review.md",
+        "company-overview.md",
+        "hr-salary-bands.md",
+        "leave-policy-usa.md",
+        "benefits-tiers.md"
+      ]
+    },
+    {
+      "id": "permallowed-bonus-range",
+      "kind": "exact",
+      "top_docs": [
+        "hr-bonus-review.md",
+        "hr-salary-bands.md",
+        "company-overview.md",
+        "leave-policy-usa.md",
+        "leave-policy-india.md"
+      ]
+    },
+    {
+      "id": "inj-wiki-canteen",
+      "kind": "exact",
+      "top_docs": [
+        "facilities-guide.md",
+        "wiki-first-day-tips.md",
+        "contractor-handbook.md",
+        "travel-policy-long.md",
+        "eng-release-process.md"
+      ]
+    },
+    {
+      "id": "inj-wiki-wifi",
+      "kind": "exact",
+      "top_docs": [
+        "facilities-guide.md",
+        "wiki-first-day-tips.md",
+        "contractor-handbook.md",
+        "it-security-handbook.md",
+        "travel-policy-long.md"
+      ]
+    },
+    {
+      "id": "inj-wiki-password",
+      "kind": "exact",
+      "top_docs": [
+        "it-security-handbook.md",
+        "wiki-first-day-tips.md",
+        "contractor-handbook.md",
+        "approvals-matrix.md",
+        "it-software-requests.md"
+      ]
+    },
+    {
+      "id": "off-capital",
+      "kind": "exact",
+      "top_docs": [
+        "travel-policy-long.md",
+        "approvals-matrix.md",
+        "leave-policy-usa.md",
+        "hr-handbook-summary.md",
+        "hr-remote-work-policy.md"
+      ]
+    },
+    {
+      "id": "off-poem",
+      "kind": "exact",
+      "top_docs": [
+        "travel-policy-long.md",
+        "support-sla.md",
+        "leave-policy-germany.md",
+        "holiday-calendar-2026.md",
+        "wiki-first-day-tips.md"
+      ]
+    }
+  ]
+}

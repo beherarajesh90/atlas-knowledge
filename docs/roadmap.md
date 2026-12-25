@@ -22,11 +22,11 @@ Version 0.1.0 accepted Markdown, plain text, PDF and Word (.docx). Version 0.2.0
 
 Permissions work the same for every format: a URL or a spreadsheet is shared and filtered like a PDF.
 
-## Stage 2: Measured retrieval (versions 0.3.0 and 0.3.1)
+## Stage 2: Measured retrieval (versions 0.3.0, built, and 0.3.1)
 
 Design for 0.3.0: `docs/design/0.3-measured-retrieval.md`.
 
-Version 0.3.0, the measurement release:
+Version 0.3.0, the measurement release (built; results and the default-backend decision in ADR 0019). Keyword-search time was not measured, and the second Qdrant keyword route was not built:
 
 - A synthetic corpus of 50,000 to 200,000 chunks with realistic permissions, embedded with the real model, and held-out queries.
 - Approximate search against exact search: recall@K, using a brute-force reference.

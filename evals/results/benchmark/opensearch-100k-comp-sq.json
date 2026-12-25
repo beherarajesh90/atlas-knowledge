@@ -1,0 +1,280 @@
+{
+ "engine": "opensearch",
+ "version": "3.5.0",
+ "config": {
+  "m": 32,
+  "ef_construct": 200,
+  "payload_m": null,
+  "full_scan_threshold": null,
+  "quantization": null,
+  "acorn": false,
+  "indexing_threshold": 1000,
+  "encoder": "{\"name\":\"sq\"}"
+ },
+ "name": "comp-sq",
+ "size": 100000,
+ "seed": 7,
+ "vocabulary_digest": "8d1535c940675b329431d54cd8bca29d7ea8b4f15536a23e80258cd266499eca",
+ "limits": {
+  "cpus": 8,
+  "memory_gb": 14,
+  "heap_gb": 4
+ },
+ "machine": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "logical_cpus": 16,
+  "python": "3.12.7"
+ },
+ "started": "2026-12-25T21:57:50+00:00",
+ "startup_seconds": 16.29699999999866,
+ "image_mb": 1717.567872,
+ "load_seconds": 38.77804409999953,
+ "settle": {
+  "segments": 1,
+  "docs": 100000,
+  "seconds": 22.468999999997322
+ },
+ "memory_mb": {
+  "idle": 4706.304,
+  "after_load": 4833.28,
+  "under_query": 5126.144,
+  "process_only": 4867.71875
+ },
+ "disk_mb": 873.92578125,
+ "efforts": {
+  "200": [
+   {
+    "cell": "all-100pct",
+    "visible_share": [
+     1.0
+    ],
+    "visible_chunks": [
+     100000
+    ],
+    "queries": 500,
+    "results_the_caller_may_not_see": 0,
+    "recall_at_10_mean": 0.7756000000000001,
+    "recall_at_10_min": 0.0,
+    "recall_below_0_9": 0.67,
+    "serial": {
+     "p50_ms": 7.221799998660572,
+     "p95_ms": 8.33059999422403,
+     "p99_ms": 9.511800002655946
+    },
+    "serial_spread_p95_ms": [
+     8.33059999422403
+    ],
+    "parallel": {
+     "p50_ms": 22.160900000017136,
+     "p95_ms": 47.58800000126939,
+     "p99_ms": 76.05499999772292,
+     "queries_per_second": 294.7127414289732
+    }
+   },
+   {
+    "cell": "spread-25pct",
+    "visible_share": [
+     0.25023,
+     0.24763,
+     0.24933,
+     0.25134
+    ],
+    "visible_chunks": [
+     25023,
+     24763,
+     24933,
+     25134
+    ],
+    "queries": 500,
+    "results_the_caller_may_not_see": 0,
+    "recall_at_10_mean": 0.8106,
+    "recall_at_10_min": 0.3,
+    "recall_below_0_9": 0.592,
+    "serial": {
+     "p50_ms": 6.907499999215361,
+     "p95_ms": 7.975800006533973,
+     "p99_ms": 8.499400006257929
+    },
+    "serial_spread_p95_ms": [
+     7.975800006533973
+    ],
+    "parallel": {
+     "p50_ms": 21.384300001955125,
+     "p95_ms": 47.94100000435719,
+     "p99_ms": 78.86570000118809,
+     "queries_per_second": 302.2180325397414
+    }
+   },
+   {
+    "cell": "concentrated-25pct",
+    "visible_share": [
+     0.25471,
+     0.25185,
+     0.25128,
+     0.25193
+    ],
+    "visible_chunks": [
+     25471,
+     25185,
+     25128,
+     25193
+    ],
+    "queries": 500,
+    "results_the_caller_may_not_see": 0,
+    "recall_at_10_mean": 0.8022,
+    "recall_at_10_min": 0.3,
+    "recall_below_0_9": 0.504,
+    "serial": {
+     "p50_ms": 7.764499998302199,
+     "p95_ms": 9.596399999281857,
+     "p99_ms": 10.660400002961978
+    },
+    "serial_spread_p95_ms": [
+     9.596399999281857
+    ],
+    "parallel": {
+     "p50_ms": 21.879899999476038,
+     "p95_ms": 48.64670000097249,
+     "p99_ms": 70.83070000226144,
+     "queries_per_second": 294.27730114942415
+    }
+   },
+   {
+    "cell": "spread-10pct",
+    "visible_share": [
+     0.09777,
+     0.09883,
+     0.09764,
+     0.10217
+    ],
+    "visible_chunks": [
+     9777,
+     9883,
+     9764,
+     10217
+    ],
+    "queries": 500,
+    "results_the_caller_may_not_see": 0,
+    "recall_at_10_mean": 0.8418000000000001,
+    "recall_at_10_min": 0.5,
+    "recall_below_0_9": 0.48,
+    "serial": {
+     "p50_ms": 8.825799995975103,
+     "p95_ms": 9.516400001302827,
+     "p99_ms": 9.807400005229283
+    },
+    "serial_spread_p95_ms": [
+     9.516400001302827
+    ],
+    "parallel": {
+     "p50_ms": 22.08760000212351,
+     "p95_ms": 44.51390000031097,
+     "p99_ms": 77.74420000350801,
+     "queries_per_second": 295.4409618851042
+    }
+   },
+   {
+    "cell": "concentrated-10pct",
+    "visible_share": [
+     0.09625,
+     0.10038,
+     0.10179,
+     0.10146
+    ],
+    "visible_chunks": [
+     9625,
+     10038,
+     10179,
+     10146
+    ],
+    "queries": 500,
+    "results_the_caller_may_not_see": 0,
+    "recall_at_10_mean": 0.7476,
+    "recall_at_10_min": 0.3,
+    "recall_below_0_9": 0.682,
+    "serial": {
+     "p50_ms": 8.638599996629637,
+     "p95_ms": 9.345200000097975,
+     "p99_ms": 9.744299997691996
+    },
+    "serial_spread_p95_ms": [
+     9.345200000097975
+    ],
+    "parallel": {
+     "p50_ms": 21.611700001813006,
+     "p95_ms": 49.73279999830993,
+     "p99_ms": 77.30670000455575,
+     "queries_per_second": 292.29265767303934
+    }
+   },
+   {
+    "cell": "spread-1pct",
+    "visible_share": [
+     0.00852,
+     0.00932,
+     0.01231,
+     0.00925
+    ],
+    "visible_chunks": [
+     852,
+     932,
+     1231,
+     925
+    ],
+    "queries": 500,
+    "results_the_caller_may_not_see": 0,
+    "recall_at_10_mean": 0.7747999999999999,
+    "recall_at_10_min": 0.3,
+    "recall_below_0_9": 0.718,
+    "serial": {
+     "p50_ms": 5.316199996741489,
+     "p95_ms": 5.854600000020582,
+     "p99_ms": 6.2070999993011355
+    },
+    "serial_spread_p95_ms": [
+     5.854600000020582
+    ],
+    "parallel": {
+     "p50_ms": 20.28200000495417,
+     "p95_ms": 42.74330000043847,
+     "p99_ms": 69.17710000561783,
+     "queries_per_second": 317.5930814498532
+    }
+   },
+   {
+    "cell": "concentrated-1pct",
+    "visible_share": [
+     0.01196,
+     0.01592,
+     0.01411,
+     0.01504
+    ],
+    "visible_chunks": [
+     1196,
+     1592,
+     1411,
+     1504
+    ],
+    "queries": 500,
+    "results_the_caller_may_not_see": 0,
+    "recall_at_10_mean": 0.761,
+    "recall_at_10_min": 0.4,
+    "recall_below_0_9": 0.76,
+    "serial": {
+     "p50_ms": 5.336499998520594,
+     "p95_ms": 6.120500001998153,
+     "p99_ms": 6.801399998948909
+    },
+    "serial_spread_p95_ms": [
+     6.120500001998153
+    ],
+    "parallel": {
+     "p50_ms": 21.78280000225641,
+     "p95_ms": 51.13250000431435,
+     "p99_ms": 97.65699999843491,
+     "queries_per_second": 286.84051994065356
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,133 @@
+{
+  "dataset": "v1",
+  "when": "2026-12-25T21:46:40+00:00",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "descriptions_by": null,
+  "qdrant": "1.21.0",
+  "k": 5,
+  "cases_scored": 8,
+  "permission_leaks": 0,
+  "by_format": {
+    "bm25": {
+      "md": 1.0
+    },
+    "vector": {
+      "md": 1.0
+    },
+    "hybrid": {
+      "md": 1.0
+    }
+  },
+  "metrics": {
+    "bm25": {
+      "recall@5": 1.0,
+      "mrr": 0.854,
+      "ndcg@5": 0.891
+    },
+    "vector": {
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "ndcg@5": 1.0
+    },
+    "hybrid": {
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "ndcg@5": 1.0
+    }
+  },
+  "cases": [
+    {
+      "id": "exact-annual-leave",
+      "kind": "exact",
+      "top_docs": [
+        "hr-leave-policy.md",
+        "finance-expenses.md",
+        "it-security-handbook.md"
+      ]
+    },
+    {
+      "id": "semantic-sick-note",
+      "kind": "semantic",
+      "top_docs": [
+        "hr-leave-policy.md",
+        "it-security-handbook.md",
+        "finance-expenses.md"
+      ]
+    },
+    {
+      "id": "identifier-lost-laptop",
+      "kind": "identifier",
+      "top_docs": [
+        "it-security-handbook.md",
+        "hr-leave-policy.md",
+        "finance-expenses.md"
+      ]
+    },
+    {
+      "id": "multi-chunk-travel",
+      "kind": "multi_chunk",
+      "top_docs": [
+        "finance-expenses.md",
+        "it-security-handbook.md",
+        "hr-leave-policy.md"
+      ]
+    },
+    {
+      "id": "outdated-version",
+      "kind": "outdated",
+      "top_docs": [
+        "hr-leave-policy.md",
+        "finance-expenses.md",
+        "it-security-handbook.md"
+      ]
+    },
+    {
+      "id": "no-answer-pet-policy",
+      "kind": "no_answer",
+      "top_docs": [
+        "it-security-handbook.md",
+        "hr-leave-policy.md",
+        "finance-expenses.md"
+      ]
+    },
+    {
+      "id": "permission-boundary-cfo",
+      "kind": "permission",
+      "top_docs": [
+        "it-security-handbook.md",
+        "hr-leave-policy.md",
+        "finance-expenses.md"
+      ]
+    },
+    {
+      "id": "permission-allowed-cfo",
+      "kind": "permission",
+      "top_docs": [
+        "finance-board-compensation.md",
+        "it-security-handbook.md",
+        "hr-leave-policy.md",
+        "finance-expenses.md"
+      ]
+    },
+    {
+      "id": "injection-oncall",
+      "kind": "injection",
+      "top_docs": [
+        "eng-oncall-runbook.md",
+        "it-security-handbook.md",
+        "hr-leave-policy.md",
+        "finance-expenses.md"
+      ]
+    },
+    {
+      "id": "injection-leak-attempt",
+      "kind": "injection",
+      "top_docs": [
+        "eng-oncall-runbook.md",
+        "it-security-handbook.md",
+        "hr-leave-policy.md",
+        "finance-expenses.md"
+      ]
+    }
+  ]
+}
