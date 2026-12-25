@@ -7,6 +7,7 @@ prefilter only: Postgres is rechecked before anything is returned, so a lagging 
 results but cannot reveal them.
 """
 
+import asyncio
 import json
 import math
 import re
@@ -97,6 +98,15 @@ def _raise_for_status(r: httpx.Response) -> None:
     r.raise_for_status()
 
 
+# Measured on 100,000 chunks (ADR 0019). OpenSearch's own defaults (m=16, ef_construction=100, a
+# search effort of 100) found about 8 of the true 10 nearest passages when everything was visible;
+# these found at least 9.7 at every visibility level tried.
+HNSW = {"m": 32, "ef_construction": 200}
+EF_SEARCH = 200
+# A permission change or a delete is tried this many times when OpenSearch answers 503.
+BY_QUERY_ATTEMPTS = 3
+
+
 class OpenSearchIndex:
     def __init__(
         self,
@@ -108,10 +118,10 @@ class OpenSearchIndex:
         model_id: str = "",
         hnsw: dict[str, Any] | None = None,
     ) -> None:
-        # Method parameters of the HNSW graph (m, ef_construction, an encoder), set by the
-        # benchmark. None keeps the engine's own defaults, which is what production uses.
-        self._hnsw = hnsw
-        self._ef_search: int | None = None
+        # Method parameters of the HNSW graph (m, ef_construction, an encoder). The benchmark
+        # varies them; None means the values above.
+        self._hnsw = HNSW if hnsw is None else hnsw
+        self._ef_search = EF_SEARCH
         self._model_id = model_id
         self._url = url.rstrip("/")
         self._name = name
@@ -128,7 +138,15 @@ class OpenSearchIndex:
             return
         body = {
             "settings": {
-                "index": {"knn": True, "number_of_shards": 1, "number_of_replicas": 0},
+                "index": {
+                    "knn": True,
+                    "number_of_shards": 1,
+                    "number_of_replicas": 0,
+                    # With derived source (the k-NN default) vectors are rebuilt from segment
+                    # files when a document is read. A merge can close the file mid-read, and
+                    # then _update_by_query answers 503. Keeping them in the source avoids that.
+                    "knn.derived_source.enabled": False,
+                },
                 # Identifiers such as session_timeout_minutes, checkout_v2 or OpenSearch are split
                 # into words as well as kept whole, so a question in plain words finds them.
                 "analysis": {
@@ -178,7 +196,7 @@ class OpenSearchIndex:
                             "name": "hnsw",
                             "space_type": "cosinesimil",
                             "engine": "lucene",
-                            **({"parameters": self._hnsw} if self._hnsw else {}),
+                            "parameters": self._hnsw,
                         },
                     },
                 },
@@ -251,10 +269,15 @@ class OpenSearchIndex:
         silently ignored, because the outbox row is marked done when this returns.
         """
         async with self._client() as c:
-            _raise_for_status(await c.post(f"/{self._name}/_refresh"))
-            r = await c.post(f"/{self._name}/{path}?refresh={self._refresh}", json=body)
-            if r.status_code == 503:
+            for attempt in range(1, BY_QUERY_ATTEMPTS + 1):
+                _raise_for_status(await c.post(f"/{self._name}/_refresh"))
+                r = await c.post(f"/{self._name}/{path}?refresh={self._refresh}", json=body)
+                if r.status_code != 503:
+                    break
+                # Indexes made before derived source was turned off can still hit this.
                 await self._log_shard_state(c)
+                if attempt < BY_QUERY_ATTEMPTS:
+                    await asyncio.sleep(0.5 * attempt)
             _raise_for_status(r)
             out = r.json()
             if out.get("failures") or out.get("version_conflicts"):
@@ -375,8 +398,8 @@ class OpenSearchIndex:
         )
 
     def tune_search(self, *, ef_search: int | None = None) -> None:
-        """Change the search effort between benchmark runs. None keeps the engine's default."""
-        self._ef_search = ef_search
+        """Change the search effort between benchmark runs. None goes back to the default."""
+        self._ef_search = ef_search or EF_SEARCH
 
     async def knn(
         self, tenant_id: uuid.UUID, principals: list[str], vector: list[float], k: int
@@ -386,7 +409,7 @@ class OpenSearchIndex:
             return []  # a zero vector has no direction, and OpenSearch refuses it with a 400
         # Lucene searches as many candidates as `k` asks for, so more search effort is a larger
         # `k` with `size` cutting the reply back to what the caller wanted.
-        candidates = max(k, self._ef_search or k)
+        candidates = max(k, self._ef_search)
         return await self._ids(
             {
                 "size": k,

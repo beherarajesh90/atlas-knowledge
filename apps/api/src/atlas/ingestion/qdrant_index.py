@@ -34,14 +34,16 @@ DENSE = "dense"
 
 @dataclass(frozen=True)
 class QdrantSettings:
-    """What the benchmark varies. The defaults are Qdrant's own until measurement says otherwise."""
+    """What the benchmark varies. The defaults are what measured well (ADR 0019)."""
 
     m: int = 16
-    ef_construct: int = 100
+    ef_construct: int = 200
     payload_m: int | None = None
     full_scan_threshold: int | None = None
-    ef_search: int | None = None
-    acorn: bool = False
+    ef_search: int | None = 100
+    # Without ACORN, a caller who can see a clustered quarter of the documents got only about 6
+    # of the true 10 nearest passages.
+    acorn: bool = True
     exact: bool = (
         False  # a full scan instead of the graph: the baseline the graph is judged against
     )

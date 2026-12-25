@@ -165,9 +165,17 @@ async def bench(args: argparse.Namespace, engine: Engine) -> dict[str, Any]:
         result["keywords"] = words
         print(json.dumps(words), flush=True)
     if args.changes:
+        write_result(args, result)  # a failure while changing documents must not lose the run
         result["changes"] = await measure_changes(index, corpus)
         print(json.dumps(result["changes"]), flush=True)
     return result
+
+
+def write_result(args: argparse.Namespace, result: dict[str, Any]) -> Path:
+    args.out.mkdir(parents=True, exist_ok=True)
+    path: Path = args.out / f"{args.engine}-{args.size // 1000}k-{args.name}.json"
+    path.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+    return path
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -208,10 +216,7 @@ def main(argv: list[str] | None = None) -> int:
         result = asyncio.run(bench(args, engine))
     finally:
         engine.stop()
-    args.out.mkdir(parents=True, exist_ok=True)
-    path = args.out / f"{args.engine}-{args.size // 1000}k-{args.name}.json"
-    path.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
-    print(f"wrote {path}")
+    print(f"wrote {write_result(args, result)}")
     return 0
 
 

@@ -1,0 +1,280 @@
+{
+ "engine": "opensearch",
+ "version": "3.5.0",
+ "config": {
+  "m": 32,
+  "ef_construct": 200,
+  "payload_m": null,
+  "full_scan_threshold": null,
+  "quantization": null,
+  "acorn": false,
+  "indexing_threshold": 1000,
+  "encoder": null
+ },
+ "name": "final-os-ef400",
+ "size": 200000,
+ "seed": 7,
+ "vocabulary_digest": "8d1535c940675b329431d54cd8bca29d7ea8b4f15536a23e80258cd266499eca",
+ "limits": {
+  "cpus": 8,
+  "memory_gb": 14,
+  "heap_gb": 4
+ },
+ "machine": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "logical_cpus": 16,
+  "python": "3.12.7"
+ },
+ "started": "2026-12-25T21:01:34+00:00",
+ "startup_seconds": 17.93800000000192,
+ "image_mb": 1717.567872,
+ "load_seconds": 77.68168509999668,
+ "settle": {
+  "segments": 1,
+  "docs": 200000,
+  "seconds": 78.06199999999808
+ },
+ "memory_mb": {
+  "idle": 4984.832,
+  "after_load": 5139.456,
+  "under_query": 5265.408,
+  "process_only": 4896.69140625
+ },
+ "disk_mb": 454.8125,
+ "efforts": {
+  "400": [
+   {
+    "cell": "all-100pct",
+    "visible_share": [
+     1.0
+    ],
+    "visible_chunks": [
+     200000
+    ],
+    "queries": 500,
+    "results_the_caller_may_not_see": 0,
+    "recall_at_10_mean": 0.9816,
+    "recall_at_10_min": 0.1,
+    "recall_below_0_9": 0.042,
+    "serial": {
+     "p50_ms": 7.242600004246924,
+     "p95_ms": 8.30839999980526,
+     "p99_ms": 9.546500004944392
+    },
+    "serial_spread_p95_ms": [
+     8.30839999980526
+    ],
+    "parallel": {
+     "p50_ms": 23.3894999983022,
+     "p95_ms": 53.418799994688015,
+     "p99_ms": 90.6433999989531,
+     "queries_per_second": 277.7625471306661
+    }
+   },
+   {
+    "cell": "spread-25pct",
+    "visible_share": [
+     0.24743,
+     0.24829,
+     0.2507,
+     0.25214
+    ],
+    "visible_chunks": [
+     49485,
+     49657,
+     50140,
+     50428
+    ],
+    "queries": 500,
+    "results_the_caller_may_not_see": 0,
+    "recall_at_10_mean": 0.9962000000000001,
+    "recall_at_10_min": 0.7,
+    "recall_below_0_9": 0.012,
+    "serial": {
+     "p50_ms": 8.000900001206901,
+     "p95_ms": 10.454299997945782,
+     "p99_ms": 11.808800001745112
+    },
+    "serial_spread_p95_ms": [
+     10.454299997945782
+    ],
+    "parallel": {
+     "p50_ms": 25.732300004165154,
+     "p95_ms": 58.30720000085421,
+     "p99_ms": 84.59339999535587,
+     "queries_per_second": 252.86549710035317
+    }
+   },
+   {
+    "cell": "concentrated-25pct",
+    "visible_share": [
+     0.25218,
+     0.24859,
+     0.2519,
+     0.25361
+    ],
+    "visible_chunks": [
+     50436,
+     49718,
+     50381,
+     50723
+    ],
+    "queries": 500,
+    "results_the_caller_may_not_see": 0,
+    "recall_at_10_mean": 0.9832000000000001,
+    "recall_at_10_min": 0.6,
+    "recall_below_0_9": 0.03,
+    "serial": {
+     "p50_ms": 10.622499998135027,
+     "p95_ms": 14.530899999954272,
+     "p99_ms": 16.103599999041762
+    },
+    "serial_spread_p95_ms": [
+     14.530899999954272
+    ],
+    "parallel": {
+     "p50_ms": 27.900799999770243,
+     "p95_ms": 51.36029999994207,
+     "p99_ms": 69.02180000179214,
+     "queries_per_second": 247.2616880726667
+    }
+   },
+   {
+    "cell": "spread-10pct",
+    "visible_share": [
+     0.09843,
+     0.09988,
+     0.09721,
+     0.10237
+    ],
+    "visible_chunks": [
+     19686,
+     19976,
+     19443,
+     20474
+    ],
+    "queries": 500,
+    "results_the_caller_may_not_see": 0,
+    "recall_at_10_mean": 1.0,
+    "recall_at_10_min": 1.0,
+    "recall_below_0_9": 0.0,
+    "serial": {
+     "p50_ms": 14.068299999053124,
+     "p95_ms": 14.969899995776359,
+     "p99_ms": 15.862300002481788
+    },
+    "serial_spread_p95_ms": [
+     14.969899995776359
+    ],
+    "parallel": {
+     "p50_ms": 31.209799999487586,
+     "p95_ms": 51.61079999379581,
+     "p99_ms": 60.785599998780526,
+     "queries_per_second": 232.64081900026198
+    }
+   },
+   {
+    "cell": "concentrated-10pct",
+    "visible_share": [
+     0.09774,
+     0.09971,
+     0.09771,
+     0.10513
+    ],
+    "visible_chunks": [
+     19549,
+     19941,
+     19543,
+     21026
+    ],
+    "queries": 500,
+    "results_the_caller_may_not_see": 0,
+    "recall_at_10_mean": 0.999,
+    "recall_at_10_min": 0.9,
+    "recall_below_0_9": 0.0,
+    "serial": {
+     "p50_ms": 13.984599994728342,
+     "p95_ms": 14.830000000074506,
+     "p99_ms": 15.240099994116463
+    },
+    "serial_spread_p95_ms": [
+     14.830000000074506
+    ],
+    "parallel": {
+     "p50_ms": 31.36829999857582,
+     "p95_ms": 49.63320000388194,
+     "p99_ms": 66.78789999568835,
+     "queries_per_second": 232.12742978797863
+    }
+   },
+   {
+    "cell": "spread-1pct",
+    "visible_share": [
+     0.00926,
+     0.00953,
+     0.00918,
+     0.01117
+    ],
+    "visible_chunks": [
+     1852,
+     1906,
+     1836,
+     2235
+    ],
+    "queries": 500,
+    "results_the_caller_may_not_see": 0,
+    "recall_at_10_mean": 1.0,
+    "recall_at_10_min": 1.0,
+    "recall_below_0_9": 0.0,
+    "serial": {
+     "p50_ms": 5.609099993307609,
+     "p95_ms": 6.099300000641961,
+     "p99_ms": 6.4286999986507
+    },
+    "serial_spread_p95_ms": [
+     6.099300000641961
+    ],
+    "parallel": {
+     "p50_ms": 20.872000000963453,
+     "p95_ms": 46.12410000117961,
+     "p99_ms": 90.94419999746606,
+     "queries_per_second": 300.948867704003
+    }
+   },
+   {
+    "cell": "concentrated-1pct",
+    "visible_share": [
+     0.01407,
+     0.01285,
+     0.01355,
+     0.01208
+    ],
+    "visible_chunks": [
+     2814,
+     2570,
+     2711,
+     2415
+    ],
+    "queries": 500,
+    "results_the_caller_may_not_see": 0,
+    "recall_at_10_mean": 1.0,
+    "recall_at_10_min": 1.0,
+    "recall_below_0_9": 0.0,
+    "serial": {
+     "p50_ms": 5.681900001945905,
+     "p95_ms": 6.367599999066442,
+     "p99_ms": 6.92459999845596
+    },
+    "serial_spread_p95_ms": [
+     6.367599999066442
+    ],
+    "parallel": {
+     "p50_ms": 23.966000000655185,
+     "p95_ms": 44.164599996292964,
+     "p99_ms": 76.3160999995307,
+     "queries_per_second": 286.76607814267254
+    }
+   }
+  ]
+ }
+}
