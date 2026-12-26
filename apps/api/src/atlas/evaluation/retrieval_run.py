@@ -20,19 +20,24 @@ from pathlib import Path
 
 import httpx
 
-from atlas.api.v1.search import fuse
+from atlas.api.v1.search import CANDIDATES, Hit, fuse
 from atlas.config import get_settings
 from atlas.evaluation.dataset import Dataset, load_dataset
+from atlas.evaluation.evidence import compare, found
 from atlas.evaluation.metrics import ndcg_at_k, recall_at_k, reciprocal_rank
 from atlas.ingestion.chunking import chunk_id, chunk_sections
 from atlas.ingestion.embeddings import Embedder, make_embedder
 from atlas.ingestion.index import IndexedChunk, OpenSearchIndex
 from atlas.ingestion.parsers import Section, detect_mime, parse, pictures_of
 from atlas.ingestion.qdrant_index import QdrantIndex
+from atlas.rag.context import select_passages
+from atlas.rag.query import search_query
+from atlas.rag.rerank import NoopReranker, Reranker
 from atlas.rag.vision import Describer, make_describer
 
 K = 5
-CANDIDATES = 50
+HITS = 12  # what answering takes from search before choosing passages
+NAMESPACE = uuid.UUID("9d0a3b52-1f0e-4c55-9d5b-7a1f2f7f6a10")
 
 
 async def _described(describer: Describer, mime: str, data: bytes) -> list[Section]:
@@ -54,8 +59,15 @@ async def run(
     describer: Describer | None = None,
     backend: str = "opensearch",
     api_key: str = "",
+    split: str = "all",
+    context_tokens: int = 2800,
+    min_similarity: float = 0.75,
+    reranker: Reranker | None = None,
 ) -> dict:  # type: ignore[type-arg]
-    tenant = uuid.uuid4()
+    reranker = reranker or NoopReranker()
+    # The same ids every run: keyword scores tie often between near-duplicates, and ties are
+    # broken by id.
+    tenant = uuid.uuid5(NAMESPACE, dataset.version)
     name = f"atlas-eval-{uuid.uuid4().hex[:8]}"
     index: OpenSearchIndex | QdrantIndex
     if backend == "qdrant":
@@ -68,6 +80,7 @@ async def run(
         )
     await index.ensure()
     chunk_doc: dict[uuid.UUID, str] = {}
+    passages: dict[uuid.UUID, IndexedChunk] = {}
     try:
         for doc, meta in dataset.documents.items():
             if meta.status != "current":
@@ -100,6 +113,7 @@ async def run(
                         v,
                     )
                 )
+            passages.update({c.chunk_id: c for c in indexed})
             await index.upsert(indexed)
 
         configs: dict[str, dict[str, list[float]]] = {
@@ -108,11 +122,13 @@ async def run(
         leaks = 0
         per_case = []
         by_format: dict[str, dict[str, list[float]]] = {c: {} for c in configs}
-        for case in dataset.cases:
+        cases = [c for c in dataset.cases if split == "all" or c.split == split]
+        for case in cases:
+            query = search_query(case.question, case.previous_question)
             principals = [f"group:{g}" for g in case.caller_groups]
-            lexical = await index.bm25(tenant, principals, case.question, CANDIDATES)
+            lexical = await index.bm25(tenant, principals, query, CANDIDATES)
             semantic = await index.knn(
-                tenant, principals, await embedder.embed_query(case.question), CANDIDATES
+                tenant, principals, await embedder.embed_query(query), CANDIDATES
             )
             lex_ids = [i for i, _ in lexical]
             sem_ids = [i for i, _ in semantic]
@@ -123,6 +139,39 @@ async def run(
             }
             visible = dataset.visible_to(case.caller_groups)
             row: dict = {"id": case.id, "kind": case.kind}  # type: ignore[type-arg]
+
+            similarity = dict(semantic)
+            hits = [
+                Hit(
+                    chunk_id=cid,
+                    document_id=passages[cid].document_id,
+                    document_title=Path(chunk_doc[cid]).stem,
+                    section=passages[cid].section,
+                    page=None,
+                    text=passages[cid].text,
+                    score=score,
+                    similarity=similarity.get(cid),
+                )
+                for cid, score in fuse([lex_ids, sem_ids])[:HITS]
+            ]
+            chosen = select_passages(await reranker.rerank(case.question, hits), context_tokens)
+
+            def with_heading(cid: uuid.UUID) -> tuple[str, str]:
+                c = passages[cid]
+                return chunk_doc[cid], f"{c.section}\n{c.text}" if c.section else c.text
+
+            if case.evidence:
+                first = [with_heading(c) for c in rankings["hybrid"][:K]]
+                row["in_top_k"] = found(case.evidence, first)
+                row["in_context"] = found(case.evidence, [with_heading(h.chunk_id) for h in chosen])
+            # The similarity gate: would this question be declined before the model sees it?
+            scores = [h.similarity for h in chosen]
+            row["stopped_by_gate"] = not scores or (
+                all(x is not None for x in scores)
+                and max(x for x in scores if x is not None) < min_similarity
+            )
+            row["should_abstain"] = case.should_abstain
+            leaks += sum(1 for h in chosen if chunk_doc[h.chunk_id] not in visible)
             for cfg, ranked_chunks in rankings.items():
                 docs: list[str] = []
                 for cid in ranked_chunks:
@@ -152,7 +201,18 @@ async def run(
         "descriptions_by": describer.model if describer else None,
         backend: version,
         "k": K,
+        "split": split,
         "cases_scored": len(configs["hybrid"]["recall"]),
+        "evidence": _evidence_summary(per_case),
+        "similarity_gate": {
+            "threshold": min_similarity,
+            "answerable_stopped": sum(
+                r["stopped_by_gate"] for r in per_case if r["should_abstain"] is False
+            ),
+            "unanswerable_stopped": sum(
+                r["stopped_by_gate"] for r in per_case if r["should_abstain"] is True
+            ),
+        },
         "permission_leaks": leaks,
         "by_format": {
             cfg: {ext: round(statistics.mean(v), 3) for ext, v in sorted(per_ext.items())}
@@ -170,6 +230,25 @@ async def run(
     }
 
 
+def _evidence_summary(rows: list[dict]) -> dict:  # type: ignore[type-arg]
+    scored = [r for r in rows if "in_context" in r]
+    if not scored:
+        return {}
+
+    def block(sub: list[dict]) -> dict:  # type: ignore[type-arg]
+        return {
+            "cases": len(sub),
+            f"in_top_{K}": round(statistics.mean(r["in_top_k"] for r in sub), 3),
+            "in_context": round(statistics.mean(r["in_context"] for r in sub), 3),
+        }
+
+    kinds = sorted({r["kind"] for r in scored})
+    return {
+        "all": block(scored),
+        "by_kind": {k: block([r for r in scored if r["kind"] == k]) for k in kinds},
+    }
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--dataset", type=Path, required=True)
@@ -180,6 +259,14 @@ def main() -> None:
         help="also index descriptions of the pictures, written by the configured vision model",
     )
     p.add_argument("--backend", choices=("opensearch", "qdrant"))
+    p.add_argument(
+        "--split",
+        choices=("calibration", "report", "all"),
+        help="default: calibration for a set scored on passages, so the report half stays unseen",
+    )
+    p.add_argument(
+        "--compare", type=Path, help="an earlier result to count wins and losses against"
+    )
     args = p.parse_args()
     settings = get_settings()
     backend = args.backend or settings.search_backend
@@ -188,17 +275,24 @@ def main() -> None:
         raise SystemExit(
             "No vision model is configured (ATLAS_VISION_PROVIDER and ATLAS_VISION_MODEL)."
         )
+    dataset = load_dataset(args.dataset)
+    split = args.split or ("calibration" if any(c.evidence for c in dataset.cases) else "all")
     result = asyncio.run(
         run(
-            load_dataset(args.dataset),
+            dataset,
             args.dataset,
             make_embedder(settings),
             settings.qdrant_url if backend == "qdrant" else settings.opensearch_url,
             describer,
             backend,
             api_key=settings.qdrant_api_key,
+            split=split,
+            context_tokens=settings.answer_context_tokens,
+            min_similarity=settings.answer_min_similarity,
         )
     )
+    if args.compare:
+        result["compared"] = compare(json.loads(args.compare.read_text("utf-8")), result)
     text = json.dumps(result, indent=2)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)

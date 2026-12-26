@@ -39,6 +39,7 @@ from atlas.rag.prompt import (
     Source,
     build_messages,
 )
+from atlas.rag.query import search_query
 from atlas.usage import (
     Limits,
     Pricing,
@@ -134,13 +135,9 @@ async def prepare(
                 ),
                 {"c": conversation_id, "t": _title(question)},
             )
-        # Follow-ups are often short ("and for contractors?"), so search with the last question
-        # too. Retrieval always runs again with the caller's current permissions.
+        # Retrieval always runs again with the caller's current permissions.
         last_question = next((m.content for m in reversed(previous) if m.role == "user"), None)
-        query = question
-        if last_question and len(question.split()) < 8:
-            # Shorten the old question, never the new one.
-            query = f"{last_question[: 500 - len(question) - 1]} {question}"
+        query = search_query(question, last_question)
         hits = await rt.reranker.rerank(question, await search_chunks(db, rt, ctx, query, 12))
         chosen = select_passages(hits, settings.answer_context_tokens)
         sources = [

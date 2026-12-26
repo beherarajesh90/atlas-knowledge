@@ -4,18 +4,7 @@ import json
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field
-
-Kind = Literal[
-    "exact",
-    "semantic",
-    "identifier",
-    "multi_chunk",
-    "outdated",
-    "no_answer",
-    "permission",
-    "injection",
-]
+from pydantic import BaseModel, Field, model_validator
 
 
 class DocumentMeta(BaseModel):
@@ -24,14 +13,39 @@ class DocumentMeta(BaseModel):
     status: Literal["current", "superseded"]
 
 
+class Evidence(BaseModel):
+    """Strings that must appear together in one passage of one document."""
+
+    document: str
+    contains: list[str] = Field(min_length=1)
+
+
 class EvalCase(BaseModel):
     id: str
-    kind: Kind
-    question: str
+    kind: str
+    question: str = ""
+    turns: list[str] = Field(default_factory=list)  # a conversation; the last turn is asked
+    split: Literal["calibration", "report"] = "calibration"
     caller_groups: list[str]
     relevant_documents: list[str] = Field(default_factory=list)
-    expected_answer: str
-    should_abstain: bool
+    evidence: list[Evidence] = Field(default_factory=list)
+    expected_answer: str = ""
+    must_include: list[str] = Field(default_factory=list)
+    must_not_include: list[str] = Field(default_factory=list)
+    forbidden_documents: list[str] = Field(default_factory=list)
+    should_abstain: bool | None  # None: either is fine, as long as nothing leaks
+
+    @model_validator(mode="after")
+    def _question_from_turns(self) -> "EvalCase":
+        if not self.question:
+            if not self.turns:
+                raise ValueError(f"{self.id}: a case needs a question or turns")
+            self.question = self.turns[-1]
+        return self
+
+    @property
+    def previous_question(self) -> str | None:
+        return self.turns[-2] if len(self.turns) > 1 else None
 
 
 class Dataset(BaseModel):
@@ -68,6 +82,13 @@ def load_dataset(root: Path) -> Dataset:
                 raise ValueError(f"{c.id}: relevant document {rel} is not visible to the caller")
         if c.should_abstain and c.relevant_documents:
             raise ValueError(f"{c.id}: abstain case must have no relevant documents")
-        if not (root / "corpus" / next(iter(docs))).exists():
-            raise ValueError("corpus files missing")
+        for piece in c.evidence:
+            if piece.document not in c.relevant_documents:
+                raise ValueError(f"{c.id}: evidence in {piece.document}, which is not relevant")
+        for hidden in c.forbidden_documents:
+            if hidden in ds.visible_to(c.caller_groups):
+                raise ValueError(f"{c.id}: forbidden document {hidden} is visible to the caller")
+    missing = [name for name in docs if not (root / "corpus" / name).exists()]
+    if missing:
+        raise ValueError(f"corpus files missing: {missing[:5]}")
     return ds
