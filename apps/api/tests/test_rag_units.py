@@ -274,3 +274,19 @@ def test_full_width_citation_brackets_count_as_citations() -> None:
     got = check("The allowance is 92 USD \u30101\u3011 and \uff3b2\uff3d.", passages=2)
     assert got.text == "The allowance is 92 USD [1] and [2]."
     assert got.cited == [1, 2]
+
+
+def test_the_same_wording_with_other_figures_or_under_another_heading_is_not_a_duplicate() -> None:
+    """Regional policies read alike. Dropping all but the first left the right one out."""
+    text = "Full time employees receive {n} days of paid annual leave each calendar year, {extra}."
+    one = text.format(n=25, extra="approved by the line manager")
+    other = text.format(n=30, extra="approved by the line manager")
+    hits = [_hit(one), _hit(other), _hit(one)]
+    hits[2] = hits[2].model_copy(update={"section": "Leave policy for India > Annual leave"})
+    assert len(select_passages(hits, 5000)) == 3
+
+
+def test_a_passage_repeated_word_for_word_is_still_dropped() -> None:
+    text = "Submit expense claims within thirty days of the trip, with a receipt for each item."
+    chosen = select_passages([_hit(text), _hit("  " + text.upper()), _hit(text[:-30])], 5000)
+    assert len(chosen) == 1
