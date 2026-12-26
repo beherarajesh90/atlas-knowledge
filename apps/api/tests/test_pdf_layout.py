@@ -21,10 +21,10 @@ def _pages(count: int, rows_per_page: int = 40) -> list[str]:
     return pages
 
 
-def test_lines_repeated_on_the_pages_are_left_out() -> None:
+def test_lines_repeated_on_the_pages_are_kept_only_once() -> None:
     text = "\n".join(s.text for s in layout(_pages(3)))
-    assert "Internal" not in text
-    assert "Prices exclude tax" not in text
+    assert text.count("Internal") == 1
+    assert text.count("Prices exclude tax") == 1
     assert "Page 2" not in text
     assert "AC-1000" in text and "AC-1119" in text
 
@@ -57,3 +57,9 @@ def test_prose_with_a_few_numbers_is_not_taken_for_a_table() -> None:
     )
     [section] = layout([prose])
     assert section.text == prose
+
+
+def test_pages_that_are_all_alike_are_not_emptied() -> None:
+    """Four pages with the same one line: removing it from each would leave nothing to read."""
+    sections = layout(["Revenue is shown in the figure."] * 4)
+    assert [s.text for s in sections if s.text] == ["Revenue is shown in the figure."]

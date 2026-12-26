@@ -1,7 +1,7 @@
 """PDF text extraction.
 
 A PDF has no notion of a header, a footer or a table, only text at positions, so two things are
-read from the lines of text. Lines repeated at the top or bottom of most pages are left out. A run
+read from the lines of text. A line repeated at the top or bottom of most pages is kept once. A run
 of lines that each hold several numbers is taken to be a table: it is cut into blocks small enough
 for one passage, each starting with the line that was above the table, including on later pages.
 """
@@ -38,13 +38,21 @@ def _without_running_lines(pages: list[list[str]]) -> list[list[str]]:
     seen = Counter(m for lines in pages for m in {_masked(lines[i]) for i in edges(lines)})
     needed = max(MIN_PAGES, math.ceil(0.6 * len(pages)))
     running = {line for line, n in seen.items() if n >= needed and line}
+    # One copy stays, so nothing a document says disappears altogether: the first of a header and
+    # the last of a footer, which also keeps both out of the middle of a table that runs on.
+    where: dict[str, list[tuple[int, int]]] = {}
+    for number, lines in enumerate(pages):
+        for i in sorted(edges(lines)):
+            if (masked := _masked(lines[i])) in running:
+                where.setdefault(masked, []).append((number, i))
+    dropped: set[tuple[int, int]] = set()
+    for copies in where.values():
+        number, i = copies[0]
+        keep = copies[0] if i < EDGE_LINES else copies[-1]
+        dropped.update(c for c in copies if c != keep)
     return [
-        [
-            line
-            for i, line in enumerate(lines)
-            if i not in edges(lines) or _masked(line) not in running
-        ]
-        for lines in pages
+        [line for i, line in enumerate(lines) if (number, i) not in dropped]
+        for number, lines in enumerate(pages)
     ]
 
 

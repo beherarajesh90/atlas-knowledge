@@ -6,8 +6,8 @@ Retrieval only, tuning half (87 answerable questions), Qdrant, `BAAI/bge-small-e
 |---|---|---|---|
 | Baseline | 0.759 | | |
 | Duplicate check fixed (a bug, kept whatever it scored) | 0.816 | 5 / 0 | yes |
-| PDF running lines left out and tables cut with their column names | 0.851 | 6 / 3 | yes |
+| PDF running lines kept once and tables cut with their column names | 0.885 | 6 / 0 | yes |
 
-The PDF change moves tables from 6 of 12 to 12 of 12. The three losses are comparisons of two countries' meal limits, where the second policy was already at the edge of what is sent: changing the PDF passages changes the corpus-wide word statistics that keyword ranking uses. No run returned a passage the caller may not see.
+The PDF change moves tables from 6 of 12 to 12 of 12. A first version removed every copy of a repeated header or footer. It scored 0.851 and lost three comparison questions, and it could empty a PDF whose pages all say the same thing, so one copy of each line now stays. No run returned a passage the caller may not see.
 
 Token-based chunk sizes were not tried. The longest section in v4's markdown documents is 173 characters, so no prose passage would change. The set says nothing about how long prose is cut.
