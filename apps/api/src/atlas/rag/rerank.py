@@ -1,12 +1,15 @@
 """Optional reranking between search and the model. Off by default.
 
 A cross-encoder reads the question and a passage together, which is slower than comparing two
-vectors and usually orders them better. It is given only the hits that search already checked
+vectors. Its order is combined with search's order by reciprocal rank fusion: on its own it moved
+some results search had right below the cut. It is given only the hits that search already checked
 against the caller's permissions, and it can only reorder them.
 """
 
 import asyncio
+import contextlib
 import threading
+from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING, Any, Protocol
 
 from atlas.config import Settings
@@ -17,6 +20,23 @@ if TYPE_CHECKING:
 
 class Reranker(Protocol):
     async def rerank(self, query: str, hits: "list[Hit]") -> "list[Hit]": ...
+
+
+RRF_K = 60
+
+
+def combine(by_model: list[int]) -> list[int]:
+    """Search's order (the positions 0, 1, 2...) fused with the model's order of the same hits.
+
+    `by_model` lists search positions, best first. Two hits that swap places tie exactly, and the
+    model's order settles it, so the result never depends on ids."""
+    model_rank = {position: rank for rank, position in enumerate(by_model)}
+
+    def key(position: int) -> tuple[float, int]:
+        score = 1 / (RRF_K + position + 1) + 1 / (RRF_K + model_rank[position] + 1)
+        return (-score, model_rank[position])
+
+    return sorted(range(len(by_model)), key=key)
 
 
 class NoopReranker:
@@ -44,18 +64,28 @@ class CrossEncoderReranker:
                 self._model = TextCrossEncoder(self.model_id, threads=self._threads)
             return self._model
 
+    @contextlib.asynccontextmanager
+    async def _slot(self) -> AsyncIterator[None]:
+        # Waiting here, and not inside the worker thread, leaves threads free for embedding.
+        while not self._slots.acquire(blocking=False):  # noqa: ASYNC110 - no loop-free event
+            await asyncio.sleep(0.005)
+        try:
+            yield
+        finally:
+            self._slots.release()
+
     async def rerank(self, query: str, hits: "list[Hit]") -> "list[Hit]":
         if not hits:
             return []
         passages = ["\n".join(p for p in (h.document_title, h.section, h.text) if p) for h in hits]
 
         def run() -> list[float]:
-            with self._slots:
-                return [float(s) for s in self._load().rerank(query, passages)]
+            return [float(s) for s in self._load().rerank(query, passages)]
 
-        scores = await asyncio.to_thread(run)
-        order = sorted(range(len(hits)), key=lambda i: (-scores[i], i))
-        return [hits[i] for i in order]
+        async with self._slot():
+            scores = await asyncio.to_thread(run)
+        by_model = sorted(range(len(hits)), key=lambda i: (-scores[i], i))
+        return [hits[i] for i in combine(by_model)]
 
 
 def make_reranker(settings: Settings) -> Reranker:

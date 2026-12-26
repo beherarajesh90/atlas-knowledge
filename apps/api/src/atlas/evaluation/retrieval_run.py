@@ -335,7 +335,8 @@ def main() -> None:
             reranker=make_reranker(
                 settings.model_copy(update={"reranker": "local"}) if args.rerank else settings
             ),
-            search_hits=args.hits or settings.search_hits,
+            search_hits=args.hits
+            or (settings.rerank_hits if args.rerank else settings.hits_wanted),
         )
     )
     if args.compare:

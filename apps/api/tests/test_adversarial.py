@@ -304,6 +304,33 @@ async def test_search_and_answers_never_surface_a_document_the_caller_cannot_rea
     assert "25 days" not in resp.text
 
 
+async def test_a_reranker_is_only_shown_what_the_caller_may_read(runtime, world) -> None:  # type: ignore[no-untyped-def]
+    """A reranker reads passage text, so it must come after the permission check."""
+    shown: list[str] = []
+
+    class Recording:
+        async def rerank(self, query, hits):  # type: ignore[no-untyped-def]
+            shown.extend(h.text for h in hits)
+            return hits
+
+    runtime.reranker = Recording()
+    assert (await ask(world["emma"], world["t"])).status_code == 200
+    assert shown, "the person with access should reach the reranker with passages"
+    shown.clear()
+    assert (await ask(world["finn"], world["t"])).status_code == 200
+    assert shown == []
+
+
+async def test_a_reranker_that_breaks_does_not_stop_answers(runtime, world) -> None:  # type: ignore[no-untyped-def]
+    class Broken:
+        async def rerank(self, query, hits):  # type: ignore[no-untyped-def]
+            raise OSError("the model could not be downloaded")
+
+    runtime.reranker = Broken()
+    body = (await ask(world["emma"], world["t"])).json()
+    assert body["status"] == "complete" and body["sources"]
+
+
 async def test_a_missing_document_and_a_forbidden_one_look_the_same(world) -> None:  # type: ignore[no-untyped-def]
     """No existence oracle: an unauthorised caller cannot tell 'not there' from 'not yours'."""
     t = world["t"]

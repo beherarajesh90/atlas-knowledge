@@ -139,8 +139,12 @@ async def prepare(
         last_question = next((m.content for m in reversed(previous) if m.role == "user"), None)
         query = search_query(question, last_question)
         # The searched text, not the bare question: "and in India?" alone says too little.
-        results = await search_chunks(db, rt, ctx, query, settings.search_hits)
-        hits = await rt.reranker.rerank(query, results)
+        results = await search_chunks(db, rt, ctx, query, settings.hits_wanted)
+        try:
+            hits = await rt.reranker.rerank(query, results)
+        except Exception as exc:  # a model that cannot load must not stop answers
+            log.warning("rerank_failed", error=type(exc).__name__)
+            hits = results[: settings.search_hits]
         chosen = select_passages(hits, settings.answer_context_tokens)
         sources = [
             Source(

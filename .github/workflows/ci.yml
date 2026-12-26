@@ -117,7 +117,7 @@ jobs:
           import re, secrets
           text = open(".env.example").read()
           text = re.sub(r"=change-me", lambda _: "=" + secrets.token_hex(16), text)
-          text += "\nATLAS_LLM_PROVIDER=fake\nATLAS_VISION_PROVIDER=fake\nATLAS_EMBEDDING_PROVIDER=hash\nATLAS_ANSWER_MIN_SIMILARITY=0.5\n"
+          text += "\nATLAS_LLM_PROVIDER=fake\nATLAS_VISION_PROVIDER=fake\nATLAS_EMBEDDING_PROVIDER=hash\nATLAS_RERANKER=none\nATLAS_ANSWER_MIN_SIMILARITY=0.5\n"
           open(".env", "w").write(text)
           PY
       - name: Start the stack

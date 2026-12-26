@@ -1,0 +1,1550 @@
+{
+  "dataset": "v4",
+  "when": "2026-12-26T08:50:23+00:00",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "descriptions_by": null,
+  "qdrant": "1.21.0",
+  "k": 5,
+  "split": "calibration",
+  "search_hits": 24,
+  "reranker": null,
+  "rerank_ms_median": 0.0,
+  "cases_scored": 87,
+  "evidence": {
+    "all": {
+      "cases": 87,
+      "in_top_5": 0.782,
+      "in_context": 0.885
+    },
+    "by_kind": {
+      "follow_up": {
+        "cases": 14,
+        "in_top_5": 0.5,
+        "in_context": 0.786
+      },
+      "heading_context": {
+        "cases": 8,
+        "in_top_5": 0.375,
+        "in_context": 0.5
+      },
+      "identifier": {
+        "cases": 7,
+        "in_top_5": 1,
+        "in_context": 1
+      },
+      "long_document": {
+        "cases": 12,
+        "in_top_5": 1,
+        "in_context": 0.917
+      },
+      "multi_document": {
+        "cases": 9,
+        "in_top_5": 0.889,
+        "in_context": 1
+      },
+      "near_duplicate": {
+        "cases": 12,
+        "in_top_5": 0.75,
+        "in_context": 1
+      },
+      "pdf_table": {
+        "cases": 12,
+        "in_top_5": 1,
+        "in_context": 1
+      },
+      "permission_pair": {
+        "cases": 6,
+        "in_top_5": 1,
+        "in_context": 1
+      },
+      "semantic_paraphrase": {
+        "cases": 7,
+        "in_top_5": 0.571,
+        "in_context": 0.714
+      }
+    }
+  },
+  "similarity_gate": {
+    "threshold": 0.75,
+    "answerable_stopped": 0,
+    "unanswerable_stopped": 0
+  },
+  "permission_leaks": 0,
+  "by_format": {
+    "bm25": {
+      "md": 0.693,
+      "pdf": 1.0
+    },
+    "vector": {
+      "md": 0.907,
+      "pdf": 1.0
+    },
+    "hybrid": {
+      "md": 0.807,
+      "pdf": 1.0
+    }
+  },
+  "metrics": {
+    "bm25": {
+      "recall@5": 0.736,
+      "mrr": 0.673,
+      "ndcg@5": 0.672
+    },
+    "vector": {
+      "recall@5": 0.92,
+      "mrr": 0.848,
+      "ndcg@5": 0.856
+    },
+    "hybrid": {
+      "recall@5": 0.833,
+      "mrr": 0.745,
+      "ndcg@5": 0.751
+    }
+  },
+  "cases": [
+    {
+      "id": "near_duplicate-01",
+      "kind": "near_duplicate",
+      "in_top_k": false,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-leave-japan.md",
+        "hr-leave-poland.md",
+        "hr-leave-brazil.md",
+        "hr-leave-canada.md",
+        "hr-leave-vietnam.md"
+      ]
+    },
+    {
+      "id": "near_duplicate-02",
+      "kind": "near_duplicate",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-leave-japan.md",
+        "hr-leave-poland.md",
+        "hr-leave-canada.md",
+        "hr-leave-kenya.md",
+        "hr-leave-germany.md"
+      ]
+    },
+    {
+      "id": "near_duplicate-03",
+      "kind": "near_duplicate",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-leave-vietnam.md",
+        "hr-leave-japan.md",
+        "hr-leave-brazil.md",
+        "hr-leave-chile.md",
+        "hr-leave-kenya.md"
+      ]
+    },
+    {
+      "id": "near_duplicate-04",
+      "kind": "near_duplicate",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-leave-india.md",
+        "hr-leave-japan.md",
+        "hr-leave-norway.md",
+        "hr-leave-brazil.md",
+        "hr-leave-spain.md"
+      ]
+    },
+    {
+      "id": "near_duplicate-06",
+      "kind": "near_duplicate",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-leave-spain.md",
+        "hr-leave-mexico.md",
+        "hr-leave-brazil.md",
+        "hr-leave-japan.md",
+        "hr-leave-india.md"
+      ]
+    },
+    {
+      "id": "near_duplicate-11",
+      "kind": "near_duplicate",
+      "in_top_k": false,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-sickness-india.md",
+        "hr-sickness-mexico.md",
+        "hr-sickness-norway.md",
+        "hr-sickness-kenya.md",
+        "hr-sickness-brazil.md"
+      ]
+    },
+    {
+      "id": "near_duplicate-13",
+      "kind": "near_duplicate",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-expenses-kenya.md",
+        "finance-expenses-norway.md",
+        "finance-expenses-japan.md",
+        "finance-expenses-mexico.md",
+        "finance-expenses-india.md"
+      ]
+    },
+    {
+      "id": "near_duplicate-14",
+      "kind": "near_duplicate",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-expenses-mexico.md",
+        "finance-expenses-spain.md",
+        "finance-expenses-norway.md",
+        "finance-expenses-germany.md",
+        "finance-expenses-canada.md"
+      ]
+    },
+    {
+      "id": "near_duplicate-15",
+      "kind": "near_duplicate",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-expenses-germany.md",
+        "finance-expenses-norway.md",
+        "finance-expenses-mexico.md",
+        "finance-expenses-japan.md",
+        "finance-expenses-india.md"
+      ]
+    },
+    {
+      "id": "near_duplicate-16",
+      "kind": "near_duplicate",
+      "in_top_k": false,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-expenses-norway.md",
+        "finance-expenses-kenya.md",
+        "finance-expenses-canada.md",
+        "finance-expenses-brazil.md",
+        "finance-expenses-germany.md"
+      ]
+    },
+    {
+      "id": "near_duplicate-18",
+      "kind": "near_duplicate",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-expenses-canada.md",
+        "finance-expenses-kenya.md",
+        "finance-expenses-japan.md",
+        "finance-expenses-brazil.md",
+        "finance-expenses-india.md"
+      ]
+    },
+    {
+      "id": "near_duplicate-23",
+      "kind": "near_duplicate",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-notice-germany.md",
+        "hr-notice-norway.md",
+        "hr-notice-mexico.md",
+        "hr-notice-canada.md",
+        "hr-notice-poland.md"
+      ]
+    },
+    {
+      "id": "heading_context-01",
+      "kind": "heading_context",
+      "in_top_k": false,
+      "in_context": false,
+      "missed_because": [
+        "passage_limit"
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "it-standard-101.md",
+        "it-standard-107.md",
+        "it-standard-105.md",
+        "it-standard-108.md",
+        "it-standard-104.md"
+      ]
+    },
+    {
+      "id": "heading_context-03",
+      "kind": "heading_context",
+      "in_top_k": false,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "it-standard-101.md",
+        "it-standard-105.md",
+        "it-standard-108.md",
+        "it-standard-107.md",
+        "it-standard-104.md"
+      ]
+    },
+    {
+      "id": "heading_context-08",
+      "kind": "heading_context",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "it-standard-111.md",
+        "it-standard-101.md",
+        "it-standard-106.md",
+        "it-standard-104.md",
+        "it-standard-102.md"
+      ]
+    },
+    {
+      "id": "heading_context-10",
+      "kind": "heading_context",
+      "in_top_k": false,
+      "in_context": false,
+      "missed_because": [
+        "passage_limit"
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-remote-vietnam.md",
+        "hr-remote-chile.md",
+        "hr-remote-germany.md",
+        "hr-remote-norway.md",
+        "hr-remote-canada.md"
+      ]
+    },
+    {
+      "id": "heading_context-12",
+      "kind": "heading_context",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-remote-india.md",
+        "hr-remote-canada.md",
+        "hr-remote-norway.md",
+        "hr-remote-brazil.md",
+        "hr-remote-poland.md"
+      ]
+    },
+    {
+      "id": "heading_context-13",
+      "kind": "heading_context",
+      "in_top_k": false,
+      "in_context": false,
+      "missed_because": [
+        "passage_limit"
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-remote-mexico.md",
+        "hr-remote-norway.md",
+        "hr-remote-poland.md",
+        "hr-remote-canada.md",
+        "hr-remote-brazil.md"
+      ]
+    },
+    {
+      "id": "heading_context-14",
+      "kind": "heading_context",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-remote-brazil.md",
+        "hr-remote-norway.md",
+        "hr-remote-chile.md",
+        "hr-remote-japan.md",
+        "hr-remote-mexico.md"
+      ]
+    },
+    {
+      "id": "heading_context-15",
+      "kind": "heading_context",
+      "in_top_k": false,
+      "in_context": false,
+      "missed_because": [
+        "passage_limit"
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-remote-mexico.md",
+        "hr-remote-norway.md",
+        "hr-remote-brazil.md",
+        "hr-remote-chile.md",
+        "hr-remote-vietnam.md"
+      ]
+    },
+    {
+      "id": "semantic_paraphrase-04",
+      "kind": "semantic_paraphrase",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-notice-vietnam.md",
+        "hr-remote-vietnam.md",
+        "it-standard-109.md",
+        "hr-sickness-vietnam.md",
+        "hr-leave-vietnam.md"
+      ]
+    },
+    {
+      "id": "semantic_paraphrase-05",
+      "kind": "semantic_paraphrase",
+      "in_top_k": false,
+      "in_context": false,
+      "missed_because": [
+        "passage_limit"
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-notice-kenya.md",
+        "hr-remote-kenya.md",
+        "it-standard-105.md",
+        "internal-notes-09.md",
+        "internal-notes-21.md"
+      ]
+    },
+    {
+      "id": "semantic_paraphrase-06",
+      "kind": "semantic_paraphrase",
+      "in_top_k": false,
+      "in_context": false,
+      "missed_because": [
+        "passage_limit"
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-notice-mexico.md",
+        "hr-remote-mexico.md",
+        "hr-notice-chile.md",
+        "it-standard-110.md",
+        "hr-notice-spain.md"
+      ]
+    },
+    {
+      "id": "semantic_paraphrase-07",
+      "kind": "semantic_paraphrase",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-sickness-poland.md",
+        "hr-leave-poland.md",
+        "hr-notice-poland.md",
+        "finance-expenses-poland.md",
+        "hr-sickness-kenya.md"
+      ]
+    },
+    {
+      "id": "semantic_paraphrase-12",
+      "kind": "semantic_paraphrase",
+      "in_top_k": false,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-notice-germany.md",
+        "hr-remote-chile.md",
+        "hr-remote-brazil.md",
+        "hr-remote-kenya.md",
+        "hr-remote-norway.md"
+      ]
+    },
+    {
+      "id": "semantic_paraphrase-13",
+      "kind": "semantic_paraphrase",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-leave-vietnam.md",
+        "hr-notice-vietnam.md",
+        "finance-expenses-vietnam.md",
+        "hr-leave-norway.md",
+        "hr-leave-japan.md"
+      ]
+    },
+    {
+      "id": "semantic_paraphrase-14",
+      "kind": "semantic_paraphrase",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-leave-india.md",
+        "hr-notice-india.md",
+        "hr-leave-japan.md",
+        "hr-leave-brazil.md",
+        "hr-leave-mexico.md"
+      ]
+    },
+    {
+      "id": "follow_up-04",
+      "kind": "follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-notice-kenya.md",
+        "hr-notice-india.md",
+        "hr-notice-japan.md",
+        "hr-notice-vietnam.md",
+        "hr-notice-brazil.md"
+      ]
+    },
+    {
+      "id": "follow_up-05",
+      "kind": "follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-notice-vietnam.md",
+        "hr-notice-poland.md",
+        "hr-notice-norway.md",
+        "hr-notice-spain.md",
+        "hr-notice-germany.md"
+      ]
+    },
+    {
+      "id": "follow_up-07",
+      "kind": "follow_up",
+      "in_top_k": false,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-expenses-norway.md",
+        "finance-expenses-japan.md",
+        "finance-expenses-kenya.md",
+        "finance-expenses-mexico.md",
+        "finance-expenses-germany.md"
+      ]
+    },
+    {
+      "id": "follow_up-08",
+      "kind": "follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-expenses-mexico.md",
+        "finance-expenses-canada.md",
+        "finance-expenses-norway.md",
+        "finance-expenses-spain.md",
+        "finance-expenses-chile.md"
+      ]
+    },
+    {
+      "id": "follow_up-09",
+      "kind": "follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-expenses-mexico.md",
+        "finance-expenses-germany.md",
+        "finance-expenses-norway.md",
+        "finance-expenses-spain.md",
+        "finance-expenses-chile.md"
+      ]
+    },
+    {
+      "id": "follow_up-12",
+      "kind": "follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-sickness-norway.md",
+        "hr-sickness-india.md",
+        "hr-sickness-japan.md",
+        "hr-sickness-kenya.md",
+        "hr-sickness-vietnam.md"
+      ]
+    },
+    {
+      "id": "follow_up-16",
+      "kind": "follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-leave-norway.md",
+        "hr-leave-japan.md",
+        "hr-leave-spain.md",
+        "hr-leave-vietnam.md",
+        "hr-leave-poland.md"
+      ]
+    },
+    {
+      "id": "follow_up-17",
+      "kind": "follow_up",
+      "in_top_k": false,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-leave-spain.md",
+        "hr-leave-mexico.md",
+        "hr-leave-brazil.md",
+        "hr-leave-japan.md",
+        "hr-leave-india.md"
+      ]
+    },
+    {
+      "id": "follow_up-21",
+      "kind": "follow_up",
+      "in_top_k": false,
+      "in_context": false,
+      "missed_because": [
+        "below_the_top_hits"
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "it-standard-109.md",
+        "hr-notice-vietnam.md",
+        "hr-remote-vietnam.md",
+        "hr-sickness-vietnam.md",
+        "internal-notes-17.md"
+      ]
+    },
+    {
+      "id": "follow_up-22",
+      "kind": "follow_up",
+      "in_top_k": false,
+      "in_context": false,
+      "missed_because": [
+        "passage_limit"
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-notice-mexico.md",
+        "it-standard-110.md",
+        "hr-sickness-mexico.md",
+        "finance-expenses-mexico.md",
+        "hr-leave-mexico.md"
+      ]
+    },
+    {
+      "id": "follow_up-25",
+      "kind": "follow_up",
+      "in_top_k": false,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "it-standard-101.md",
+        "hr-notice-germany.md",
+        "hr-remote-germany.md",
+        "internal-notes-01.md",
+        "internal-notes-25.md"
+      ]
+    },
+    {
+      "id": "follow_up-26",
+      "kind": "follow_up",
+      "in_top_k": false,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-notice-india.md",
+        "it-standard-102.md",
+        "internal-notes-18.md",
+        "internal-notes-06.md",
+        "internal-notes-30.md"
+      ]
+    },
+    {
+      "id": "follow_up-29",
+      "kind": "follow_up",
+      "in_top_k": false,
+      "in_context": false,
+      "missed_because": [
+        "passage_limit"
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "it-standard-105.md",
+        "hr-notice-kenya.md",
+        "hr-remote-kenya.md",
+        "hr-sickness-kenya.md",
+        "hr-leave-kenya.md"
+      ]
+    },
+    {
+      "id": "follow_up-30",
+      "kind": "follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "it-standard-106.md",
+        "hr-notice-poland.md",
+        "hr-sickness-poland.md",
+        "finance-expenses-poland.md",
+        "hr-leave-poland.md"
+      ]
+    },
+    {
+      "id": "multi_document-01",
+      "kind": "multi_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-leave-germany.md",
+        "hr-service-leave.md",
+        "hr-leave-poland.md",
+        "hr-leave-brazil.md",
+        "hr-leave-japan.md"
+      ]
+    },
+    {
+      "id": "multi_document-02",
+      "kind": "multi_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-leave-india.md",
+        "hr-service-leave.md",
+        "hr-leave-vietnam.md",
+        "hr-leave-japan.md",
+        "hr-leave-canada.md"
+      ]
+    },
+    {
+      "id": "multi_document-05",
+      "kind": "multi_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-leave-kenya.md",
+        "hr-service-leave.md",
+        "hr-leave-vietnam.md",
+        "hr-leave-japan.md",
+        "hr-leave-brazil.md"
+      ]
+    },
+    {
+      "id": "multi_document-06",
+      "kind": "multi_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-leave-poland.md",
+        "hr-service-leave.md",
+        "hr-leave-japan.md",
+        "hr-leave-spain.md",
+        "hr-leave-germany.md"
+      ]
+    },
+    {
+      "id": "multi_document-09",
+      "kind": "multi_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-leave-vietnam.md",
+        "hr-service-leave.md",
+        "hr-leave-brazil.md",
+        "hr-leave-japan.md",
+        "hr-leave-chile.md"
+      ]
+    },
+    {
+      "id": "multi_document-10",
+      "kind": "multi_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-leave-mexico.md",
+        "hr-service-leave.md",
+        "hr-leave-chile.md",
+        "hr-leave-japan.md",
+        "hr-leave-brazil.md"
+      ]
+    },
+    {
+      "id": "multi_document-13",
+      "kind": "multi_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-expenses-germany.md",
+        "finance-expenses-india.md",
+        "hr-sickness-germany.md",
+        "it-standard-101.md",
+        "hr-leave-germany.md"
+      ]
+    },
+    {
+      "id": "multi_document-15",
+      "kind": "multi_document",
+      "in_top_k": false,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-sickness-poland.md",
+        "finance-expenses-kenya.md",
+        "hr-notice-kenya.md",
+        "hr-notice-poland.md",
+        "hr-sickness-kenya.md"
+      ]
+    },
+    {
+      "id": "multi_document-17",
+      "kind": "multi_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-notice-vietnam.md",
+        "finance-expenses-mexico.md",
+        "finance-expenses-vietnam.md",
+        "hr-notice-mexico.md",
+        "hr-sickness-mexico.md"
+      ]
+    },
+    {
+      "id": "long_document-01",
+      "kind": "long_document",
+      "in_top_k": true,
+      "in_context": false,
+      "missed_because": [
+        "per_document_cap"
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-harbour-house.md",
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-orchard-park.md",
+        "facilities-handbook-riverside.md",
+        "facilities-handbook-beacon-works.md"
+      ]
+    },
+    {
+      "id": "long_document-03",
+      "kind": "long_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-beacon-works.md",
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-quarry-court.md",
+        "facilities-handbook-orchard-park.md",
+        "facilities-handbook-northgate.md"
+      ]
+    },
+    {
+      "id": "long_document-05",
+      "kind": "long_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-station-road.md",
+        "hr-leave-japan.md",
+        "hr-leave-india.md",
+        "hr-leave-chile.md",
+        "hr-leave-poland.md"
+      ]
+    },
+    {
+      "id": "long_document-07",
+      "kind": "long_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-orchard-park.md",
+        "facilities-handbook-northgate.md",
+        "facilities-handbook-quarry-court.md",
+        "facilities-handbook-riverside.md",
+        "facilities-handbook-mill-lane.md"
+      ]
+    },
+    {
+      "id": "long_document-09",
+      "kind": "long_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-foundry-yard.md",
+        "facilities-handbook-quarry-court.md",
+        "facilities-handbook-mill-lane.md",
+        "facilities-handbook-lakeside.md",
+        "facilities-handbook-orchard-park.md"
+      ]
+    },
+    {
+      "id": "long_document-11",
+      "kind": "long_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-beacon-works.md",
+        "facilities-handbook-orchard-park.md",
+        "facilities-handbook-quarry-court.md",
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-northgate.md"
+      ]
+    },
+    {
+      "id": "long_document-12",
+      "kind": "long_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-harbour-house.md",
+        "facilities-handbook-orchard-park.md",
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-beacon-works.md",
+        "facilities-handbook-riverside.md"
+      ]
+    },
+    {
+      "id": "long_document-16",
+      "kind": "long_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-mill-lane.md",
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-quarry-court.md",
+        "facilities-handbook-harbour-house.md",
+        "facilities-handbook-orchard-park.md"
+      ]
+    },
+    {
+      "id": "long_document-17",
+      "kind": "long_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-foundry-yard.md",
+        "facilities-handbook-mill-lane.md",
+        "facilities-handbook-quarry-court.md",
+        "facilities-handbook-orchard-park.md",
+        "facilities-handbook-beacon-works.md"
+      ]
+    },
+    {
+      "id": "long_document-18",
+      "kind": "long_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-quarry-court.md",
+        "facilities-handbook-mill-lane.md",
+        "facilities-handbook-northgate.md",
+        "facilities-handbook-harbour-house.md",
+        "facilities-handbook-station-road.md"
+      ]
+    },
+    {
+      "id": "long_document-20",
+      "kind": "long_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-harbour-house.md",
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-riverside.md",
+        "facilities-handbook-orchard-park.md",
+        "facilities-handbook-northgate.md"
+      ]
+    },
+    {
+      "id": "long_document-22",
+      "kind": "long_document",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-beacon-works.md",
+        "facilities-handbook-northgate.md",
+        "facilities-handbook-quarry-court.md",
+        "facilities-handbook-orchard-park.md"
+      ]
+    },
+    {
+      "id": "pdf_table-01",
+      "kind": "pdf_table",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-rental-cold-chain.pdf",
+        "procurement-rental-network-hardware.pdf",
+        "procurement-rental-lighting.pdf",
+        "procurement-rental-cleaning-supplies.pdf",
+        "procurement-rental-office-furniture.pdf"
+      ]
+    },
+    {
+      "id": "pdf_table-02",
+      "kind": "pdf_table",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-rental-cold-chain.pdf",
+        "procurement-rental-cleaning-supplies.pdf",
+        "procurement-rental-office-furniture.pdf",
+        "procurement-rental-vehicle-telematics.pdf",
+        "procurement-rental-warehouse-safety.pdf"
+      ]
+    },
+    {
+      "id": "pdf_table-05",
+      "kind": "pdf_table",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-rental-forklift-parts.pdf",
+        "procurement-rental-office-furniture.pdf",
+        "procurement-rental-cleaning-supplies.pdf",
+        "procurement-rental-access-control.pdf",
+        "procurement-rental-vehicle-telematics.pdf"
+      ]
+    },
+    {
+      "id": "pdf_table-06",
+      "kind": "pdf_table",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-rental-forklift-parts.pdf",
+        "procurement-rental-office-furniture.pdf",
+        "procurement-rental-vehicle-telematics.pdf",
+        "procurement-rental-cleaning-supplies.pdf",
+        "procurement-rental-network-hardware.pdf"
+      ]
+    },
+    {
+      "id": "pdf_table-09",
+      "kind": "pdf_table",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-rental-loading-dock.pdf",
+        "procurement-rental-lighting.pdf",
+        "procurement-rental-cleaning-supplies.pdf",
+        "procurement-rental-packaging.pdf",
+        "procurement-rental-network-hardware.pdf"
+      ]
+    },
+    {
+      "id": "pdf_table-10",
+      "kind": "pdf_table",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-rental-loading-dock.pdf",
+        "procurement-rental-cleaning-supplies.pdf",
+        "procurement-rental-office-furniture.pdf",
+        "procurement-rental-vehicle-telematics.pdf",
+        "procurement-rental-packaging.pdf"
+      ]
+    },
+    {
+      "id": "pdf_table-13",
+      "kind": "pdf_table",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-rental-office-furniture.pdf",
+        "procurement-rental-network-hardware.pdf",
+        "procurement-rental-protective-clothing.pdf",
+        "procurement-rental-packaging.pdf",
+        "procurement-rental-forklift-parts.pdf"
+      ]
+    },
+    {
+      "id": "pdf_table-14",
+      "kind": "pdf_table",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-rental-office-furniture.pdf",
+        "procurement-rental-cleaning-supplies.pdf",
+        "procurement-rental-vehicle-telematics.pdf",
+        "procurement-rental-access-control.pdf",
+        "procurement-rental-warehouse-safety.pdf"
+      ]
+    },
+    {
+      "id": "pdf_table-17",
+      "kind": "pdf_table",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-rental-protective-clothing.pdf",
+        "procurement-rental-network-hardware.pdf",
+        "procurement-rental-office-furniture.pdf",
+        "procurement-rental-lighting.pdf",
+        "procurement-rental-cleaning-supplies.pdf"
+      ]
+    },
+    {
+      "id": "pdf_table-18",
+      "kind": "pdf_table",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-rental-protective-clothing.pdf",
+        "procurement-rental-office-furniture.pdf",
+        "procurement-rental-cleaning-supplies.pdf",
+        "procurement-rental-vehicle-telematics.pdf",
+        "procurement-rental-warehouse-safety.pdf"
+      ]
+    },
+    {
+      "id": "pdf_table-21",
+      "kind": "pdf_table",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-rental-lighting.pdf",
+        "procurement-rental-packaging.pdf",
+        "procurement-rental-loading-dock.pdf",
+        "procurement-rental-network-hardware.pdf",
+        "procurement-rental-cleaning-supplies.pdf"
+      ]
+    },
+    {
+      "id": "pdf_table-22",
+      "kind": "pdf_table",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-rental-lighting.pdf",
+        "procurement-rental-cleaning-supplies.pdf",
+        "procurement-rental-access-control.pdf",
+        "procurement-rental-office-furniture.pdf",
+        "procurement-rental-vehicle-telematics.pdf"
+      ]
+    },
+    {
+      "id": "permission_pair-01",
+      "kind": "permission_pair",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "eng-on-call-allowance.md",
+        "internal-notes-05.md",
+        "internal-notes-29.md",
+        "eng-phone-allowance.md",
+        "internal-notes-17.md"
+      ]
+    },
+    {
+      "id": "permission_pair-02",
+      "kind": "permission_pair",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-on-call-allowance.md",
+        "internal-notes-05.md",
+        "internal-notes-29.md",
+        "finance-phone-allowance.md",
+        "internal-notes-17.md"
+      ]
+    },
+    {
+      "id": "permission_pair-05",
+      "kind": "permission_pair",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "eng-team-event-budget.md",
+        "eng-conference-days.md",
+        "eng-training-budget.md",
+        "eng-on-call-allowance.md",
+        "eng-purchase-limit.md"
+      ]
+    },
+    {
+      "id": "permission_pair-06",
+      "kind": "permission_pair",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-team-event-budget.md",
+        "finance-training-budget.md",
+        "finance-conference-days.md",
+        "finance-on-call-allowance.md",
+        "finance-purchase-limit.md"
+      ]
+    },
+    {
+      "id": "permission_pair-09",
+      "kind": "permission_pair",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "eng-phone-allowance.md",
+        "eng-on-call-allowance.md",
+        "hr-remote-norway.md",
+        "hr-remote-brazil.md",
+        "hr-remote-chile.md"
+      ]
+    },
+    {
+      "id": "permission_pair-10",
+      "kind": "permission_pair",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-phone-allowance.md",
+        "finance-on-call-allowance.md",
+        "hr-remote-norway.md",
+        "hr-remote-brazil.md",
+        "hr-remote-chile.md"
+      ]
+    },
+    {
+      "id": "identifier-01",
+      "kind": "identifier",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "eng-settings-billing.md",
+        "eng-settings-pricing.md",
+        "eng-settings-reporting.md",
+        "eng-settings-customs.md",
+        "eng-settings-invoicing.md"
+      ]
+    },
+    {
+      "id": "identifier-03",
+      "kind": "identifier",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "eng-settings-tracking.md",
+        "eng-settings-routing.md",
+        "eng-settings-inventory.md",
+        "eng-settings-reporting.md",
+        "eng-settings-billing.md"
+      ]
+    },
+    {
+      "id": "identifier-05",
+      "kind": "identifier",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "eng-settings-dispatch.md",
+        "eng-settings-routing.md",
+        "eng-settings-reporting.md",
+        "eng-settings-inventory.md",
+        "eng-settings-invoicing.md"
+      ]
+    },
+    {
+      "id": "identifier-07",
+      "kind": "identifier",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "eng-settings-returns.md",
+        "eng-settings-customs.md",
+        "eng-settings-reporting.md",
+        "eng-settings-search.md",
+        "eng-settings-routing.md"
+      ]
+    },
+    {
+      "id": "identifier-09",
+      "kind": "identifier",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "eng-settings-pricing.md",
+        "eng-settings-billing.md",
+        "eng-settings-invoicing.md",
+        "eng-settings-tracking.md",
+        "eng-settings-returns.md"
+      ]
+    },
+    {
+      "id": "identifier-11",
+      "kind": "identifier",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "eng-settings-search.md",
+        "eng-settings-routing.md",
+        "eng-settings-reporting.md",
+        "eng-settings-pricing.md",
+        "eng-settings-inventory.md"
+      ]
+    },
+    {
+      "id": "identifier-13",
+      "kind": "identifier",
+      "in_top_k": true,
+      "in_context": true,
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "eng-settings-reporting.md",
+        "eng-settings-customs.md",
+        "eng-settings-routing.md",
+        "eng-settings-tracking.md",
+        "eng-settings-notifications.md"
+      ]
+    },
+    {
+      "id": "no_answer-01",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "hr-leave-canada.md",
+        "hr-leave-japan.md",
+        "hr-leave-brazil.md",
+        "hr-leave-chile.md",
+        "hr-leave-vietnam.md"
+      ]
+    },
+    {
+      "id": "no_answer-03",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "hr-leave-germany.md",
+        "hr-sickness-germany.md",
+        "finance-expenses-germany.md",
+        "hr-remote-germany.md",
+        "hr-notice-germany.md"
+      ]
+    },
+    {
+      "id": "no_answer-05",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "facilities-handbook-northgate.md",
+        "facilities-handbook-riverside.md",
+        "facilities-handbook-orchard-park.md",
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-lakeside.md"
+      ]
+    },
+    {
+      "id": "no_answer-07",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "eng-settings-reporting.md",
+        "eng-settings-identity.md",
+        "eng-settings-customs.md",
+        "eng-settings-invoicing.md",
+        "eng-settings-scheduling.md"
+      ]
+    },
+    {
+      "id": "no_answer-09",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "facilities-handbook-lakeside.md",
+        "hr-notice-chile.md",
+        "hr-notice-norway.md",
+        "hr-notice-canada.md",
+        "hr-notice-germany.md"
+      ]
+    },
+    {
+      "id": "no_answer-11",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "it-standard-107.md",
+        "hr-remote-canada.md",
+        "hr-notice-canada.md",
+        "finance-expenses-canada.md",
+        "hr-leave-canada.md"
+      ]
+    },
+    {
+      "id": "no_answer-13",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "hr-service-leave.md",
+        "hr-leave-spain.md",
+        "hr-leave-india.md",
+        "hr-leave-norway.md",
+        "hr-leave-germany.md"
+      ]
+    },
+    {
+      "id": "no_answer-15",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "facilities-handbook-riverside.md",
+        "facilities-handbook-lakeside.md",
+        "facilities-handbook-orchard-park.md",
+        "facilities-handbook-northgate.md",
+        "facilities-handbook-beacon-works.md"
+      ]
+    }
+  ],
+  "compared": {
+    "wins": [],
+    "losses": [],
+    "compared": 87
+  }
+}

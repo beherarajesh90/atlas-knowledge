@@ -39,6 +39,9 @@ x-api-env: &api-env
   ATLAS_ANSWER_MIN_SIMILARITY: ${ATLAS_ANSWER_MIN_SIMILARITY:-0.75}
   # "hash" skips the embedding model download. Only for CI and tests: its vectors are not meaningful.
   ATLAS_EMBEDDING_PROVIDER: ${ATLAS_EMBEDDING_PROVIDER:-fastembed}
+  # "local" sorts search results with a small cross-encoder (about 80 MB, downloaded at the first
+  # question) before passages are chosen. "none" keeps search's own order.
+  ATLAS_RERANKER: ${ATLAS_RERANKER:-local}
   ATLAS_LLM_PRICES: ${ATLAS_LLM_PRICES:-{}}
   # Adding documents from a web address. The server fetches the page, and refuses internal
   # addresses. ATLAS_URL_ALLOWED_HOSTS (comma separated) limits it to listed sites and their

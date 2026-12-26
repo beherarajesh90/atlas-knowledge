@@ -40,9 +40,9 @@ class Settings(BaseSettings):
     # "local" reorders search results with a cross-encoder before passages are chosen.
     reranker: Literal["none", "local"] = "none"
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
-    search_hits: int = Field(
-        12, ge=1, le=50
-    )  # results taken from search before passages are chosen
+    # Results taken from search before passages are chosen; more when a reranker sorts them.
+    search_hits: int = Field(12, ge=1, le=50)
+    rerank_hits: int = Field(24, ge=1, le=50)
     index_name: str = "atlas-chunks-v1"
     max_upload_bytes: int = 20 * 1024 * 1024
 
@@ -119,6 +119,10 @@ class Settings(BaseSettings):
     # Tracing is off unless an OTLP endpoint is configured.
     otel_endpoint: str = ""
     otel_service_name: str = "atlas-api"
+
+    @property
+    def hits_wanted(self) -> int:
+        return self.search_hits if self.reranker == "none" else self.rerank_hits
 
 
 @lru_cache
