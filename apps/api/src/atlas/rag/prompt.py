@@ -62,7 +62,13 @@ def evidence_block(sources: list[Source]) -> str:
 
 
 def build_messages(
-    question: str, sources: list[Source], history: list[ChatMessage]
+    question: str,
+    sources: list[Source],
+    history: list[ChatMessage],
+    in_full: str | None = None,
 ) -> list[ChatMessage]:
-    final = f"{evidence_block(sources)}\n\n<question>\n{_clean(question)}\n</question>"
+    asked = _clean(question)
+    if in_full and in_full != question:
+        asked += f"\n(This follow-up, written out in full: {_clean(in_full)})"
+    final = f"{evidence_block(sources)}\n\n<question>\n{asked}\n</question>"
     return [ChatMessage("system", SYSTEM), *history, ChatMessage("user", final)]

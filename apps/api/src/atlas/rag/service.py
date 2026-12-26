@@ -28,7 +28,7 @@ from atlas.db.session import request_session
 from atlas.errors import forbidden, not_found
 from atlas.ingestion.runtime import Runtime
 from atlas.rag.citations import check
-from atlas.rag.context import select_passages
+from atlas.rag.context import group_by_document, select_passages
 from atlas.rag.history import history_for_model, load_messages
 from atlas.rag.llm import LLM, LLMError, Usage
 from atlas.rag.prompt import (
@@ -74,6 +74,7 @@ class Prepared:
     pricing: Pricing = field(default_factory=Pricing)
     prompt_chars: int = 0
     rewrite: tuple[str, Usage] | None = None  # model and usage of the follow-up rewrite
+    in_full: str | None = None  # the rewritten question, when the model is shown it
 
 
 def _title(question: str) -> str:
@@ -176,7 +177,14 @@ async def prepare(
         except Exception as exc:  # a model that cannot load must not stop answers
             log.warning("rerank_failed", error=type(exc).__name__)
             hits = results[: settings.search_hits]
-        chosen = select_passages(hits, settings.answer_context_tokens)
+        chosen = select_passages(
+            hits,
+            settings.answer_context_tokens,
+            max_passages=settings.answer_max_passages,
+            per_document=settings.answer_max_per_document,
+        )
+        if settings.answer_group_by_document:
+            chosen = group_by_document(chosen)
         sources = [
             Source(
                 n=i + 1,
@@ -214,6 +222,7 @@ async def prepare(
         early_abstain=not _relevant(sources, settings.answer_min_similarity),
         usage_id=usage_id,
         rewrite=rewrite,
+        in_full=rewritten if settings.answer_with_rewritten_question else None,
         model=limits.model,
         pricing=pricing_from(settings),
         prompt_chars=len(question)
@@ -435,7 +444,9 @@ async def answer_events(
     finished = False
     try:
         try:
-            async for item in llm.stream(build_messages(prep.question, prep.sources, prep.history)):
+            async for item in llm.stream(
+                build_messages(prep.question, prep.sources, prep.history, prep.in_full)
+            ):
                 if isinstance(item, Usage):
                     usage = item
                     continue

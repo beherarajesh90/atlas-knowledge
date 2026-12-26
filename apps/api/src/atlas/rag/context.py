@@ -22,8 +22,21 @@ def _repeats(a: tuple[str, str], b: tuple[str, str]) -> bool:
     return a[0] == b[0] and (a[1] in b[1] or b[1] in a[1])
 
 
+def group_by_document(chosen: list[Hit]) -> list[Hit]:
+    """Passages of one document next to each other, documents in the order they first ranked."""
+    first: dict[str, int] = {}
+    for n, hit in enumerate(chosen):
+        first.setdefault(str(hit.document_id), n)
+    return sorted(chosen, key=lambda h: first[str(h.document_id)])
+
+
 def select_passages(
-    hits: list[Hit], budget_tokens: int, dropped: dict[str, str] | None = None
+    hits: list[Hit],
+    budget_tokens: int,
+    dropped: dict[str, str] | None = None,
+    *,
+    max_passages: int = MAX_PASSAGES,
+    per_document: int = MAX_PER_DOCUMENT,
 ) -> list[Hit]:
     """`dropped`, when given, is filled with why each hit was left out, by chunk id."""
     why = {} if dropped is None else dropped
@@ -32,11 +45,11 @@ def select_passages(
     per_doc: Counter[str] = Counter()
     used = 0
     for hit in hits:
-        if len(chosen) >= MAX_PASSAGES:
+        if len(chosen) >= max_passages:
             why[str(hit.chunk_id)] = "passage_limit"
             continue
         key = str(hit.document_id)
-        if per_doc[key] >= MAX_PER_DOCUMENT:
+        if per_doc[key] >= per_document:
             why[str(hit.chunk_id)] = "per_document_cap"
             continue
         passage = (_words(hit.section or ""), _words(hit.text))

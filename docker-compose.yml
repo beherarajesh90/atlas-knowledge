@@ -45,6 +45,11 @@ x-api-env: &api-env
   # Before searching, ask the answering model to turn a follow-up into a standalone question. It
   # is one more short model call per follow-up.
   ATLAS_REWRITE_FOLLOW_UPS: ${ATLAS_REWRITE_FOLLOW_UPS:-true}
+  ATLAS_ANSWER_MAX_PASSAGES: ${ATLAS_ANSWER_MAX_PASSAGES:-8}
+  ATLAS_ANSWER_MAX_PER_DOCUMENT: ${ATLAS_ANSWER_MAX_PER_DOCUMENT:-3}
+  ATLAS_ANSWER_CONTEXT_TOKENS: ${ATLAS_ANSWER_CONTEXT_TOKENS:-2800}
+  ATLAS_ANSWER_GROUP_BY_DOCUMENT: ${ATLAS_ANSWER_GROUP_BY_DOCUMENT:-false}
+  ATLAS_ANSWER_WITH_REWRITTEN_QUESTION: ${ATLAS_ANSWER_WITH_REWRITTEN_QUESTION:-false}
   ATLAS_LLM_PRICES: ${ATLAS_LLM_PRICES:-{}}
   # Adding documents from a web address. The server fetches the page, and refuses internal
   # addresses. ATLAS_URL_ALLOWED_HOSTS (comma separated) limits it to listed sites and their

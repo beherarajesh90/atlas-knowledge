@@ -67,6 +67,8 @@ async def run(
     reranker: Reranker | None = None,
     search_hits: int = 12,
     rewriter: LLM | None = None,
+    max_passages: int = 8,
+    per_document: int = 3,
 ) -> dict:  # type: ignore[type-arg]
     reranker = reranker or NoopReranker()
     # The same ids every run: keyword scores tie often between near-duplicates, and ties are
@@ -170,7 +172,13 @@ async def run(
             began = time.perf_counter()
             ordered = await reranker.rerank(query, hits)
             rerank_seconds.append(time.perf_counter() - began)
-            chosen = select_passages(ordered, context_tokens, dropped)
+            chosen = select_passages(
+                ordered,
+                context_tokens,
+                dropped,
+                max_passages=max_passages,
+                per_document=per_document,
+            )
 
             def with_heading(cid: uuid.UUID) -> tuple[str, str]:
                 c = passages[cid]
@@ -234,6 +242,7 @@ async def run(
         "k": K,
         "split": split,
         "search_hits": search_hits,
+        "passages": [max_passages, per_document, context_tokens],
         "rewriter": getattr(rewriter, "model", None),
         "rewritten": rewritten,
         # A rewrite that fell back reads exactly like the old rule; a run with any is suspect.
@@ -351,6 +360,8 @@ def main() -> None:
             api_key=settings.qdrant_api_key,
             split=split,
             context_tokens=settings.answer_context_tokens,
+            max_passages=settings.answer_max_passages,
+            per_document=settings.answer_max_per_document,
             min_similarity=settings.answer_min_similarity,
             reranker=make_reranker(
                 settings.model_copy(update={"reranker": "local"}) if args.rerank else settings

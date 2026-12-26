@@ -105,6 +105,13 @@ class Settings(BaseSettings):
     # Evidence handed to the model, in rough tokens, and the similarity below which nothing is
     # considered relevant. The threshold is calibrated on evals/datasets, not guessed.
     answer_context_tokens: int = 2800
+    # How many passages the model is shown, how many of them one document may supply, and whether
+    # a document's passages are put next to each other.
+    answer_max_passages: int = Field(8, ge=1, le=30)
+    answer_max_per_document: int = Field(3, ge=1, le=30)
+    answer_group_by_document: bool = False
+    # Show the model the rewritten follow-up under the question the person typed.
+    answer_with_rewritten_question: bool = False
     # Models a workspace admin may choose in Settings, besides llm_model (comma separated), and
     # prices in dollars per million tokens as JSON {"model": [input, output]} for cost estimates
     # when the provider does not report a cost.

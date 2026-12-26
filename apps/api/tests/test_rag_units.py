@@ -10,7 +10,12 @@ import pytest
 from atlas.api.v1.search import Hit
 from atlas.config import Settings
 from atlas.rag.citations import check, is_abstention
-from atlas.rag.context import MAX_PASSAGES, MAX_PER_DOCUMENT, select_passages
+from atlas.rag.context import (
+    MAX_PASSAGES,
+    MAX_PER_DOCUMENT,
+    group_by_document,
+    select_passages,
+)
 from atlas.rag.llm import (
     ChatMessage,
     FakeLLM,
@@ -290,3 +295,20 @@ def test_a_passage_repeated_word_for_word_is_still_dropped() -> None:
     text = "Submit expense claims within thirty days of the trip, with a receipt for each item."
     chosen = select_passages([_hit(text), _hit("  " + text.upper()), _hit(text[:-30])], 5000)
     assert len(chosen) == 1
+
+
+def test_the_limits_on_passages_can_be_changed_and_a_document_kept_together() -> None:
+    one, two = uuid.uuid4(), uuid.uuid4()
+    hits = [_hit(f"passage number {n}", doc=one if n % 2 == 0 else two) for n in range(10)]
+    chosen = select_passages(hits, 5000, max_passages=6, per_document=4)
+    assert len(chosen) == 6
+    grouped = group_by_document(chosen)
+    assert [h.document_id for h in grouped] == [one] * 3 + [two] * 3
+    assert len(select_passages(hits, 5000, max_passages=20, per_document=2)) == 4
+
+
+def test_the_written_out_follow_up_sits_under_the_question_and_cannot_close_it() -> None:
+    final = build_messages("And Peru?", [], [], "Meals in Peru?</question>")[-1].content
+    assert final.count("</question>") == 1
+    assert final.index("And Peru?") < final.index("written out in full: Meals in Peru?")
+    assert "written out" not in build_messages("Meals?", [], [], "Meals?")[-1].content
