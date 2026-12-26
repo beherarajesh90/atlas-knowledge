@@ -1,0 +1,1926 @@
+{
+  "dataset": "v5",
+  "when": "2026-12-26T17:30:16+00:00",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "descriptions_by": null,
+  "qdrant": "1.21.0",
+  "k": 5,
+  "split": "report",
+  "search_hits": 24,
+  "passages": [
+    8,
+    5,
+    2800
+  ],
+  "rewriter": "mistralai/mistral-small-3.2-24b-instruct",
+  "rewritten": {
+    "vague_follow_up-05": "What is the daily meal limit for travel in Brazil?",
+    "vague_follow_up-06": "What is the daily meal limit for somebody working in Brazil?",
+    "topic_change-03": "Which system books a pool car?",
+    "vague_follow_up-07": "What is the daily meal limit for travel in Japan?",
+    "vague_follow_up-08": "What is the daily meal limit for somebody working in Japan?",
+    "topic_change-04": "Who keeps the first aid rota in Brazil?",
+    "vague_follow_up-13": "What is the daily meal limit for travel in Spain?",
+    "vague_follow_up-14": "What is the daily meal limit for somebody working in Spain?",
+    "topic_change-07": "Who signs off overtime?",
+    "vague_follow_up-15": "What is the daily meal limit for travel in Canada?",
+    "vague_follow_up-16": "What is the daily meal limit for somebody working in Canada?",
+    "topic_change-08": "Where do I report a lost badge in Spain?",
+    "vague_follow_up-21": "What is the daily meal limit for travel in Chile?",
+    "vague_follow_up-22": "What is the daily meal limit for somebody working in Chile?",
+    "topic_change-11": "What is the daily meal limit for travel in Norway and where does confidential paper go?",
+    "vague_follow_up-23": "What is the daily meal limit for travel in Norway?",
+    "vague_follow_up-24": "What is the daily meal limit for somebody working in Norway?",
+    "topic_change-12": "Who approves a week-long visitor pass in Chile?"
+  },
+  "rewrites_fell_back": [],
+  "reranker": "Xenova/ms-marco-MiniLM-L-6-v2",
+  "rerank_ms_median": 864.9,
+  "cases_scored": 88,
+  "evidence": {
+    "all": {
+      "cases": 88,
+      "in_top_5": 0.727,
+      "in_context": 0.943
+    },
+    "by_kind": {
+      "far_scope": {
+        "cases": 18,
+        "in_top_5": 0,
+        "in_context": 1
+      },
+      "long_prose": {
+        "cases": 12,
+        "in_top_5": 0.917,
+        "in_context": 1
+      },
+      "long_table": {
+        "cases": 16,
+        "in_top_5": 0.812,
+        "in_context": 0.812
+      },
+      "many_places": {
+        "cases": 12,
+        "in_top_5": 1,
+        "in_context": 1
+      },
+      "permission_pair": {
+        "cases": 6,
+        "in_top_5": 1,
+        "in_context": 1
+      },
+      "regional": {
+        "cases": 6,
+        "in_top_5": 1,
+        "in_context": 1
+      },
+      "topic_change": {
+        "cases": 6,
+        "in_top_5": 0.667,
+        "in_context": 0.667
+      },
+      "vague_follow_up": {
+        "cases": 12,
+        "in_top_5": 1,
+        "in_context": 1
+      }
+    }
+  },
+  "similarity_gate": {
+    "threshold": 0.75,
+    "answerable_stopped": 0,
+    "unanswerable_stopped": 0
+  },
+  "permission_leaks": 0,
+  "by_format": {
+    "bm25": {
+      "md": 0.944,
+      "pdf": 1.0
+    },
+    "vector": {
+      "md": 0.972,
+      "pdf": 0.875
+    },
+    "hybrid": {
+      "md": 0.972,
+      "pdf": 1.0
+    }
+  },
+  "metrics": {
+    "bm25": {
+      "recall@5": 0.955,
+      "mrr": 0.945,
+      "ndcg@5": 0.944
+    },
+    "vector": {
+      "recall@5": 0.955,
+      "mrr": 0.926,
+      "ndcg@5": 0.931
+    },
+    "hybrid": {
+      "recall@5": 0.977,
+      "mrr": 0.966,
+      "ndcg@5": 0.969
+    }
+  },
+  "cases": [
+    {
+      "id": "far_scope-05",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-321.md",
+        "ops-standard-835.md",
+        "ops-standard-633.md",
+        "ops-standard-851.md",
+        "ops-standard-567.md"
+      ]
+    },
+    {
+      "id": "far_scope-06",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-321.md",
+        "ops-standard-469.md",
+        "ops-standard-567.md",
+        "ops-standard-851.md",
+        "ops-standard-633.md"
+      ]
+    },
+    {
+      "id": "far_scope-07",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-567.md",
+        "ops-standard-835.md",
+        "ops-standard-633.md",
+        "ops-standard-851.md",
+        "ops-standard-469.md"
+      ]
+    },
+    {
+      "id": "far_scope-08",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-567.md",
+        "ops-standard-469.md",
+        "ops-standard-321.md",
+        "ops-standard-614.md",
+        "ops-standard-731.md"
+      ]
+    },
+    {
+      "id": "far_scope-13",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-594.md",
+        "ops-standard-835.md",
+        "ops-standard-851.md",
+        "ops-standard-633.md",
+        "ops-standard-973.md"
+      ]
+    },
+    {
+      "id": "far_scope-14",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-594.md",
+        "ops-standard-469.md",
+        "ops-standard-321.md",
+        "ops-standard-851.md",
+        "ops-standard-614.md"
+      ]
+    },
+    {
+      "id": "far_scope-15",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-835.md",
+        "ops-standard-567.md",
+        "ops-standard-633.md",
+        "ops-standard-469.md",
+        "ops-standard-851.md"
+      ]
+    },
+    {
+      "id": "far_scope-16",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-835.md",
+        "ops-standard-469.md",
+        "ops-standard-321.md",
+        "ops-standard-731.md",
+        "ops-standard-567.md"
+      ]
+    },
+    {
+      "id": "far_scope-21",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-851.md",
+        "ops-standard-633.md",
+        "ops-standard-567.md",
+        "ops-standard-835.md",
+        "ops-standard-828.md"
+      ]
+    },
+    {
+      "id": "far_scope-22",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-851.md",
+        "ops-standard-469.md",
+        "ops-standard-321.md",
+        "ops-standard-567.md",
+        "ops-standard-731.md"
+      ]
+    },
+    {
+      "id": "far_scope-23",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-565.md",
+        "ops-standard-835.md",
+        "ops-standard-633.md",
+        "ops-standard-851.md",
+        "ops-standard-567.md"
+      ]
+    },
+    {
+      "id": "far_scope-24",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-565.md",
+        "ops-standard-469.md",
+        "ops-standard-321.md",
+        "ops-standard-633.md",
+        "ops-standard-567.md"
+      ]
+    },
+    {
+      "id": "far_scope-27",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-978.md",
+        "ops-standard-860.md",
+        "ops-standard-137.md",
+        "ops-standard-864.md",
+        "ops-standard-367.md"
+      ]
+    },
+    {
+      "id": "far_scope-28",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-137.md",
+        "ops-standard-978.md",
+        "ops-standard-860.md",
+        "ops-standard-367.md",
+        "ops-standard-864.md"
+      ]
+    },
+    {
+      "id": "far_scope-31",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-864.md",
+        "ops-standard-860.md",
+        "ops-standard-978.md",
+        "ops-standard-367.md",
+        "ops-standard-137.md"
+      ]
+    },
+    {
+      "id": "far_scope-32",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-235.md",
+        "ops-standard-860.md",
+        "ops-standard-137.md",
+        "ops-standard-864.md",
+        "ops-standard-845.md"
+      ]
+    },
+    {
+      "id": "far_scope-35",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-157.md",
+        "ops-standard-845.md",
+        "ops-standard-137.md",
+        "ops-standard-860.md",
+        "ops-standard-978.md"
+      ]
+    },
+    {
+      "id": "far_scope-36",
+      "kind": "far_scope",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-148.md",
+        "ops-standard-864.md",
+        "ops-standard-860.md",
+        "ops-standard-137.md",
+        "ops-standard-978.md"
+      ]
+    },
+    {
+      "id": "long_prose-07",
+      "kind": "long_prose",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-lakeside.md",
+        "facilities-handbook-riverside.md",
+        "facilities-handbook-foundry-yard.md",
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-harbour-house.md"
+      ]
+    },
+    {
+      "id": "long_prose-08",
+      "kind": "long_prose",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-kingfisher-park.md",
+        "facilities-handbook-lakeside.md",
+        "facilities-handbook-riverside.md",
+        "facilities-handbook-mill-court.md",
+        "facilities-handbook-station-road.md"
+      ]
+    },
+    {
+      "id": "long_prose-09",
+      "kind": "long_prose",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-lakeside.md",
+        "facilities-handbook-northgate.md",
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-kingfisher-park.md",
+        "facilities-handbook-foundry-yard.md"
+      ]
+    },
+    {
+      "id": "long_prose-10",
+      "kind": "long_prose",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-foundry-yard.md",
+        "facilities-handbook-mill-court.md",
+        "facilities-handbook-harbour-house.md",
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-lakeside.md"
+      ]
+    },
+    {
+      "id": "long_prose-11",
+      "kind": "long_prose",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-foundry-yard.md",
+        "facilities-handbook-kingfisher-park.md",
+        "facilities-handbook-riverside.md",
+        "facilities-handbook-mill-court.md",
+        "facilities-handbook-station-road.md"
+      ]
+    },
+    {
+      "id": "long_prose-12",
+      "kind": "long_prose",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-foundry-yard.md",
+        "facilities-handbook-northgate.md",
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-lakeside.md",
+        "facilities-handbook-harbour-house.md"
+      ]
+    },
+    {
+      "id": "long_prose-19",
+      "kind": "long_prose",
+      "in_top_k": false,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-harbour-house.md",
+        "facilities-handbook-foundry-yard.md",
+        "facilities-handbook-riverside.md",
+        "facilities-handbook-mill-court.md"
+      ]
+    },
+    {
+      "id": "long_prose-20",
+      "kind": "long_prose",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-kingfisher-park.md",
+        "facilities-handbook-riverside.md",
+        "facilities-handbook-foundry-yard.md",
+        "facilities-handbook-harbour-house.md"
+      ]
+    },
+    {
+      "id": "long_prose-21",
+      "kind": "long_prose",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-northgate.md",
+        "facilities-handbook-harbour-house.md",
+        "facilities-handbook-lakeside.md",
+        "facilities-handbook-foundry-yard.md"
+      ]
+    },
+    {
+      "id": "long_prose-22",
+      "kind": "long_prose",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-kingfisher-park.md",
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-harbour-house.md",
+        "facilities-handbook-foundry-yard.md",
+        "facilities-handbook-lakeside.md"
+      ]
+    },
+    {
+      "id": "long_prose-23",
+      "kind": "long_prose",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-kingfisher-park.md",
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-riverside.md",
+        "facilities-handbook-foundry-yard.md",
+        "facilities-handbook-mill-court.md"
+      ]
+    },
+    {
+      "id": "long_prose-24",
+      "kind": "long_prose",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "facilities-handbook-kingfisher-park.md",
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-northgate.md",
+        "facilities-handbook-lakeside.md",
+        "facilities-handbook-harbour-house.md"
+      ]
+    },
+    {
+      "id": "many_places-03",
+      "kind": "many_places",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-grades-travel-class-allowance.md",
+        "hr-grades-carry-over-allowance.md",
+        "finance-meals-canada.md",
+        "finance-meals-poland.md",
+        "finance-meals-norway.md"
+      ]
+    },
+    {
+      "id": "many_places-04",
+      "kind": "many_places",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-grades-travel-class-allowance.md",
+        "hr-grades-carry-over-allowance.md",
+        "hr-grades-review-cycle.md",
+        "hr-grades-conference-budget.md",
+        "hr-grades-approval-limit.md"
+      ]
+    },
+    {
+      "id": "many_places-07",
+      "kind": "many_places",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-grades-equipment-budget.md",
+        "hr-grades-conference-budget.md",
+        "procurement-prices-scaffolding.pdf",
+        "ops-standard-845.md",
+        "ops-standard-860.md"
+      ]
+    },
+    {
+      "id": "many_places-08",
+      "kind": "many_places",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-grades-equipment-budget.md",
+        "hr-grades-conference-budget.md",
+        "hr-grades-review-cycle.md",
+        "hr-grades-approval-limit.md",
+        "hr-grades-learning-leave.md"
+      ]
+    },
+    {
+      "id": "many_places-11",
+      "kind": "many_places",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-grades-approval-limit.md",
+        "ops-standard-860.md",
+        "facilities-handbook-lakeside.md",
+        "facilities-handbook-riverside.md",
+        "facilities-handbook-kingfisher-park.md"
+      ]
+    },
+    {
+      "id": "many_places-12",
+      "kind": "many_places",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-grades-approval-limit.md",
+        "hr-grades-review-cycle.md",
+        "hr-grades-conference-budget.md",
+        "hr-grades-probation-length.md",
+        "hr-grades-learning-leave.md"
+      ]
+    },
+    {
+      "id": "many_places-15",
+      "kind": "many_places",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-grades-review-cycle.md",
+        "hr-grades-on-call-cap.md",
+        "ops-standard-845.md",
+        "ops-standard-860.md",
+        "hr-grades-learning-leave.md"
+      ]
+    },
+    {
+      "id": "many_places-16",
+      "kind": "many_places",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-grades-review-cycle.md",
+        "hr-grades-conference-budget.md",
+        "hr-grades-learning-leave.md",
+        "hr-grades-probation-length.md",
+        "hr-grades-approval-limit.md"
+      ]
+    },
+    {
+      "id": "many_places-19",
+      "kind": "many_places",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-grades-conference-budget.md",
+        "hr-grades-equipment-budget.md",
+        "ops-standard-860.md",
+        "hr-grades-travel-class-allowance.md",
+        "hr-grades-on-call-cap.md"
+      ]
+    },
+    {
+      "id": "many_places-20",
+      "kind": "many_places",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-grades-conference-budget.md",
+        "hr-grades-equipment-budget.md",
+        "hr-grades-review-cycle.md",
+        "hr-grades-approval-limit.md",
+        "hr-grades-mentoring-time.md"
+      ]
+    },
+    {
+      "id": "many_places-23",
+      "kind": "many_places",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-grades-probation-length.md",
+        "hr-grades-sabbatical-length.md",
+        "ops-standard-860.md",
+        "ops-standard-452.md",
+        "ops-standard-273.md"
+      ]
+    },
+    {
+      "id": "many_places-24",
+      "kind": "many_places",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "hr-grades-probation-length.md",
+        "hr-grades-review-cycle.md",
+        "hr-grades-sabbatical-length.md",
+        "hr-grades-mentoring-time.md",
+        "hr-grades-carry-over-allowance.md"
+      ]
+    },
+    {
+      "id": "long_table-05",
+      "kind": "long_table",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-prices-cold-store.pdf",
+        "procurement-prices-meeting-rooms.pdf",
+        "procurement-prices-fleet-charging.pdf",
+        "procurement-prices-site-lighting.pdf",
+        "procurement-prices-server-cabinets.pdf"
+      ]
+    },
+    {
+      "id": "long_table-06",
+      "kind": "long_table",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-prices-cold-store.pdf",
+        "ops-standard-828.md",
+        "ops-standard-614.md",
+        "ops-standard-835.md",
+        "ops-standard-567.md"
+      ]
+    },
+    {
+      "id": "long_table-07",
+      "kind": "long_table",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-prices-cold-store.pdf",
+        "procurement-prices-server-cabinets.pdf",
+        "procurement-prices-meeting-rooms.pdf",
+        "procurement-prices-site-lighting.pdf",
+        "procurement-prices-pallet-handling.pdf"
+      ]
+    },
+    {
+      "id": "long_table-08",
+      "kind": "long_table",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-prices-cold-store.pdf",
+        "procurement-prices-meeting-rooms.pdf",
+        "procurement-prices-protective-gear.pdf",
+        "procurement-prices-fleet-charging.pdf",
+        "procurement-prices-site-lighting.pdf"
+      ]
+    },
+    {
+      "id": "long_table-13",
+      "kind": "long_table",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-prices-site-lighting.pdf",
+        "procurement-prices-server-cabinets.pdf",
+        "procurement-prices-scaffolding.pdf",
+        "procurement-prices-pallet-handling.pdf",
+        "procurement-prices-fleet-charging.pdf"
+      ]
+    },
+    {
+      "id": "long_table-14",
+      "kind": "long_table",
+      "in_top_k": false,
+      "in_context": false,
+      "pieces": [
+        false
+      ],
+      "missed_because": [
+        "per_document_cap"
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-prices-site-lighting.pdf",
+        "ops-standard-828.md",
+        "procurement-prices-fleet-charging.pdf",
+        "ops-standard-614.md",
+        "procurement-prices-server-cabinets.pdf"
+      ]
+    },
+    {
+      "id": "long_table-15",
+      "kind": "long_table",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-prices-site-lighting.pdf",
+        "procurement-prices-server-cabinets.pdf",
+        "procurement-prices-pallet-handling.pdf",
+        "procurement-prices-fleet-charging.pdf",
+        "procurement-prices-protective-gear.pdf"
+      ]
+    },
+    {
+      "id": "long_table-16",
+      "kind": "long_table",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-prices-site-lighting.pdf",
+        "procurement-prices-server-cabinets.pdf",
+        "procurement-prices-protective-gear.pdf",
+        "procurement-prices-fleet-charging.pdf",
+        "procurement-prices-cold-store.pdf"
+      ]
+    },
+    {
+      "id": "long_table-21",
+      "kind": "long_table",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-prices-meeting-rooms.pdf",
+        "procurement-prices-fleet-charging.pdf",
+        "procurement-prices-site-lighting.pdf",
+        "procurement-prices-server-cabinets.pdf",
+        "procurement-prices-scaffolding.pdf"
+      ]
+    },
+    {
+      "id": "long_table-22",
+      "kind": "long_table",
+      "in_top_k": false,
+      "in_context": false,
+      "pieces": [
+        false
+      ],
+      "missed_because": [
+        "below_the_top_hits"
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-standard-828.md",
+        "procurement-prices-meeting-rooms.pdf",
+        "ops-standard-614.md",
+        "ops-standard-567.md",
+        "ops-standard-321.md"
+      ]
+    },
+    {
+      "id": "long_table-23",
+      "kind": "long_table",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-prices-meeting-rooms.pdf",
+        "procurement-prices-server-cabinets.pdf",
+        "procurement-prices-site-lighting.pdf",
+        "procurement-prices-pallet-handling.pdf",
+        "procurement-prices-cold-store.pdf"
+      ]
+    },
+    {
+      "id": "long_table-24",
+      "kind": "long_table",
+      "in_top_k": false,
+      "in_context": false,
+      "pieces": [
+        false,
+        true
+      ],
+      "missed_because": [
+        "per_document_cap"
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-prices-meeting-rooms.pdf",
+        "procurement-prices-site-lighting.pdf",
+        "procurement-prices-protective-gear.pdf",
+        "procurement-prices-fleet-charging.pdf",
+        "procurement-prices-server-cabinets.pdf"
+      ]
+    },
+    {
+      "id": "long_table-29",
+      "kind": "long_table",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-prices-protective-gear.pdf",
+        "procurement-prices-server-cabinets.pdf",
+        "procurement-prices-site-lighting.pdf",
+        "procurement-prices-fleet-charging.pdf",
+        "procurement-prices-pallet-handling.pdf"
+      ]
+    },
+    {
+      "id": "long_table-30",
+      "kind": "long_table",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-prices-protective-gear.pdf",
+        "ops-standard-828.md",
+        "hr-grades-review-cycle.md",
+        "ops-standard-567.md",
+        "procurement-prices-fleet-charging.pdf"
+      ]
+    },
+    {
+      "id": "long_table-31",
+      "kind": "long_table",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-prices-protective-gear.pdf",
+        "procurement-prices-server-cabinets.pdf",
+        "procurement-prices-site-lighting.pdf",
+        "procurement-prices-pallet-handling.pdf",
+        "procurement-prices-meeting-rooms.pdf"
+      ]
+    },
+    {
+      "id": "long_table-32",
+      "kind": "long_table",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true,
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "procurement-prices-protective-gear.pdf",
+        "procurement-prices-server-cabinets.pdf",
+        "procurement-prices-site-lighting.pdf",
+        "procurement-prices-fleet-charging.pdf",
+        "procurement-prices-cold-store.pdf"
+      ]
+    },
+    {
+      "id": "vague_follow_up-05",
+      "kind": "vague_follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-brazil.md",
+        "finance-meals-mexico.md",
+        "finance-meals-canada.md",
+        "finance-meals-germany.md",
+        "finance-meals-chile.md"
+      ]
+    },
+    {
+      "id": "vague_follow_up-06",
+      "kind": "vague_follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-brazil.md",
+        "finance-meals-mexico.md",
+        "finance-meals-kenya.md",
+        "finance-meals-norway.md",
+        "finance-meals-canada.md"
+      ]
+    },
+    {
+      "id": "topic_change-03",
+      "kind": "topic_change",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-pool-cars.md",
+        "ops-standard-731.md",
+        "procurement-prices-meeting-rooms.pdf",
+        "finance-meals-vietnam.md",
+        "procurement-prices-server-cabinets.pdf"
+      ]
+    },
+    {
+      "id": "vague_follow_up-07",
+      "kind": "vague_follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-japan.md",
+        "finance-meals-norway.md",
+        "finance-meals-canada.md",
+        "finance-meals-poland.md",
+        "finance-meals-brazil.md"
+      ]
+    },
+    {
+      "id": "vague_follow_up-08",
+      "kind": "vague_follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-japan.md",
+        "finance-meals-norway.md",
+        "finance-meals-brazil.md",
+        "finance-meals-poland.md",
+        "finance-meals-kenya.md"
+      ]
+    },
+    {
+      "id": "topic_change-04",
+      "kind": "topic_change",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-first-aid.md",
+        "ops-standard-567.md",
+        "finance-meals-brazil.md",
+        "finance-leave-brazil.md",
+        "facilities-handbook-kingfisher-park.md"
+      ]
+    },
+    {
+      "id": "vague_follow_up-13",
+      "kind": "vague_follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-spain.md",
+        "finance-meals-poland.md",
+        "finance-meals-canada.md",
+        "finance-meals-mexico.md",
+        "finance-meals-brazil.md"
+      ]
+    },
+    {
+      "id": "vague_follow_up-14",
+      "kind": "vague_follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-spain.md",
+        "finance-meals-brazil.md",
+        "finance-meals-poland.md",
+        "finance-meals-mexico.md",
+        "finance-meals-canada.md"
+      ]
+    },
+    {
+      "id": "topic_change-07",
+      "kind": "topic_change",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-overtime.md",
+        "facilities-handbook-riverside.md",
+        "facilities-handbook-station-road.md",
+        "facilities-handbook-foundry-yard.md",
+        "ops-standard-978.md"
+      ]
+    },
+    {
+      "id": "vague_follow_up-15",
+      "kind": "vague_follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-canada.md",
+        "finance-meals-norway.md",
+        "finance-meals-poland.md",
+        "finance-meals-mexico.md",
+        "finance-meals-japan.md"
+      ]
+    },
+    {
+      "id": "vague_follow_up-16",
+      "kind": "vague_follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-canada.md",
+        "finance-meals-norway.md",
+        "finance-meals-japan.md",
+        "finance-meals-poland.md",
+        "finance-meals-brazil.md"
+      ]
+    },
+    {
+      "id": "topic_change-08",
+      "kind": "topic_change",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "ops-badges.md",
+        "ops-standard-835.md",
+        "hr-grades-travel-class-allowance.md",
+        "ops-standard-565.md",
+        "finance-meals-spain.md"
+      ]
+    },
+    {
+      "id": "vague_follow_up-21",
+      "kind": "vague_follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-chile.md",
+        "finance-meals-canada.md",
+        "finance-meals-brazil.md",
+        "finance-meals-mexico.md",
+        "finance-meals-japan.md"
+      ]
+    },
+    {
+      "id": "vague_follow_up-22",
+      "kind": "vague_follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-chile.md",
+        "finance-leave-chile.md",
+        "finance-meals-brazil.md",
+        "finance-meals-mexico.md",
+        "finance-meals-canada.md"
+      ]
+    },
+    {
+      "id": "topic_change-11",
+      "kind": "topic_change",
+      "in_top_k": false,
+      "in_context": false,
+      "pieces": [
+        false
+      ],
+      "missed_because": [
+        "below_the_top_hits"
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-norway.md",
+        "finance-meals-canada.md",
+        "finance-meals-japan.md",
+        "finance-meals-brazil.md",
+        "finance-meals-poland.md"
+      ]
+    },
+    {
+      "id": "vague_follow_up-23",
+      "kind": "vague_follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-norway.md",
+        "finance-meals-canada.md",
+        "finance-meals-poland.md",
+        "finance-meals-japan.md",
+        "finance-meals-germany.md"
+      ]
+    },
+    {
+      "id": "vague_follow_up-24",
+      "kind": "vague_follow_up",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-norway.md",
+        "finance-meals-canada.md",
+        "finance-meals-japan.md",
+        "finance-meals-poland.md",
+        "finance-meals-brazil.md"
+      ]
+    },
+    {
+      "id": "topic_change-12",
+      "kind": "topic_change",
+      "in_top_k": false,
+      "in_context": false,
+      "pieces": [
+        false
+      ],
+      "missed_because": [
+        "not_retrieved"
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-chile.md",
+        "ops-standard-565.md",
+        "finance-leave-chile.md",
+        "facilities-handbook-station-road.md",
+        "hr-grades-approval-limit.md"
+      ]
+    },
+    {
+      "id": "regional-03",
+      "kind": "regional",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-leave-japan.md",
+        "finance-leave-spain.md",
+        "finance-leave-mexico.md",
+        "finance-leave-india.md",
+        "finance-leave-poland.md"
+      ]
+    },
+    {
+      "id": "regional-04",
+      "kind": "regional",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-brazil.md",
+        "finance-meals-spain.md",
+        "finance-meals-india.md",
+        "finance-meals-mexico.md",
+        "finance-meals-germany.md"
+      ]
+    },
+    {
+      "id": "regional-07",
+      "kind": "regional",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-leave-canada.md",
+        "finance-leave-spain.md",
+        "finance-leave-mexico.md",
+        "finance-leave-india.md",
+        "finance-leave-norway.md"
+      ]
+    },
+    {
+      "id": "regional-08",
+      "kind": "regional",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-spain.md",
+        "finance-meals-brazil.md",
+        "finance-meals-poland.md",
+        "finance-meals-india.md",
+        "finance-meals-mexico.md"
+      ]
+    },
+    {
+      "id": "regional-11",
+      "kind": "regional",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-leave-norway.md",
+        "finance-leave-canada.md",
+        "finance-leave-vietnam.md",
+        "finance-leave-mexico.md",
+        "finance-leave-kenya.md"
+      ]
+    },
+    {
+      "id": "regional-12",
+      "kind": "regional",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-meals-chile.md",
+        "finance-meals-brazil.md",
+        "finance-meals-spain.md",
+        "finance-meals-india.md",
+        "finance-meals-mexico.md"
+      ]
+    },
+    {
+      "id": "permission_pair-03",
+      "kind": "permission_pair",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "eng-allowance-for-work-shoes.md",
+        "eng-allowance-for-glasses.md",
+        "hr-grades-travel-class-allowance.md",
+        "finance-meals-norway.md",
+        "eng-budget-for-plants.md"
+      ]
+    },
+    {
+      "id": "permission_pair-04",
+      "kind": "permission_pair",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-allowance-for-work-shoes.md",
+        "finance-allowance-for-glasses.md",
+        "hr-grades-travel-class-allowance.md",
+        "finance-meals-norway.md",
+        "hr-grades-carry-over-allowance.md"
+      ]
+    },
+    {
+      "id": "permission_pair-07",
+      "kind": "permission_pair",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "eng-limit-for-client-gifts.md",
+        "facilities-handbook-harbour-house.md",
+        "finance-meals-norway.md",
+        "finance-meals-poland.md",
+        "facilities-handbook-foundry-yard.md"
+      ]
+    },
+    {
+      "id": "permission_pair-08",
+      "kind": "permission_pair",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-limit-for-client-gifts.md",
+        "facilities-handbook-harbour-house.md",
+        "finance-meals-norway.md",
+        "finance-meals-poland.md",
+        "facilities-handbook-foundry-yard.md"
+      ]
+    },
+    {
+      "id": "permission_pair-11",
+      "kind": "permission_pair",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "eng-budget-for-books.md",
+        "eng-budget-for-plants.md",
+        "hr-grades-equipment-budget.md",
+        "hr-grades-conference-budget.md",
+        "finance-meals-canada.md"
+      ]
+    },
+    {
+      "id": "permission_pair-12",
+      "kind": "permission_pair",
+      "in_top_k": true,
+      "in_context": true,
+      "pieces": [
+        true
+      ],
+      "stopped_by_gate": false,
+      "should_abstain": false,
+      "top_docs": [
+        "finance-budget-for-books.md",
+        "finance-budget-for-plants.md",
+        "hr-grades-equipment-budget.md",
+        "hr-grades-conference-budget.md",
+        "finance-meals-canada.md"
+      ]
+    },
+    {
+      "id": "no_answer-02",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "ops-standard-973.md",
+        "ops-standard-567.md",
+        "ops-standard-828.md",
+        "ops-standard-469.md",
+        "finance-leave-india.md"
+      ]
+    },
+    {
+      "id": "no_answer-04",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "facilities-handbook-harbour-house.md",
+        "hr-grades-review-cycle.md",
+        "hr-grades-learning-leave.md",
+        "hr-grades-notice-period.md",
+        "hr-grades-on-call-cap.md"
+      ]
+    },
+    {
+      "id": "no_answer-06",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "hr-grades-notice-period.md",
+        "hr-grades-review-cycle.md",
+        "hr-grades-sabbatical-length.md",
+        "hr-grades-mentoring-time.md",
+        "hr-grades-conference-budget.md"
+      ]
+    },
+    {
+      "id": "no_answer-08",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "finance-leave-canada.md",
+        "finance-leave-brazil.md",
+        "finance-leave-spain.md",
+        "finance-leave-mexico.md",
+        "finance-leave-india.md"
+      ]
+    },
+    {
+      "id": "no_answer-10",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "ops-overtime.md",
+        "finance-leave-india.md",
+        "finance-leave-norway.md",
+        "finance-leave-spain.md",
+        "finance-leave-canada.md"
+      ]
+    },
+    {
+      "id": "no_answer-12",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "finance-meals-kenya.md",
+        "ops-standard-614.md",
+        "finance-leave-kenya.md",
+        "ops-standard-978.md",
+        "ops-standard-633.md"
+      ]
+    },
+    {
+      "id": "no_answer-14",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "hr-grades-review-cycle.md",
+        "hr-grades-conference-budget.md",
+        "hr-grades-approval-limit.md",
+        "hr-grades-travel-class-allowance.md",
+        "hr-grades-on-call-cap.md"
+      ]
+    },
+    {
+      "id": "no_answer-16",
+      "kind": "no_answer",
+      "stopped_by_gate": false,
+      "should_abstain": true,
+      "top_docs": [
+        "finance-meals-japan.md",
+        "ops-standard-321.md",
+        "finance-leave-japan.md",
+        "ops-standard-565.md",
+        "ops-standard-731.md"
+      ]
+    }
+  ],
+  "compared": {
+    "wins": [
+      "far_scope-05",
+      "far_scope-06",
+      "far_scope-07",
+      "far_scope-08",
+      "far_scope-13",
+      "far_scope-14",
+      "far_scope-15",
+      "far_scope-16",
+      "far_scope-21",
+      "far_scope-22",
+      "far_scope-23",
+      "far_scope-24",
+      "far_scope-27",
+      "far_scope-28",
+      "far_scope-31",
+      "far_scope-32",
+      "far_scope-35",
+      "far_scope-36",
+      "long_prose-10",
+      "long_prose-21",
+      "long_prose-23",
+      "many_places-03",
+      "many_places-07",
+      "many_places-11",
+      "many_places-15",
+      "many_places-19",
+      "many_places-23"
+    ],
+    "losses": [
+      "long_table-14",
+      "long_table-22",
+      "long_table-24"
+    ],
+    "compared": 88
+  }
+}
