@@ -44,3 +44,9 @@ async def test_only_answers_are_judged_and_silence_is_not_support() -> None:
         "supported": 0,
     }
     assert rows[0]["faithful"] is None and "faithful" not in rows[1]
+
+
+def test_an_earlier_question_is_kept_apart_from_the_one_being_judged() -> None:
+    sent = messages("And Peru?", "a", [], ["Meals in Chile?"])[-1].content
+    assert "<question>\nAnd Peru?\n</question>" in sent
+    assert "<earlier_question>\nMeals in Chile?" in sent

@@ -310,7 +310,8 @@ def run_cases(stack: Stack, cases: list[dict[str, Any]], only: str | None) -> li
             "status": out["status"],
             "model": out.get("model"),
             "text": out["text"],
-            "question": " / ".join(case["turns"]),
+            "question": case["turns"][-1],
+            "earlier": case["turns"][:-1],
             "sources": [
                 {k: s.get(k) for k in ("title", "section", "text")} for s in out["sources"]
             ],

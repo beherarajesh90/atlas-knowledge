@@ -42,7 +42,8 @@ def _pieces(text: str) -> list[str]:
     """Paragraphs, with any paragraph over the budget split on sentences, then hard-cut."""
     out: list[str] = []
     for para in re.split(r"\n\s*\n", text):
-        para = " ".join(para.split())
+        # Line breaks stay: a table row or list item run into the next is much harder to read.
+        para = "\n".join(" ".join(line.split()) for line in para.splitlines() if line.strip())
         if not para:
             continue
         if len(para) <= MAX_CHARS:

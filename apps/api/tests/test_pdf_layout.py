@@ -63,3 +63,8 @@ def test_pages_that_are_all_alike_are_not_emptied() -> None:
     """Four pages with the same one line: removing it from each would leave nothing to read."""
     sections = layout(["Revenue is shown in the figure."] * 4)
     assert [s.text for s in sections if s.text] == ["Revenue is shown in the figure."]
+
+
+def test_table_rows_stay_on_their_own_lines() -> None:
+    chunk = next(c for c in chunk_sections(layout(_pages(3))) if "AC-1000 " in c.text)
+    assert "AC-1000 | pump | 0.50 | 0\nAC-1001 | pump" in chunk.text
