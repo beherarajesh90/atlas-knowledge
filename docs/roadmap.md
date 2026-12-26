@@ -44,16 +44,17 @@ Version 0.3.2, the quality release (built; design in `docs/design/0.3.2-quality.
 - A reranker after the permission filter.
 - Query rewriting for follow-up questions.
 
-Deferred from 0.3.2 until a harder set can measure them:
+Version 0.3.3 (proposed, `docs/design/0.3.3-context.md`), for what 0.3.2 deferred:
 
 - Contextual retrieval: a short per-chunk sentence about where it sits in its document, indexed in both BM25 and vector search, optional per workspace.
-- Parent and child chunks, and sweeps over how many passages to send (the per-document limit first), passage order and token-based chunk sizes.
+- Parent and child chunks, and sweeps over how many passages to send (the per-document limit first) and passage order.
 
 ## Stage 3: Agentic mode (version 0.4.0)
 
 A mode that plans, searches several times, reads, and combines documents before answering, with a visible trace of its steps.
 
 - A switch in three layers. The server decides whether the mode exists. An admin turns it on per workspace, off by default, with limits on steps, time and spend per question. If both allow it, a switch next to the question box lets each person choose per question.
+- Proposed: a small LangChain retriever over the permission-checked search, so LangChain and LangGraph applications can use Atlas.
 - Tools: search, read a section or neighbouring passages, list document titles the caller may see, and a calculator for numbers found in tables. Every tool goes through the same permission-checked path as search.
 - A hidden document is never mentioned, even when it would have helped.
 - Instructions planted in a document can waste budget but cannot widen what the agent may read. The adversarial suite gets cases for this.
