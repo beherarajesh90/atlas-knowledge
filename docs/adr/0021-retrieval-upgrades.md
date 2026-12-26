@@ -15,7 +15,9 @@ Kept, on by default in Docker Compose:
 - A small cross-encoder reranker (`Xenova/ms-marco-MiniLM-L-6-v2`), after the permission check, its order combined with search's by reciprocal rank fusion, over 24 results.
 - Follow-up questions rewritten by the answering model before search.
 
-On the held-back half, the share of questions where every needed passage reaches the model went from 0.753 to 0.876. Without the reranker it is 0.820, and without rewriting 0.820. No run returned a forbidden passage.
+On the held-back half, the share of questions where every needed passage reaches the model went from 0.753 to 0.876. Without the reranker it is 0.820, and without rewriting 0.820. No run returned a forbidden passage. With the final pipeline and a hosted model, 80 of 97 held-back questions passed the answer checks and a second model found 73 of 74 answers supported by their passages.
+
+Also kept: passages keep their line breaks. Answer testing showed tables arriving as one long line.
 
 Deferred: contextual retrieval, and parent and child passages with a sweep over passage count. After the three upgrades the tuning half had three missed questions left, too few for either to show anything. They need harder questions in a new set, with its own held-back half. Token-based chunk sizes could not be tested: v4's prose sections are short.
 

@@ -79,8 +79,8 @@ If you change the embedding model, set a new `ATLAS_INDEX_NAME` first and then r
 
 Back up, then `docker compose up -d --build`. There is no database change and no reindex to run.
 
-- PDFs already uploaded keep their old passages. `atlas.reindex` rebuilds the index from stored passages and does not read files again. Each such PDF is marked "Read by an older version of the reader"; open it and press "Process again".
-- A reranker is now on. It downloads about 80 MB from Hugging Face at the first question, so the machine needs to reach it once. If it cannot, answers use search's own order and the log says `rerank_failed`. Turn it off with `ATLAS_RERANKER=none`.
+- Files already uploaded keep their old passages, and passages now keep their line breaks, which matters most for tables, spreadsheets and lists. `atlas.reindex` rebuilds the index from stored passages and does not read files again. PDFs are marked "Read by an older version of the reader"; open one and press "Process again". Other files are not marked, and uploading the same file again is refused as a duplicate. Call `POST /api/v1/documents/{id}/reprocess` for the ones that matter; the button is only shown for files that failed or can hold pictures.
+- A reranker is now on. It downloads about 80 MB from Hugging Face at the first question, so the machine needs to reach it once. If it cannot, answers use search's own order and the log says `rerank_failed`; in a test with no network the first question waited about 12 seconds for the download to fail, later ones did not wait, and it is tried again after five minutes. Turn it off with `ATLAS_RERANKER=none`.
 - A follow-up question is now rewritten by the answering model before search, which is one more model call. Turn it off with `ATLAS_REWRITE_FOLLOW_UPS=false`.
 
 ## Upgrading to 0.3.1
