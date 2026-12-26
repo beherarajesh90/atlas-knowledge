@@ -1,5 +1,7 @@
 """The reranker reorders what the caller may already see. It never adds to it."""
 
+import pytest
+
 from atlas.api.v1.search import Hit
 from atlas.config import Settings
 from atlas.rag.rerank import CrossEncoderReranker, NoopReranker, combine, make_reranker
@@ -48,3 +50,19 @@ def test_it_is_off_unless_asked_for() -> None:
     assert isinstance(make_reranker(Settings(_env_file=None)), NoopReranker)  # type: ignore[call-arg]
     on = Settings(_env_file=None, reranker="local")  # type: ignore[call-arg]
     assert isinstance(make_reranker(on), CrossEncoderReranker)
+
+
+async def test_a_model_that_cannot_load_is_not_retried_by_every_question() -> None:
+    tries = 0
+
+    class Offline(CrossEncoderReranker):
+        def _create(self):  # type: ignore[no-untyped-def]
+            nonlocal tries
+            tries += 1
+            raise OSError("no network")
+
+    reranker = Offline("offline")
+    for _ in range(3):
+        with pytest.raises((OSError, RuntimeError)):
+            await reranker.rerank("q", [_hit("a passage")])
+    assert tries == 1

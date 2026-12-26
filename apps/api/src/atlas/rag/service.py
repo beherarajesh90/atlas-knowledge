@@ -170,7 +170,9 @@ async def prepare(
         # The searched text, not the bare question: "and in India?" alone says too little.
         results = await search_chunks(db, rt, ctx, query, settings.hits_wanted)
         try:
-            hits = await rt.reranker.rerank(query, results)
+            hits = await asyncio.wait_for(
+                rt.reranker.rerank(query, results), settings.rerank_timeout_seconds
+            )
         except Exception as exc:  # a model that cannot load must not stop answers
             log.warning("rerank_failed", error=type(exc).__name__)
             hits = results[: settings.search_hits]

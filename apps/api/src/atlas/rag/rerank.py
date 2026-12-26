@@ -9,6 +9,7 @@ against the caller's permissions, and it can only reorder them.
 import asyncio
 import contextlib
 import threading
+import time
 from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -23,6 +24,7 @@ class Reranker(Protocol):
 
 
 RRF_K = 60
+RETRY_LOAD_SECONDS = 300.0
 
 
 def combine(by_model: list[int]) -> list[int]:
@@ -54,15 +56,26 @@ class CrossEncoderReranker:
         self._threads = threads
         self._model = model
         self._load_lock = threading.Lock()
+        self._failed_at: float | None = None
         self._slots = threading.BoundedSemaphore(concurrency)
 
     def _load(self) -> Any:
         with self._load_lock:
             if self._model is None:
-                from fastembed.rerank.cross_encoder import TextCrossEncoder
-
-                self._model = TextCrossEncoder(self.model_id, threads=self._threads)
+                # A download that failed is not tried again by every question that follows.
+                if self._failed_at and time.monotonic() - self._failed_at < RETRY_LOAD_SECONDS:
+                    raise RuntimeError("The reranker model could not be loaded a moment ago.")
+                try:
+                    self._model = self._create()
+                except Exception:
+                    self._failed_at = time.monotonic()
+                    raise
             return self._model
+
+    def _create(self) -> Any:
+        from fastembed.rerank.cross_encoder import TextCrossEncoder
+
+        return TextCrossEncoder(self.model_id, threads=self._threads)
 
     @contextlib.asynccontextmanager
     async def _slot(self) -> AsyncIterator[None]:

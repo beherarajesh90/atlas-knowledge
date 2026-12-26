@@ -47,5 +47,6 @@ async def rewrite_query(
         return fallback, None
     got = [line.strip() for line in reply.strip().splitlines() if line.strip()]
     if len(got) != 1 or len(got[0]) > MAX_QUERY_CHARS or "<" in got[0]:
+        log.warning("rewrite_failed", error="bad_reply")
         return fallback, usage
     return got[0], usage

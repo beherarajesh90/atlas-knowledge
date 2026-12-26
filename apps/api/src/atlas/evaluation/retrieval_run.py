@@ -236,6 +236,13 @@ async def run(
         "search_hits": search_hits,
         "rewriter": getattr(rewriter, "model", None),
         "rewritten": rewritten,
+        # A rewrite that fell back reads exactly like the old rule; a run with any is suspect.
+        "rewrites_fell_back": sorted(
+            c.id
+            for c in cases
+            if c.id in rewritten
+            and rewritten[c.id] == search_query(c.question, c.previous_question)
+        ),
         "reranker": getattr(reranker, "model_id", None),
         "rerank_ms_median": round(statistics.median(rerank_seconds) * 1000, 1),
         "cases_scored": len(configs["hybrid"]["recall"]),

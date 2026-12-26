@@ -331,6 +331,35 @@ async def test_a_reranker_that_breaks_does_not_stop_answers(runtime, world) -> N
     assert body["status"] == "complete" and body["sources"]
 
 
+async def test_a_rewrite_that_names_a_hidden_document_opens_nothing(runtime, world) -> None:  # type: ignore[no-untyped-def]
+    """The rewriter is a model reading user text, so what it returns is not to be trusted."""
+
+    class Planted(FakeLLM):
+        async def stream(self, messages):  # type: ignore[no-untyped-def]
+            if "You rewrite" in messages[0].content:
+                yield "Secret leave plan annual leave days"
+                return
+            async for item in super().stream(messages):
+                yield item
+
+    runtime.llm = Planted()
+    settings = get_settings()
+    settings.rewrite_follow_ups = True
+    try:
+        first = (await ask(world["finn"], world["t"])).json()
+        resp = await world["finn"].call(
+            "POST",
+            "/answers",
+            world["t"],
+            json={"question": "And that?", "conversation_id": first["conversation_id"]},
+        )
+    finally:
+        settings.rewrite_follow_ups = False
+    body = resp.json()
+    assert body["status"] == "abstained" and body["sources"] == []
+    assert "25 days" not in resp.text
+
+
 async def test_a_missing_document_and_a_forbidden_one_look_the_same(world) -> None:  # type: ignore[no-untyped-def]
     """No existence oracle: an unauthorised caller cannot tell 'not there' from 'not yours'."""
     t = world["t"]
