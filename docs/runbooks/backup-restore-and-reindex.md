@@ -75,13 +75,26 @@ On 2026-12-23 a wipe and rebuild of the live index took 6 seconds for 48 documen
 
 If you change the embedding model, set a new `ATLAS_INDEX_NAME` first and then rebuild. An index holds vectors from one model, and the API refuses to start using one built by another. The old index can be deleted once the new one is serving.
 
+## Upgrading to 0.3.1
+
+The default engine changed from OpenSearch to Qdrant. Pick one before starting the new version on existing data.
+
+To stay on OpenSearch, put `ATLAS_SEARCH_BACKEND=opensearch` and `COMPOSE_PROFILES=opensearch` in `.env`, then `docker compose up -d --build`. Both lines are needed: without the profile the OpenSearch container does not start.
+
+To move to Qdrant:
+
+1. Remove any `ATLAS_SEARCH_BACKEND=opensearch` line from `.env` and add `ATLAS_QDRANT_API_KEY=` with a long random value.
+2. `docker compose up -d --build`.
+3. `docker compose exec api python -m atlas.reindex --wipe`. Do this before anyone uploads or asks questions. Until it finishes, search misses documents, and the `search_index_empty` warning on `/health/ready` goes away after the first document even while others are still missing.
+4. `docker compose --profile opensearch stop opensearch`. Its container keeps running until you do.
+
 ## Switch the search engine
 
 The index can be held by OpenSearch or by Qdrant. Nothing is migrated between them: the other engine's index is built from Postgres.
 
-1. Start the engine. For Qdrant: `docker compose --profile qdrant up -d qdrant`.
-2. Set `ATLAS_SEARCH_BACKEND` to `qdrant` (or `opensearch`) in `.env`. The compose stack uses `ATLAS_QDRANT_URL=http://qdrant:6333`.
-3. Recreate the services so they read it: `docker compose up -d api worker maintenance`.
+1. In `.env`, set `ATLAS_SEARCH_BACKEND=opensearch` and `COMPOSE_PROFILES=opensearch`. For Qdrant, the default, set `ATLAS_SEARCH_BACKEND=qdrant` and remove `COMPOSE_PROFILES`.
+2. Run `docker compose up -d`, which starts the engine and recreates the services so they read the setting.
+3. If you left OpenSearch, stop its container to get the memory back: `docker compose --profile opensearch stop opensearch`.
 4. Build the index: `docker compose exec api python -m atlas.reindex --wipe`. Search returns nothing until the rebuild reaches each document.
 5. Check `/health/ready`, which now checks the engine in use, and run one search as two different people.
 

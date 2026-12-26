@@ -1,0 +1,11 @@
+{
+ "what": "Qdrant keyword search (text field, everything visible) on the 100,000-chunk corpus, hit@5, by the BM25 length weight b. 600 queries per row.",
+ "mean_words": {"chunks_holding_the_identifier": 123.3, "all_chunks": 120.2},
+ "hit_at_5": {
+  "b=0.75": {"identifier_whole": 1.0, "identifier_words": 0.813, "number": 1.0},
+  "b=0.3": {"identifier_whole": 1.0, "identifier_words": 0.813, "number": 1.0},
+  "b=0.1": {"identifier_whole": 1.0, "identifier_words": 0.813, "number": 1.0},
+  "b=0.0": {"identifier_whole": 1.0, "identifier_words": 0.868, "number": 1.0}
+ },
+ "opensearch_identifier_words_hit_at_5": 0.867
+}

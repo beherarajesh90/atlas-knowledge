@@ -7,7 +7,7 @@ a number. Superseded documents are not indexed, matching the production rule. A 
 counts as a leak if any returned chunk belongs to a document the caller may not see.
 
 Run (needs the engine):  python -m atlas.evaluation.retrieval_run --dataset evals/datasets/v1
-Add `--backend qdrant` to measure Qdrant instead of the configured backend.
+Add `--backend opensearch` or `--backend qdrant` to measure an engine other than the configured one.
 """
 
 import argparse
@@ -53,12 +53,15 @@ async def run(
     url: str,
     describer: Describer | None = None,
     backend: str = "opensearch",
+    api_key: str = "",
 ) -> dict:  # type: ignore[type-arg]
     tenant = uuid.uuid4()
     name = f"atlas-eval-{uuid.uuid4().hex[:8]}"
     index: OpenSearchIndex | QdrantIndex
     if backend == "qdrant":
-        index = QdrantIndex(url, name, embedder.dimension, model_id=embedder.model_id)
+        index = QdrantIndex(
+            url, name, embedder.dimension, model_id=embedder.model_id, api_key=api_key
+        )
     else:
         index = OpenSearchIndex(
             url, name, embedder.dimension, refresh=True, model_id=embedder.model_id
@@ -193,6 +196,7 @@ def main() -> None:
             settings.qdrant_url if backend == "qdrant" else settings.opensearch_url,
             describer,
             backend,
+            api_key=settings.qdrant_api_key,
         )
     )
     text = json.dumps(result, indent=2)

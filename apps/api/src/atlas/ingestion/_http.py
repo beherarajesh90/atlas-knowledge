@@ -26,7 +26,15 @@ class LoopClients:
     are dropped here, and their sockets close with them.
     """
 
-    def __init__(self, url: str, *, timeout: float = 30, max_connections: int = 64) -> None:
+    def __init__(
+        self,
+        url: str,
+        *,
+        timeout: float = 30,
+        max_connections: int = 64,
+        headers: dict[str, str] | None = None,
+    ) -> None:
+        self._headers = headers or {}
         self._url = url.rstrip("/")
         self._timeout = timeout
         self._max = max_connections
@@ -41,6 +49,7 @@ class LoopClients:
             client = httpx.AsyncClient(
                 base_url=self._url,
                 timeout=self._timeout,
+                headers=self._headers,
                 limits=httpx.Limits(max_connections=self._max),
             )
             self._clients[loop] = client

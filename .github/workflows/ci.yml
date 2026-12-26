@@ -91,6 +91,7 @@ jobs:
         run: |
           cp .env.example .env
           docker compose config -q
+          docker compose --profile opensearch config -q
 
   secrets:
     runs-on: ubuntu-latest
@@ -116,12 +117,12 @@ jobs:
           import re, secrets
           text = open(".env.example").read()
           text = re.sub(r"=change-me", lambda _: "=" + secrets.token_hex(16), text)
-          text += "\nATLAS_LLM_PROVIDER=fake\nATLAS_VISION_PROVIDER=fake\nATLAS_EMBEDDING_PROVIDER=hash\nATLAS_ANSWER_MIN_SIMILARITY=0.5\nOPENSEARCH_DISK_THRESHOLD=false\n"
+          text += "\nATLAS_LLM_PROVIDER=fake\nATLAS_VISION_PROVIDER=fake\nATLAS_EMBEDDING_PROVIDER=hash\nATLAS_ANSWER_MIN_SIMILARITY=0.5\n"
           open(".env", "w").write(text)
           PY
       - name: Start the stack
         run: |
-          docker compose up -d --build postgres redis opensearch seaweedfs keycloak migrate api parser worker maintenance
+          docker compose up -d --build postgres redis qdrant seaweedfs keycloak migrate api parser worker maintenance
           for i in $(seq 1 90); do
             curl -sf http://127.0.0.1:8000/health/ready >/dev/null \
               && curl -sf http://127.0.0.1:8081/realms/atlas/.well-known/openid-configuration >/dev/null \
@@ -161,13 +162,13 @@ jobs:
         # A permission update the search index refused fails the job, even when a retry or the
         # outbox recovered it, so it cannot pass unnoticed.
         run: |
-          found=$(docker compose logs --no-color maintenance worker api | grep -E "opensearch_error|opensearch_shard_state|outbox_item_failed" | cut -c1-1800 || true)
+          found=$(docker compose logs --no-color maintenance worker api | grep -E "search_index_error|opensearch_shard_state|outbox_item_failed" | cut -c1-1800 || true)
           if [ -n "$found" ]; then echo "$found"; exit 1; fi
       - name: Keep the report and the logs when it fails
         if: failure()
         run: |
           df -h / > stack-logs.txt
-          docker compose logs --tail 200 api worker maintenance opensearch >> stack-logs.txt
+          docker compose logs --tail 200 api worker maintenance qdrant >> stack-logs.txt
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

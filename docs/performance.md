@@ -6,7 +6,7 @@ Run it with `cd apps/api && python -m atlas.evaluation.load_run --limit-check --
 
 ## Setup of the run below
 
-One Windows machine, 16 logical cores, 19 GB for Docker. The whole stack in Compose (one API process with one worker, Postgres, OpenSearch, Redis, SeaweedFS, Keycloak) and the local model `qwen3.5:4b` in Ollama on the same machine, so the client, the stack and the model all share one CPU. Nothing is tuned for throughput and there is a single API process. Treat the figures as a floor for one machine, not a capacity plan.
+One Windows machine, 16 logical cores, 19 GB for Docker. The whole stack in Compose (one API process with one worker, Postgres, OpenSearch (the engine used for this run, before 0.3.1), Redis, SeaweedFS, Keycloak) and the local model `qwen3.5:4b` in Ollama on the same machine, so the client, the stack and the model all share one CPU. Nothing is tuned for throughput and there is a single API process. Treat the figures as a floor for one machine, not a capacity plan.
 
 ## Results (2026-12-23)
 
@@ -48,7 +48,7 @@ The first run also reported 225 "leaks" that were mistakes in the test, which li
 
 ## Search engine benchmark (0.3.0)
 
-A separate measurement from the load test above: one search engine at a time, 50,000 to 200,000 generated chunks, recall against exact search under several permission levels. The method and the decision are in ADR 0019, raw files in `evals/results/benchmark/`. To repeat it, build the corpus vectors once and then run one configuration at a time from the repository root:
+A separate measurement from the load test above: one search engine at a time, 50,000 to 200,000 generated chunks, recall against exact search under several permission levels. The method is in ADR 0019, the default engine and the figures for the shipped settings are in ADR 0020, and the raw files are in `evals/results/benchmark/`. To repeat it, build the corpus vectors once and then run one configuration at a time from the repository root:
 
 ```
 apps/api/.venv/Scripts/python -m atlas.evaluation.benchmark.prepare

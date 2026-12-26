@@ -1,6 +1,6 @@
 # 0019: OpenSearch stays the default search backend
 
-Status: accepted (version 0.3.0)
+Status: the default it chose was replaced in version 0.3.1 (ADR 0020). The measurements stand.
 
 ## Context
 

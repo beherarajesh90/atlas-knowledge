@@ -20,7 +20,7 @@ def refuses(host, port):
 failures = []
 if not refuses("1.1.1.1", 443):
     failures.append("reached the internet at 1.1.1.1")
-for name in ("postgres", "redis", "opensearch", "seaweedfs", "keycloak", "api"):
+for name in ("postgres", "redis", "qdrant", "opensearch", "seaweedfs", "keycloak", "api"):
     try:
         socket.getaddrinfo(name, None)
         failures.append(f"resolved {name}")

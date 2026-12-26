@@ -14,4 +14,4 @@ Only the latest commit on `main`.
 
 ## Known limits
 
-The development stack runs Keycloak in dev mode with a fixed demo password and OpenSearch without its security plugin, and binds everything to 127.0.0.1. Do not expose it to a network as it is. See `docs/deployment.md`.
+The development stack runs Keycloak in dev mode with a fixed demo password a search engine without TLS (and OpenSearch, if chosen, without its security plugin), and binds everything to 127.0.0.1. Do not expose it to a network as it is. See `docs/deployment.md`.

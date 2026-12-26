@@ -72,7 +72,7 @@ async def test_ready_times_out_slow_dependency(
     async def slow(_: object) -> None:
         await asyncio.sleep(5)
 
-    monkeypatch.setattr(health, "CHECKS", {"opensearch": slow})
+    monkeypatch.setattr(health, "CHECKS", {"qdrant": slow})
     monkeypatch.setenv("ATLAS_READINESS_TIMEOUT_SECONDS", "0.05")
     get_settings.cache_clear()
     try:
@@ -80,4 +80,4 @@ async def test_ready_times_out_slow_dependency(
     finally:
         get_settings.cache_clear()
     assert resp.status_code == 503
-    assert resp.json()["dependencies"] == {"opensearch": "unavailable"}
+    assert resp.json()["dependencies"] == {"qdrant": "unavailable"}

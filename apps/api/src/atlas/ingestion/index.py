@@ -90,7 +90,7 @@ def _raise_for_status(r: httpx.Response) -> None:
     """
     if r.is_error:
         log.warning(
-            "opensearch_error",
+            "search_index_error",
             status=r.status_code,
             method=r.request.method,
             path=r.request.url.path,

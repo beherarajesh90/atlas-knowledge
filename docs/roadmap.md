@@ -22,7 +22,7 @@ Version 0.1.0 accepted Markdown, plain text, PDF and Word (.docx). Version 0.2.0
 
 Permissions work the same for every format: a URL or a spreadsheet is shared and filtered like a PDF.
 
-## Stage 2: Measured retrieval (versions 0.3.0, built, and 0.3.1)
+## Stage 2: Measured retrieval (versions 0.3.0 to 0.3.2)
 
 Design for 0.3.0: `docs/design/0.3-measured-retrieval.md`.
 
@@ -35,7 +35,9 @@ Version 0.3.0, the measurement release (built; results and the default-backend d
 - Memory cost per chunk, and a test of each engine's compression options.
 - A second search backend, Qdrant, behind the same index interface as OpenSearch. The permission tests and the adversarial suite run against both backends. Both are benchmarked for recall against exact search, filtered recall, latency percentiles, memory, build time and operating weight. A rule for choosing the default is written before the numbers are taken, and an ADR records the result.
 
-Version 0.3.1, the quality release (its own design comes after 0.3.0):
+Version 0.3.1 (built): Qdrant became the default engine for its smaller memory footprint, with an API key (ADR 0020).
+
+Version 0.3.2, the quality release (design in `docs/design/0.3.2-quality.md`):
 
 - A harder evaluation set (v4): near-duplicate documents, questions that need a heading for context, multi-document questions, follow-up questions, and questions where two users should get different answers. An LLM-judged faithfulness score is added next to the existing string checks, which stay as the hard gate.
 - Sweeps over how many passages to retrieve, chunk size and passage order in the prompt.

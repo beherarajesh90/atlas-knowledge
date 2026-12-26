@@ -73,13 +73,14 @@ class QdrantIndex:
         *,
         model_id: str = "",
         settings: QdrantSettings | None = None,
+        api_key: str = "",
     ) -> None:
         self._name = name
         self._dim = dimension
         self._model_id = model_id
         self._cfg = settings or QdrantSettings()
         self._ready = False
-        self._pool = LoopClients(url)
+        self._pool = LoopClients(url, headers={"api-key": api_key} if api_key else None)
 
     def _client(self) -> _Shared:
         return self._pool.client()
@@ -114,7 +115,7 @@ class QdrantIndex:
             body["quantization_config"] = {"binary": {}}
         return body
 
-    async def _create_payload_indexes(self, c: httpx.AsyncClient) -> None:
+    async def _create_payload_indexes(self, c: httpx.AsyncClient, have: set[str]) -> None:
         """Before any point is written: the graph only gains filter-aware links when it is built
         after the indexes exist. Document and version are looked up by delete and update requests,
         not by search, so they get an index but no extra graph links."""
@@ -133,6 +134,8 @@ class QdrantIndex:
             ("section", text_schema),
         ]
         for field, schema in indexes:
+            if field in have:
+                continue
             _raise_for_status(
                 await c.put(
                     f"/collections/{self._name}/index",
@@ -150,11 +153,10 @@ class QdrantIndex:
                 made = await c.put(f"/collections/{self._name}", json=self._collection_body())
                 if made.status_code >= 400 and "already exists" not in made.text:
                     _raise_for_status(made)
-                if made.status_code < 400:
-                    await self._create_payload_indexes(c)
                 r = await c.get(f"/collections/{self._name}")
             _raise_for_status(r)
-            meta = r.json()["result"]["config"].get("metadata") or {}
+            info = r.json()["result"]
+            meta = info["config"].get("metadata") or {}
             if self._model_id and meta.get("embedding_model") != self._model_id:
                 raise RuntimeError(
                     f"index {self._name} holds vectors from {meta.get('embedding_model')!r}, "
@@ -166,6 +168,10 @@ class QdrantIndex:
                     index=self._name,
                     fix="python -m atlas.reindex --wipe",
                 )
+            # Checked every time, not only by whoever made the collection: that process can stop
+            # before it gets here, and another one can start writing while it is still at work.
+            have = set(info.get("payload_schema") or {})
+            await self._create_payload_indexes(c, have)
         self._ready = True
 
     async def is_empty(self) -> bool:

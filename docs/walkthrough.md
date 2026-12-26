@@ -103,6 +103,6 @@ Each stored run records the model, prompt version, similarity gate and dataset, 
 
 - Passages from the documents go to whichever model you configure. With the local model they stay on the machine; with a hosted one they do not.
 - The identity provider is a development Keycloak with a fixed demo password.
-- OpenSearch runs with its security plugin off, for development only.
+- The search engine has no TLS, and OpenSearch, if you choose it, runs with its security plugin off. For development only.
 
 To retake these screenshots, start the stack, seed it, run `npm run dev` in `apps/web`, and run `npm run screenshots` there.

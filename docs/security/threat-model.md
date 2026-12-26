@@ -12,7 +12,7 @@ Authenticated employee, knowledge manager, workspace admin, auditor. Another ten
 
 ## Trust boundaries
 
-Browser to API. API to Postgres, OpenSearch, Redis and object storage. Worker to parsers (untrusted file content). API to model providers (outbound data). Retrieved document text to the prompt (untrusted data inside a trusted prompt).
+Browser to API. API to Postgres, the search engine (Qdrant or OpenSearch), Redis and object storage. Worker to parsers (untrusted file content). API to model providers (outbound data). Retrieved document text to the prompt (untrusted data inside a trusted prompt).
 
 ## Threats and planned controls
 
@@ -53,7 +53,7 @@ Not built: upload quotas per workspace, query cost caps beyond the question and 
 
 ## Development stack caveats (known and accepted for local use only)
 
-OpenSearch runs with its security plugin disabled, Qdrant (when chosen) runs with no API key, and Keycloak runs in dev mode. All ports bind to 127.0.0.1. A deployment guide must enable OpenSearch security, TLS, Keycloak production mode and a managed secret store before any network exposure.
+Qdrant asks for an API key when `ATLAS_QDRANT_API_KEY` is set and has no TLS, OpenSearch (when chosen) runs with its security plugin disabled, and Keycloak runs in dev mode. All ports bind to 127.0.0.1. A deployment must use a Qdrant key or OpenSearch security, TLS, Keycloak production mode and a managed secret store before any network exposure.
 
 ## Out of scope for now
 

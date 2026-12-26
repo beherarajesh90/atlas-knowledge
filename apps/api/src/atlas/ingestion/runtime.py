@@ -68,6 +68,7 @@ def make_index(settings: Settings, model_id: str) -> SearchIndex:
             settings.index_name,
             settings.embedding_dimension,
             model_id=model_id,
+            api_key=settings.qdrant_api_key,
         )
     return OpenSearchIndex(
         settings.opensearch_url,

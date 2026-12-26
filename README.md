@@ -2,7 +2,7 @@
 
 A multi-tenant enterprise knowledge platform. Employees ask questions and get cited answers drawn only from documents they are allowed to read. Tenant and document permissions are applied inside the retrieval query, and every result is checked against Postgres again before it is returned, so a lagging search index can hide a result but never reveal one.
 
-Status: version 0.3.0. You can sign in, create a workspace, invite people, manage groups, add documents from files (PDF, Word, Excel, PowerPoint, HTML, Markdown, text, CSV, JSON, e-mail, source code, and images or scanned pages read by text recognition, and optionally a model's description of charts and diagrams) or from a web address, see the text that was read from each one, search them, and ask questions. Files are read in a separate container with no network access. Answers stream in with numbered citations, each one opens the passage it came from, and a question the documents do not cover gets a plain "I couldn't find that" instead of a guess. Everything returned, including old conversations, is limited to documents the signed-in person can read right now, so a revoke takes effect at once. Admins also get usage and cost, question limits, a model setting, answer feedback, and a screen that stores evaluation runs and compares any two. It has an adversarial test suite, a rehearsed backup and restore, an index rebuild command, a load test and browser tests that run in CI. The search index lives in OpenSearch by default or in Qdrant (`ATLAS_SEARCH_BACKEND`); both were benchmarked for filtered recall and speed, and ADR 0019 has the numbers and why OpenSearch stayed the default. The full specification is in `01-enterprise-knowledge-intelligence.md`. Design decisions are in `docs/adr/`, and the threat model is in `docs/security/threat-model.md`.
+Status: version 0.3.1. You can sign in, create a workspace, invite people, manage groups, add documents from files (PDF, Word, Excel, PowerPoint, HTML, Markdown, text, CSV, JSON, e-mail, source code, and images or scanned pages read by text recognition, and optionally a model's description of charts and diagrams) or from a web address, see the text that was read from each one, search them, and ask questions. Files are read in a separate container with no network access. Answers stream in with numbered citations, each one opens the passage it came from, and a question the documents do not cover gets a plain "I couldn't find that" instead of a guess. Everything returned, including old conversations, is limited to documents the signed-in person can read right now, so a revoke takes effect at once. Admins also get usage and cost, question limits, a model setting, answer feedback, and a screen that stores evaluation runs and compares any two. It has an adversarial test suite, a rehearsed backup and restore, an index rebuild command, a load test and browser tests that run in CI. The search index lives in Qdrant by default or in OpenSearch (`ATLAS_SEARCH_BACKEND`). Both were benchmarked for filtered recall, speed and memory: ADR 0019 has the numbers, and ADR 0020 says why Qdrant is the default although OpenSearch recalled slightly more. The full specification is in `01-enterprise-knowledge-intelligence.md`. Design decisions are in `docs/adr/`, and the threat model is in `docs/security/threat-model.md`.
 
 ![An answer with its cited source open](docs/screenshots/02-answer-with-source.png)
 
@@ -15,7 +15,7 @@ flowchart LR
   B[Browser: React app] -->|OIDC sign-in| K[Keycloak]
   B -->|API calls with a token| A[API: FastAPI]
   A -->|rows under row-level security| P[(Postgres)]
-  A -->|filtered hybrid search| O[(OpenSearch)]
+  A -->|filtered hybrid search| O[(Qdrant)]
   A -->|uploaded files| S[(SeaweedFS, S3)]
   A -->|queue jobs| R[(Redis)]
   W[Worker: parse, chunk, embed] --> R
@@ -27,7 +27,7 @@ flowchart LR
   A -->|passages and question| L[Answer model: local Ollama or hosted]
 ```
 
-One modular monolith, with a separate worker for ingestion. Postgres is the source of truth for people, sharing rules, passage text, conversations and usage. OpenSearch (or Qdrant) only holds a searchable copy and can be rebuilt from Postgres (`python -m atlas.reindex`). The reasons for each choice are in `docs/adr/`.
+One modular monolith, with a separate worker for ingestion. Postgres is the source of truth for people, sharing rules, passage text, conversations and usage. Qdrant (or OpenSearch) only holds a searchable copy and can be rebuilt from Postgres (`python -m atlas.reindex`). The reasons for each choice are in `docs/adr/`.
 
 Choices worth knowing about:
 - Access is decided by one rule set in two places. The search query filters on who may read each passage, and Postgres is asked again before anything is returned or cited. The price is a second lookup per result. The gain is that a stale index cannot show someone a document they just lost.
@@ -38,7 +38,7 @@ Choices worth knowing about:
 
 ## Limits of this release
 
-It was built and tested on one Windows machine with Docker Desktop and a local model, plus CI on Linux. The Linux route to a host Ollama is untested. The identity provider is a development Keycloak. OpenSearch runs without its security plugin. Load figures come from one laptop. The evaluation datasets are small, and the better models score near the ceiling on them, so differences between them are small.
+It was built and tested on one Windows machine with Docker Desktop and a local model, plus CI on Linux. The Linux route to a host Ollama is untested. The identity provider is a development Keycloak. Qdrant takes an API key but traffic to it is not encrypted, and the optional OpenSearch runs without its security plugin. Load figures come from one laptop. The evaluation datasets are small, and the better models score near the ceiling on them, so differences between them are small.
 
 ## Run the stack
 
@@ -62,7 +62,7 @@ ollama pull qwen3.5:4b        # about 3 GB; fits a 6 GB laptop GPU, about 57 tok
 
 The API container reaches it at `host.docker.internal:11434` (tested on Windows with Docker Desktop; on Linux Ollama must listen on more than 127.0.0.1, for example `OLLAMA_HOST=0.0.0.0`, which is untested here). No Ollama on the host? `docker compose --profile local-llm up -d ollama` (a 5 GB image), set `ATLAS_LLM_BASE_URL=http://ollama:11434` in `.env`, then `docker compose exec ollama ollama pull qwen3.5:4b` and `docker compose up -d api` so the API picks up the new address. This route was checked on Windows with Docker Desktop using a tiny model (`qwen3:0.6b`): the API reached it and a question came back with its sources. Inside Docker it runs on the CPU unless Docker is set up for your GPU, so expect it to be much slower than the Ollama on your machine. For a hosted model such as OpenRouter, the cheapest one that matched the best score on our hardest evaluation set, three runs in a row, is `qwen/qwen3-30b-a3b-instruct-2507`, at about $0.07 per 1,000 questions on the evaluation's short passages. List more models in `ATLAS_LLM_ALLOWED_MODELS` and a workspace admin can switch between them in Settings. Set `ATLAS_LLM_PROVIDER=openai`, `ATLAS_LLM_BASE_URL`, `ATLAS_LLM_MODEL` and `ATLAS_LLM_REMOTE_API_KEY` (see `.env.example`). The key is only ever sent to that base URL. Passages from the documents are sent to whichever model you configure, so a hosted model is a data-handling decision for your organization.
 
-All ports bind to 127.0.0.1. OpenSearch security and Keycloak production mode are off in this development stack and must be enabled before any network exposure.
+All ports bind to 127.0.0.1. This development stack has no TLS and runs Keycloak in development mode, so change both before any network exposure.
 
 ## Try the web app
 

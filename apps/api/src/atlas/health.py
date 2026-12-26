@@ -54,8 +54,11 @@ async def check_opensearch(settings: Settings) -> None:
 
 
 async def check_qdrant(settings: Settings) -> None:
+    # Not /readyz: Qdrant answers that without a key, so a wrong key would still look ready.
+    headers = {"api-key": settings.qdrant_api_key} if settings.qdrant_api_key else {}
     async with httpx.AsyncClient(timeout=settings.readiness_timeout_seconds) as client:
-        (await client.get(f"{settings.qdrant_url.rstrip('/')}/readyz")).raise_for_status()
+        url = f"{settings.qdrant_url.rstrip('/')}/collections"
+        (await client.get(url, headers=headers)).raise_for_status()
 
 
 async def check_storage(settings: Settings) -> None:
