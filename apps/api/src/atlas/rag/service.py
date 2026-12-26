@@ -138,7 +138,9 @@ async def prepare(
         # Retrieval always runs again with the caller's current permissions.
         last_question = next((m.content for m in reversed(previous) if m.role == "user"), None)
         query = search_query(question, last_question)
-        hits = await rt.reranker.rerank(question, await search_chunks(db, rt, ctx, query, 12))
+        # The searched text, not the bare question: "and in India?" alone says too little.
+        results = await search_chunks(db, rt, ctx, query, settings.search_hits)
+        hits = await rt.reranker.rerank(query, results)
         chosen = select_passages(hits, settings.answer_context_tokens)
         sources = [
             Source(

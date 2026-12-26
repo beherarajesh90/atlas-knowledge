@@ -13,7 +13,7 @@ from atlas.ingestion.index import OpenSearchIndex, SearchIndex
 from atlas.ingestion.qdrant_index import QdrantIndex
 from atlas.ingestion.storage import ObjectStore, S3Store
 from atlas.rag.llm import LLM, FakeLLM, make_llm
-from atlas.rag.rerank import NoopReranker, Reranker
+from atlas.rag.rerank import NoopReranker, Reranker, make_reranker
 from atlas.rag.vision import Describer, make_describer
 
 log = structlog.get_logger()
@@ -87,6 +87,7 @@ def build_runtime(settings: Settings) -> Runtime:
         embedder=embedder,
         dispatch=default_dispatch,
         llm=make_llm(settings),
+        reranker=make_reranker(settings),
         describer=make_describer(settings),
         settings=settings,
     )

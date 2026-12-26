@@ -37,6 +37,12 @@ class Settings(BaseSettings):
     embedding_threads: int = 2  # math threads one embedding call may use
     embedding_concurrency: int = 4  # embedding calls allowed to run at the same moment
     embedding_dimension: int = 384
+    # "local" reorders search results with a cross-encoder before passages are chosen.
+    reranker: Literal["none", "local"] = "none"
+    reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    search_hits: int = Field(
+        12, ge=1, le=50
+    )  # results taken from search before passages are chosen
     index_name: str = "atlas-chunks-v1"
     max_upload_bytes: int = 20 * 1024 * 1024
 

@@ -1,0 +1,41 @@
+"""The reranker reorders what the caller may already see. It never adds to it."""
+
+from atlas.api.v1.search import Hit
+from atlas.config import Settings
+from atlas.rag.rerank import CrossEncoderReranker, NoopReranker, make_reranker
+from test_rag_units import _hit
+
+
+class FakeModel:
+    """Scores a passage by how many words it shares with the question."""
+
+    def __init__(self) -> None:
+        self.seen: list[str] = []
+
+    def rerank(self, query: str, documents: list[str]) -> list[float]:
+        self.seen = list(documents)
+        words = set(query.lower().split())
+        return [float(len(words & set(d.lower().split()))) for d in documents]
+
+
+async def test_the_best_match_comes_first_and_nothing_is_added_or_lost() -> None:
+    model = FakeModel()
+    reranker = CrossEncoderReranker("fake", model=model)
+    hits: list[Hit] = [
+        _hit("parking is free"),
+        _hit("annual leave is thirty days", title="leave"),
+    ]
+    got = await reranker.rerank("how many days of annual leave", hits)
+    assert [h.chunk_id for h in got] == [hits[1].chunk_id, hits[0].chunk_id]
+    # The model reads the title and heading with the text, so it can tell alike passages apart.
+    assert model.seen[1].startswith("leave")
+
+
+async def test_no_hits_does_not_load_the_model() -> None:
+    assert await CrossEncoderReranker("not-a-model").rerank("anything", []) == []
+
+
+def test_it_is_off_unless_asked_for() -> None:
+    assert isinstance(make_reranker(Settings(_env_file=None)), NoopReranker)  # type: ignore[call-arg]
+    on = Settings(_env_file=None, reranker="local")  # type: ignore[call-arg]
+    assert isinstance(make_reranker(on), CrossEncoderReranker)

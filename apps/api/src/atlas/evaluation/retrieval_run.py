@@ -14,6 +14,7 @@ import argparse
 import asyncio
 import json
 import statistics
+import time
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -32,11 +33,10 @@ from atlas.ingestion.parsers import Section, detect_mime, parse, pictures_of
 from atlas.ingestion.qdrant_index import QdrantIndex
 from atlas.rag.context import select_passages
 from atlas.rag.query import search_query
-from atlas.rag.rerank import NoopReranker, Reranker
+from atlas.rag.rerank import NoopReranker, Reranker, make_reranker
 from atlas.rag.vision import Describer, make_describer
 
 K = 5
-HITS = 12  # what answering takes from search before choosing passages
 NAMESPACE = uuid.UUID("9d0a3b52-1f0e-4c55-9d5b-7a1f2f7f6a10")
 
 
@@ -63,6 +63,7 @@ async def run(
     context_tokens: int = 2800,
     min_similarity: float = 0.75,
     reranker: Reranker | None = None,
+    search_hits: int = 12,
 ) -> dict:  # type: ignore[type-arg]
     reranker = reranker or NoopReranker()
     # The same ids every run: keyword scores tie often between near-duplicates, and ties are
@@ -80,6 +81,7 @@ async def run(
         )
     await index.ensure()
     chunk_doc: dict[uuid.UUID, str] = {}
+    rerank_seconds: list[float] = []
     passages: dict[uuid.UUID, IndexedChunk] = {}
     try:
         for doc, meta in dataset.documents.items():
@@ -152,19 +154,20 @@ async def run(
                     score=score,
                     similarity=similarity.get(cid),
                 )
-                for cid, score in fuse([lex_ids, sem_ids])[:HITS]
+                for cid, score in fuse([lex_ids, sem_ids])[:search_hits]
             ]
             dropped: dict[str, str] = {}
-            chosen = select_passages(
-                await reranker.rerank(case.question, hits), context_tokens, dropped
-            )
+            began = time.perf_counter()
+            ordered = await reranker.rerank(query, hits)
+            rerank_seconds.append(time.perf_counter() - began)
+            chosen = select_passages(ordered, context_tokens, dropped)
 
             def with_heading(cid: uuid.UUID) -> tuple[str, str]:
                 c = passages[cid]
                 return chunk_doc[cid], f"{c.section}\n{c.text}" if c.section else c.text
 
             if case.evidence:
-                first = [with_heading(c) for c in rankings["hybrid"][:K]]
+                first = [with_heading(h.chunk_id) for h in ordered[:K]]
                 row["in_top_k"] = found(case.evidence, first)
                 row["in_context"] = found(case.evidence, [with_heading(h.chunk_id) for h in chosen])
                 if not row["in_context"]:
@@ -220,6 +223,9 @@ async def run(
         backend: version,
         "k": K,
         "split": split,
+        "search_hits": search_hits,
+        "reranker": getattr(reranker, "model_id", None),
+        "rerank_ms_median": round(statistics.median(rerank_seconds) * 1000, 1),
         "cases_scored": len(configs["hybrid"]["recall"]),
         "evidence": _evidence_summary(per_case),
         "similarity_gate": {
@@ -299,6 +305,8 @@ def main() -> None:
         choices=("calibration", "report", "all"),
         help="default: calibration for a set scored on passages, so the report half stays unseen",
     )
+    p.add_argument("--rerank", action="store_true", help="reorder with the local cross-encoder")
+    p.add_argument("--hits", type=int, help="search results taken before passages are chosen")
     p.add_argument(
         "--compare", type=Path, help="an earlier result to count wins and losses against"
     )
@@ -324,6 +332,10 @@ def main() -> None:
             split=split,
             context_tokens=settings.answer_context_tokens,
             min_similarity=settings.answer_min_similarity,
+            reranker=make_reranker(
+                settings.model_copy(update={"reranker": "local"}) if args.rerank else settings
+            ),
+            search_hits=args.hits or settings.search_hits,
         )
     )
     if args.compare:
