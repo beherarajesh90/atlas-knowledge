@@ -1,0 +1,660 @@
+{
+  "ops-standard-731.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-973.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-321.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-567.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-614.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-828.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-594.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-835.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-633.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-469.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-851.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-565.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-845.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-131.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-978.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-137.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-273.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-452.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-864.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-235.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-367.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-860.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-157.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-standard-148.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "facilities-handbook-harbour-house.md": {
+    "department": "facilities",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "facilities-handbook-northgate.md": {
+    "department": "facilities",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "facilities-handbook-lakeside.md": {
+    "department": "facilities",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "facilities-handbook-foundry-yard.md": {
+    "department": "facilities",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "facilities-handbook-riverside.md": {
+    "department": "facilities",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "facilities-handbook-mill-court.md": {
+    "department": "facilities",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "facilities-handbook-station-road.md": {
+    "department": "facilities",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "facilities-handbook-kingfisher-park.md": {
+    "department": "facilities",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-grades-notice-period.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-grades-travel-class-allowance.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-grades-learning-leave.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-grades-equipment-budget.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-grades-on-call-cap.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-grades-approval-limit.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-grades-carry-over-allowance.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-grades-review-cycle.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-grades-mentoring-time.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-grades-conference-budget.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-grades-sabbatical-length.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "hr-grades-probation-length.md": {
+    "department": "hr",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "procurement-prices-scaffolding.pdf": {
+    "department": "procurement",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "procurement-prices-cold-store.pdf": {
+    "department": "procurement",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "procurement-prices-pallet-handling.pdf": {
+    "department": "procurement",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "procurement-prices-site-lighting.pdf": {
+    "department": "procurement",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "procurement-prices-fleet-charging.pdf": {
+    "department": "procurement",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "procurement-prices-meeting-rooms.pdf": {
+    "department": "procurement",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "procurement-prices-server-cabinets.pdf": {
+    "department": "procurement",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "procurement-prices-protective-gear.pdf": {
+    "department": "procurement",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-leave-germany.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-meals-germany.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-leave-india.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-meals-india.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-leave-japan.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-meals-japan.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-leave-brazil.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-meals-brazil.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-leave-kenya.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-meals-kenya.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-leave-poland.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-meals-poland.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-leave-canada.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-meals-canada.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-leave-spain.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-meals-spain.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-leave-vietnam.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-meals-vietnam.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-leave-mexico.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-meals-mexico.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-leave-norway.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-meals-norway.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-leave-chile.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "finance-meals-chile.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-overtime.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-badges.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-pool-cars.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-first-aid.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-paper.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "ops-visitors.md": {
+    "department": "ops",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "eng-stipend-for-home-internet.md": {
+    "department": "eng",
+    "allowed_groups": [
+      "engineering"
+    ],
+    "status": "current"
+  },
+  "finance-stipend-for-home-internet.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "finance-leads"
+    ],
+    "status": "current"
+  },
+  "eng-allowance-for-work-shoes.md": {
+    "department": "eng",
+    "allowed_groups": [
+      "engineering"
+    ],
+    "status": "current"
+  },
+  "finance-allowance-for-work-shoes.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "finance-leads"
+    ],
+    "status": "current"
+  },
+  "eng-budget-for-plants.md": {
+    "department": "eng",
+    "allowed_groups": [
+      "engineering"
+    ],
+    "status": "current"
+  },
+  "finance-budget-for-plants.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "finance-leads"
+    ],
+    "status": "current"
+  },
+  "eng-limit-for-client-gifts.md": {
+    "department": "eng",
+    "allowed_groups": [
+      "engineering"
+    ],
+    "status": "current"
+  },
+  "finance-limit-for-client-gifts.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "finance-leads"
+    ],
+    "status": "current"
+  },
+  "eng-allowance-for-glasses.md": {
+    "department": "eng",
+    "allowed_groups": [
+      "engineering"
+    ],
+    "status": "current"
+  },
+  "finance-allowance-for-glasses.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "finance-leads"
+    ],
+    "status": "current"
+  },
+  "eng-budget-for-books.md": {
+    "department": "eng",
+    "allowed_groups": [
+      "engineering"
+    ],
+    "status": "current"
+  },
+  "finance-budget-for-books.md": {
+    "department": "finance",
+    "allowed_groups": [
+      "finance-leads"
+    ],
+    "status": "current"
+  }
+}

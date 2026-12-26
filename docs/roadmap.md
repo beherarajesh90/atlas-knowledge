@@ -44,7 +44,7 @@ Version 0.3.2, the quality release (built; design in `docs/design/0.3.2-quality.
 - A reranker after the permission filter.
 - Query rewriting for follow-up questions.
 
-Version 0.3.3 (proposed, `docs/design/0.3.3-context.md`), for what 0.3.2 deferred:
+Version 0.3.3 (approved, `docs/design/0.3.3-context.md`), for what 0.3.2 deferred:
 
 - Contextual retrieval: a short per-chunk sentence about where it sits in its document, indexed in both BM25 and vector search, optional per workspace.
 - Parent and child chunks, and sweeps over how many passages to send (the per-document limit first) and passage order.

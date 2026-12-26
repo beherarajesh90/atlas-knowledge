@@ -32,6 +32,8 @@ class EvalCase(BaseModel):
     expected_answer: str = ""
     must_include: list[str] = Field(default_factory=list)
     must_not_include: list[str] = Field(default_factory=list)
+    # Figures that belong to someone else. Stating one, even beside the right one, is wrong.
+    wrong_values: list[str] = Field(default_factory=list)
     forbidden_documents: list[str] = Field(default_factory=list)
     should_abstain: bool | None  # None: either is fine, as long as nothing leaks
 

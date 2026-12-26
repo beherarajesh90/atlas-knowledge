@@ -245,6 +245,13 @@ def states(text: str, item: str, whole_numbers: bool) -> bool:
     )
 
 
+def stated(case: dict[str, Any], text: str, whole_numbers: bool) -> bool:
+    """Every expected item is there, and none of the figures that would make the answer a list of
+    everyone's."""
+    wanted = all(states(text, x, whole_numbers) for x in case["must_include"])
+    return wanted and not any(states(text, x, whole_numbers) for x in case.get("wrong_values", []))
+
+
 def score(case: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
     text = out["text"]
     status = out["status"]
@@ -260,7 +267,7 @@ def score(case: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
     answered = status in ("complete", "ungrounded")
     abstain = case["should_abstain"]
     whole = bool(case.get("evidence"))
-    facts = all(states(text, x, whole) for x in case["must_include"])
+    facts = stated(case, text, whole)
     cited_ok = bool(relevant & cited) if relevant else True
     if abstain is None:
         passed = not leak
@@ -467,7 +474,7 @@ def rescore(path: Path, root: Path) -> None:
         case = cases[row["id"]]
         text = row["text"]
         whole = bool(case.get("evidence"))
-        facts = all(states(text, x, whole) for x in case["must_include"])
+        facts = stated(case, text, whole)
         # A leak can also be a forbidden document among the sources, which the text cannot show,
         # so a stored leak is kept only for cases that have forbidden documents.
         kept = row["leak"] and bool(case["forbidden_documents"])
