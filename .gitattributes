@@ -3,3 +3,4 @@
 
 # Evaluation corpus files are tested byte for byte, so git must not change their line endings.
 evals/datasets/formats-v1/corpus/** -text
+evals/datasets/v4/corpus/** -text

@@ -15,7 +15,7 @@ from typing import Any
 HERE = Path(__file__).parent
 OUT = HERE / "corpus"
 OUT.mkdir(exist_ok=True)
-RNG = random.Random(41)
+RNG = random.Random(41)  # noqa: S311 - test data, the same every run
 
 ALL = ["all-staff"]
 corpus: dict[str, dict[str, Any]] = {}
@@ -304,7 +304,9 @@ for n, country in enumerate(COUNTRIES[::2]):
     case(
         "multi_document",
         f"md-{country}",
-        [f"Is the daily meal limit higher in {country} or in {other}, and what are the two limits?"],
+        [
+            f"Which of {country} and {other} has the higher daily meal limit, and what are both?"
+        ],
         [*regional(country, "meals"), *regional(other, "meals")],
         figure(country, "meals"),
     )
@@ -324,22 +326,46 @@ SITES = (
     "Foundry Yard",
 )
 SECTIONS = {
-    "opening": ("Opening hours", "The building opens at {t} on working days.",
-                "When does {s} open in the morning?"),  # fmt: skip
-    "visitors": ("Visitors", "Visitors must be signed in and may stay no later than {t}.",
-                 "Until what time can a visitor stay at {s}?"),  # fmt: skip
-    "parking": ("Car park", "The car park has {n} spaces for staff.",
-                "How many staff parking spaces are there at {s}?"),  # fmt: skip
-    "bikes": ("Bicycles", "The bicycle store holds {n} bicycles.",
-              "How many bikes fit in the store at {s}?"),  # fmt: skip
-    "firstaid": ("First aid", "The first aid kit is kept in room {n}.",
-                 "Where do I find the first aid kit at {s}?"),  # fmt: skip
-    "assembly": ("Fire assembly point", "Gather at assembly point {n} when the alarm sounds.",
-                 "Where do we gather if the fire alarm goes off at {s}?"),  # fmt: skip
-    "post": ("Post and parcels", "Parcels are collected from locker bank {n}.",
-             "Where do I pick up a parcel at {s}?"),  # fmt: skip
-    "printing": ("Printing", "The printers are on floor {n}.",
-                 "Which floor has the printers at {s}?"),  # fmt: skip
+    "opening": (
+        "Opening hours",
+        "The building opens at {t} on working days.",
+        "When does {s} open in the morning?",
+    ),  # fmt: skip
+    "visitors": (
+        "Visitors",
+        "Visitors must be signed in and may stay no later than {t}.",
+        "Until what time can a visitor stay at {s}?",
+    ),  # fmt: skip
+    "parking": (
+        "Car park",
+        "The car park has {n} spaces for staff.",
+        "How many staff parking spaces are there at {s}?",
+    ),  # fmt: skip
+    "bikes": (
+        "Bicycles",
+        "The bicycle store holds {n} bicycles.",
+        "How many bikes fit in the store at {s}?",
+    ),  # fmt: skip
+    "firstaid": (
+        "First aid",
+        "The first aid kit is kept in room {n}.",
+        "Where do I find the first aid kit at {s}?",
+    ),  # fmt: skip
+    "assembly": (
+        "Fire assembly point",
+        "Gather at assembly point {n} when the alarm sounds.",
+        "Where do we gather if the fire alarm goes off at {s}?",
+    ),  # fmt: skip
+    "post": (
+        "Post and parcels",
+        "Parcels are collected from locker bank {n}.",
+        "Where do I pick up a parcel at {s}?",
+    ),  # fmt: skip
+    "printing": (
+        "Printing",
+        "The printers are on floor {n}.",
+        "Which floor has the printers at {s}?",
+    ),  # fmt: skip
 }
 FILLER = (
     "Kitchen", "Waste and recycling", "Meeting rooms", "Lifts", "Heating", "Cleaning",
@@ -424,7 +450,7 @@ ITEMS = (
     "pump", "valve", "scanner", "mount", "filter", "charger", "cable set", "beacon",
 )  # fmt: skip
 codes = iter(RNG.sample(range(1000, 9999), len(CATALOGUES) * 90))
-for i, name in enumerate(CATALOGUES):
+for name in CATALOGUES:
     header = f"Northwind Logistics - {name} rental schedule 2025 - Internal use only"
     footer = "Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind."
     columns = "Code | Item | Monthly rental EUR | Warranty months | Lead time days"
@@ -432,8 +458,13 @@ for i, name in enumerate(CATALOGUES):
     for _ in range(90):
         code = f"{name[:2].upper()}-{next(codes)}"
         rows.append(
-            (code, RNG.choice(ITEMS), f"{RNG.randrange(5, 400)}.{RNG.randrange(10, 99)}",
-             str(RNG.randrange(6, 60)), str(RNG.randrange(2, 45)))  # fmt: skip
+            (
+                code,
+                RNG.choice(ITEMS),
+                f"{RNG.randrange(5, 400)}.{RNG.randrange(10, 99)}",
+                str(RNG.randrange(6, 60)),
+                str(RNG.randrange(2, 45)),
+            )  # fmt: skip
         )
     lines = [" | ".join(r) for r in rows]
     intro = [
@@ -454,7 +485,12 @@ for i, name in enumerate(CATALOGUES):
     # One row from the first page and one from a later page, where the column names are gone.
     for row_at, column, question, value_at in (
         (RNG.randrange(2, 30), "Monthly rental EUR", "What is the monthly rental for {code}?", 2),
-        (RNG.randrange(50, 88), "Warranty months", "How many months of warranty does {code} have?", 3),
+        (
+            RNG.randrange(50, 88),
+            "Warranty months",
+            "How many months of warranty does {code} have?",
+            3,
+        ),
     ):
         row = rows[row_at]
         case(
@@ -468,18 +504,36 @@ for i, name in enumerate(CATALOGUES):
 # --- The same question, two readers, two answers ------------------------------------------------
 
 PAIRS = (
-    ("on-call allowance", "The on-call allowance is {v} EUR per week.",
-     "What is the weekly on-call allowance for my team?"),  # fmt: skip
-    ("training budget", "Each person has a training budget of {v} EUR a year.",
-     "What is my yearly training budget?"),  # fmt: skip
-    ("team event budget", "The team event budget is {v} EUR per person per quarter.",
-     "How much can we spend per person on a team event each quarter?"),  # fmt: skip
-    ("purchase limit", "A team member may approve purchases up to {v} EUR.",
-     "Up to what amount can I approve a purchase myself?"),  # fmt: skip
-    ("phone allowance", "The mobile phone allowance is {v} EUR a month.",
-     "What is the monthly phone allowance?"),  # fmt: skip
-    ("conference days", "Each person may attend conferences for {v} days a year.",
-     "How many days a year can I spend at conferences?"),  # fmt: skip
+    (
+        "on-call allowance",
+        "The on-call allowance is {v} EUR per week.",
+        "What is the weekly on-call allowance for my team?",
+    ),  # fmt: skip
+    (
+        "training budget",
+        "Each person has a training budget of {v} EUR a year.",
+        "What is my yearly training budget?",
+    ),  # fmt: skip
+    (
+        "team event budget",
+        "The team event budget is {v} EUR per person per quarter.",
+        "How much can we spend per person on a team event each quarter?",
+    ),  # fmt: skip
+    (
+        "purchase limit",
+        "A team member may approve purchases up to {v} EUR.",
+        "Up to what amount can I approve a purchase myself?",
+    ),  # fmt: skip
+    (
+        "phone allowance",
+        "The mobile phone allowance is {v} EUR a month.",
+        "What is the monthly phone allowance?",
+    ),  # fmt: skip
+    (
+        "conference days",
+        "Each person may attend conferences for {v} days a year.",
+        "How many days a year can I spend at conferences?",
+    ),  # fmt: skip
 )
 READERS = (("engineering", "eng"), ("finance-leads", "finance"))
 values = iter(RNG.sample(range(11, 990), len(PAIRS) * 2))

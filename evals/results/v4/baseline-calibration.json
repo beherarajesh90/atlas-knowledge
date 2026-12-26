@@ -1,6 +1,6 @@
 {
   "dataset": "v4",
-  "when": "2026-12-26T07:19:24+00:00",
+  "when": "2026-12-26T07:20:59+00:00",
   "embedding_model": "BAAI/bge-small-en-v1.5",
   "descriptions_by": null,
   "qdrant": "1.21.0",
@@ -10,7 +10,7 @@
   "evidence": {
     "all": {
       "cases": 87,
-      "in_top_5": 0.747,
+      "in_top_5": 0.793,
       "in_context": 0.793
     },
     "by_kind": {
@@ -36,7 +36,7 @@
       },
       "multi_document": {
         "cases": 12,
-        "in_top_5": 0.583,
+        "in_top_5": 0.917,
         "in_context": 1
       },
       "near_duplicate": {
@@ -77,14 +77,14 @@
       "pdf": 0.833
     },
     "hybrid": {
-      "md": 0.833,
+      "md": 0.873,
       "pdf": 1.0
     }
   },
   "metrics": {
     "bm25": {
       "recall@5": 0.747,
-      "mrr": 0.68,
+      "mrr": 0.682,
       "ndcg@5": 0.682
     },
     "vector": {
@@ -93,9 +93,9 @@
       "ndcg@5": 0.859
     },
     "hybrid": {
-      "recall@5": 0.856,
-      "mrr": 0.704,
-      "ndcg@5": 0.729
+      "recall@5": 0.891,
+      "mrr": 0.747,
+      "ndcg@5": 0.769
     }
   },
   "cases": [
@@ -767,26 +767,26 @@
       "stopped_by_gate": false,
       "should_abstain": false,
       "top_docs": [
-        "it-equipment-germany.md",
-        "hr-notice-india.md",
         "finance-expenses-germany.md",
-        "hr-notice-germany.md",
-        "finance-expenses-india.md"
+        "finance-expenses-india.md",
+        "hr-sickness-germany.md",
+        "it-equipment-germany.md",
+        "hr-leave-germany.md"
       ]
     },
     {
       "id": "multi_document-14",
       "kind": "multi_document",
-      "in_top_k": false,
+      "in_top_k": true,
       "in_context": true,
       "stopped_by_gate": false,
       "should_abstain": false,
       "top_docs": [
-        "it-equipment-japan.md",
+        "finance-expenses-japan.md",
         "hr-notice-japan.md",
-        "it-equipment-brazil.md",
-        "hr-remote-japan.md",
-        "finance-expenses-japan.md"
+        "finance-expenses-brazil.md",
+        "hr-sickness-japan.md",
+        "hr-sickness-brazil.md"
       ]
     },
     {
@@ -797,56 +797,56 @@
       "stopped_by_gate": false,
       "should_abstain": false,
       "top_docs": [
-        "it-equipment-poland.md",
-        "it-equipment-kenya.md",
+        "hr-sickness-poland.md",
+        "finance-expenses-kenya.md",
         "hr-notice-kenya.md",
-        "internal-notes-02.md",
-        "hr-notice-poland.md"
+        "hr-notice-poland.md",
+        "hr-sickness-kenya.md"
       ]
     },
     {
       "id": "multi_document-16",
       "kind": "multi_document",
-      "in_top_k": false,
+      "in_top_k": true,
       "in_context": true,
       "stopped_by_gate": false,
       "should_abstain": false,
       "top_docs": [
-        "it-equipment-spain.md",
-        "it-equipment-canada.md",
-        "hr-notice-spain.md",
         "finance-expenses-canada.md",
-        "hr-notice-canada.md"
+        "hr-notice-spain.md",
+        "finance-expenses-spain.md",
+        "hr-notice-canada.md",
+        "hr-sickness-spain.md"
       ]
     },
     {
       "id": "multi_document-17",
       "kind": "multi_document",
-      "in_top_k": false,
+      "in_top_k": true,
       "in_context": true,
       "stopped_by_gate": false,
       "should_abstain": false,
       "top_docs": [
-        "it-equipment-vietnam.md",
         "hr-notice-vietnam.md",
-        "it-equipment-mexico.md",
-        "hr-remote-vietnam.md",
-        "finance-expenses-vietnam.md"
+        "finance-expenses-mexico.md",
+        "finance-expenses-vietnam.md",
+        "hr-notice-mexico.md",
+        "hr-sickness-mexico.md"
       ]
     },
     {
       "id": "multi_document-18",
       "kind": "multi_document",
-      "in_top_k": false,
+      "in_top_k": true,
       "in_context": true,
       "stopped_by_gate": false,
       "should_abstain": false,
       "top_docs": [
-        "it-equipment-chile.md",
+        "finance-expenses-norway.md",
+        "hr-sickness-chile.md",
+        "finance-expenses-chile.md",
         "hr-notice-chile.md",
-        "it-equipment-norway.md",
-        "internal-notes-03.md",
-        "internal-notes-15.md"
+        "hr-notice-norway.md"
       ]
     },
     {
