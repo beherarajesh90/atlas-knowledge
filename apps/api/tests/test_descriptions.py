@@ -312,9 +312,9 @@ async def test_a_job_out_of_time_notes_the_pictures_it_did_not_reach(  # type: i
     assert out["notes"] == ["1 pictures were not described (it took too long)."]
 
 
-async def test_a_rebuild_indexes_descriptions_as_the_upload_did(
-    engine, runtime, org, words
-) -> None:  # type: ignore[no-untyped-def]
+async def test_a_rebuild_indexes_descriptions_as_the_upload_did(  # type: ignore[no-untyped-def]
+    engine, runtime, org
+) -> None:
     await switch(org)
     runtime.index = MemoryIndex()
     pdf = merge(pdf_with_picture(REPORT, chart(1)), pdf_with_picture(REPORT, chart(2)))
