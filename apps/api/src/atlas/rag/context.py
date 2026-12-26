@@ -7,7 +7,7 @@ from collections import Counter
 from atlas.api.v1.search import Hit
 
 CHARS_PER_TOKEN = 3.0  # deliberately low, so the budget errs toward fewer passages
-MAX_PER_DOCUMENT = 3
+MAX_PER_DOCUMENT = 5
 MAX_PASSAGES = 8
 _WORD = re.compile(r"\w+")
 

@@ -108,7 +108,7 @@ class Settings(BaseSettings):
     # How many passages the model is shown, how many of them one document may supply, and whether
     # a document's passages are put next to each other.
     answer_max_passages: int = Field(8, ge=1, le=30)
-    answer_max_per_document: int = Field(3, ge=1, le=30)
+    answer_max_per_document: int = Field(5, ge=1, le=30)
     answer_group_by_document: bool = False
     # Show the model the rewritten follow-up under the question the person typed.
     answer_with_rewritten_question: bool = False

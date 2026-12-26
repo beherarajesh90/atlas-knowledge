@@ -16,6 +16,7 @@ import json
 import statistics
 import time
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -23,6 +24,7 @@ import httpx
 
 from atlas.api.v1.search import CANDIDATES, Hit, fuse
 from atlas.config import get_settings
+from atlas.evaluation.context_lines import ContextFor, model_sentences, title_and_opening
 from atlas.evaluation.dataset import Dataset, Evidence, load_dataset
 from atlas.evaluation.evidence import compare, found
 from atlas.evaluation.metrics import ndcg_at_k, recall_at_k, reciprocal_rank
@@ -68,7 +70,8 @@ async def run(
     search_hits: int = 12,
     rewriter: LLM | None = None,
     max_passages: int = 8,
-    per_document: int = 3,
+    per_document: int = 5,
+    context_for: ContextFor | None = None,
 ) -> dict:  # type: ignore[type-arg]
     reranker = reranker or NoopReranker()
     # The same ids every run: keyword scores tie often between near-duplicates, and ties are
@@ -89,6 +92,7 @@ async def run(
     rerank_seconds: list[float] = []
     rewritten: dict[str, str] = {}
     passages: dict[uuid.UUID, IndexedChunk] = {}
+    lines: dict[uuid.UUID, str] = {}  # context added to what search and the reranker read
     try:
         for doc, meta in dataset.documents.items():
             if meta.status != "current":
@@ -99,15 +103,22 @@ async def run(
             if describer is not None:
                 sections += await _described(describer, mime, data)
             chunks = chunk_sections(sections)
+            context = (
+                await context_for(Path(doc).stem, chunks) if context_for else [""] * len(chunks)
+            )
             vectors = await embedder.embed_documents(
-                [f"{c.section}\n{c.text}" if c.section else c.text for c in chunks]
+                [
+                    "\n".join(p for p in (line, c.section, c.text) if p)
+                    for line, c in zip(context, chunks, strict=True)
+                ]
             )
             version = uuid.uuid5(tenant, doc)
             document = uuid.uuid5(tenant, "doc:" + doc)
             indexed = []
-            for c, v in zip(chunks, vectors, strict=True):
+            for c, v, line in zip(chunks, vectors, context, strict=True):
                 cid = chunk_id(version, c.ordinal, c.text)
                 chunk_doc[cid] = doc
+                lines[cid] = line
                 indexed.append(
                     IndexedChunk(
                         cid,
@@ -122,7 +133,12 @@ async def run(
                     )
                 )
             passages.update({c.chunk_id: c for c in indexed})
-            await index.upsert(indexed)
+            await index.upsert(
+                [
+                    replace(c, text=f"{lines[c.chunk_id]}\n{c.text}") if lines[c.chunk_id] else c
+                    for c in indexed
+                ]
+            )
 
         configs: dict[str, dict[str, list[float]]] = {
             c: {"recall": [], "mrr": [], "ndcg": []} for c in ("bm25", "vector", "hybrid")
@@ -170,7 +186,14 @@ async def run(
             ]
             dropped: dict[str, str] = {}
             began = time.perf_counter()
-            ordered = await reranker.rerank(query, hits)
+            read = await reranker.rerank(
+                query,
+                [h.model_copy(update={"text": f"{lines[h.chunk_id]}\n{h.text}"}) for h in hits]
+                if context_for
+                else hits,
+            )
+            own = {h.chunk_id: h for h in hits}
+            ordered = [own[h.chunk_id] for h in read]
             rerank_seconds.append(time.perf_counter() - began)
             chosen = select_passages(
                 ordered,
@@ -335,6 +358,11 @@ def main() -> None:
     )
     p.add_argument("--rerank", action="store_true", help="reorder with the local cross-encoder")
     p.add_argument("--rewrite", action="store_true", help="rewrite follow-ups with the llm_* model")
+    p.add_argument(
+        "--context",
+        choices=("opening", "model"),
+        help="context added for search: the document's opening, or a model's sentence",
+    )
     p.add_argument("--hits", type=int, help="search results taken before passages are chosen")
     p.add_argument(
         "--compare", type=Path, help="an earlier result to count wins and losses against"
@@ -367,6 +395,15 @@ def main() -> None:
                 settings.model_copy(update={"reranker": "local"}) if args.rerank else settings
             ),
             rewriter=make_llm(settings) if args.rewrite else None,
+            context_for={
+                "opening": title_and_opening,
+                "model": model_sentences(
+                    make_llm(settings), args.dataset / "context-sentences.json"
+                )
+                if args.context == "model"
+                else None,
+                None: None,
+            }[args.context],
             search_hits=args.hits
             or (settings.rerank_hits if args.rerank else settings.hits_wanted),
         )
