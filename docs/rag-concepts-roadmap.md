@@ -27,7 +27,7 @@ A note on the stack. The notes teach Qdrant, and since version 0.3.1 it is the d
 
 ### 1. Measure what we only assume
 
-The notes say again and again to measure instead of guess. Version 0.3.0 did the first four items below (ADR 0019). The K, chunk size and passage order sweeps are still open and belong to 0.3.2.
+The notes say again and again to measure instead of guess. Version 0.3.0 did the first four items below (ADR 0019). The K, chunk size and passage order sweeps are still open. Version 0.3.2 built the v4 set, the reranker and query rewriting (ADR 0021); contextual retrieval, parent-child chunks and the sweeps wait for a harder set.
 
 **ANN recall against exact search.** Build a check that runs the same queries through OpenSearch's approximate k-NN and through brute force, and reports recall@K. `MemoryIndex` already does brute force with the same filter rules, so the baseline exists. At 160 passages the answer will be 1.0 and prove nothing, so the check needs a synthetic corpus of 50,000 to 200,000 chunks. Generate it with the hash embedder or random unit vectors, plus ACLs that look like real ones.
 
@@ -45,9 +45,9 @@ The notes say again and again to measure instead of guess. Version 0.3.0 did the
 
 **Contextual retrieval** (the Anthropic case study the notes link). Before embedding, add a short sentence per chunk saying where it sits in its document ("This passage is from the 2025 expenses policy, section on travel"). Store it with the chunk and index it in both BM25 and the vector. It costs one model call per chunk at ingestion, so use the cached-document trick, run it in the worker, and make it optional per workspace. Check it with the retrieval evaluation: it should lift recall on chunks that lose meaning outside their document.
 
-**A real reranker.** The reranker is an empty hook (`rag/rerank.py`). Add a cross-encoder behind the same interface, for example `BAAI/bge-reranker-base` through fastembed or ONNX, applied to the top 30 fused results. It must run after the permission filter, never before. Measure recall@5, nDCG and added latency.
+**A real reranker.** Built in 0.3.2: a small cross-encoder after the permission filter (`rag/rerank.py`), its order combined with search's.
 
-**Query rewriting.** Rewrite follow-up questions using chat history ("and for contractors?") into a standalone query before search. The history code already exists in `rag/history.py`. Evaluate on a new set of follow-up questions.
+**Query rewriting.** Built in 0.3.2: a follow-up is rewritten into a standalone query before search (`rag/rewrite.py`).
 
 ### 3. Better evaluation data
 

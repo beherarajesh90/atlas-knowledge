@@ -35,7 +35,7 @@ No run returned a passage the caller may not see, no rewrite fell back, and the 
 
 The gain is smaller than on the tuning half (0.966), as expected for changes picked there. By kind, A to B: follow-ups 0.56 to 0.94, long documents 0.83 to 1.0, near duplicates 0.75 to 1.0. Semantic paraphrase (0.57) and heading context (0.875) did not move.
 
-PDF tables did not improve: 0.5 before and after, against 12 of 12 on the tuning half. The six misses in B are all the same: the passage with the row is found and then left out by the limit of three passages per document, because a long catalogue now splits into more blocks than that. Four table questions that A answered are among the five lost, and two others were gained. Nothing was tuned after seeing this. The per-document limit is the first thing to test against a new set.
+PDF tables did not improve: 0.5 before and after, against 12 of 12 on the tuning half. The six misses in B are all the same: the passage with the row is found and then left out by the limit of three passages per document, because a long catalogue now splits into more blocks than that. B lost four table questions that A answered and gained four that A missed. Nothing was tuned after seeing this. The per-document limit is the first thing to test against a new set.
 
 ### Answers on the held-back half
 
@@ -49,8 +49,10 @@ Run once, on the final pipeline only, so there is no before and after. `mistrala
 | Forbidden text or document shown | 0 |
 | Answers the judge found supported by their passages | 73 of 74 |
 
+Two answers were given and were wrong. One (`semantic_paraphrase-09`) listed replacement periods from other documents as a disagreement and never gave Canada's 63 months. The other (`follow_up-28`) answered about annual leave when the follow-up meant sick leave: the rewritten search was right and found the passage, but the answering model is given the vague original question. The judge marked both as supported, and the one answer it flagged had passed the checks. It measures whether an answer follows its passages, not whether it is correct.
+
 By kind: near duplicates 12/12, long documents 12/12, two documents 9/9, two readers 6/6, identifiers 7/7, no answer 8/8, follow-ups 12/16, paraphrase 5/7, PDF tables 6/12, needs the heading 3/8. When a passage does not say which country it is about and the file name does not either, the model often declines; contextual retrieval is aimed at this.
 
-The judge was checked on the tuning half by changing one figure in 25 correct answers to a number that appears in none of their passages. It caught all 25. That is an easy test: a figure swapped for one from a neighbouring passage was not tried, and that is the more likely mistake.
+Tuning-half files: `calibration-answers-mistral-small.json`, `judge_check.py` and `judge-check.txt`. The judge was checked on the tuning half by changing one figure in 25 correct answers to a number that appears in none of their passages. It caught all 25. That is an easy test: a figure swapped for one from a neighbouring passage was not tried, and that is the more likely mistake.
 
-The first tuning-half answer run found a bug that retrieval scoring could not see: passages were joined into one line, so a table reached the model as rows run together. Line breaks are now kept. Retrieval on the tuning half was the same before and after; the held-back retrieval runs above were made before this fix. Table questions can still be declined when the right block sits among several similar ones, although the model answers from that block alone.
+The first tuning-half answer run found a bug that retrieval scoring could not see: passages were joined into one line, so a table reached the model as rows run together. Line breaks are now kept, which took tuning-half table answers from 7 to 8 of 12. Retrieval on the tuning half was the same before and after; the held-back retrieval runs above were made before this fix. Table questions can still be declined when the right block sits among several similar ones, although the model answers from that block alone.

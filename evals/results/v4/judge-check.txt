@@ -1,0 +1,3 @@
+judge: deepseek/deepseek-v3.2
+answers: calibration-answers-mistral-small.json
+made-up wrong figures: 25 caught: 25 no verdict: 0

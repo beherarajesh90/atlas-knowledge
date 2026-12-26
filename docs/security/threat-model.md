@@ -83,6 +83,8 @@ Passages sent to a model provider. With the default local model nothing leaves t
 
 Cost and abuse. Per-user and per-workspace limits and usage views were added in Phase 4 (see below). The question length (2,000 characters), the passage budget and the answer length are capped, and generation has connect, first-token, idle and total timeouts.
 
+Reranking and rewriting (added in version 0.3.2). The reranker runs on this machine and is given only passages that already passed the permission check. The rewriter is the answering model: it is sent the person's own last three questions, never answers or passages, and its reply is used only as a search query, which goes through the same filter as any other. Tests in `tests/test_adversarial.py` check both.
+
 ## Usage, feedback, settings and evaluation runs (added in Phase 4)
 
 Cost abuse and runaway loops. Each person has an hourly question limit and each workspace a daily one, enforced in Postgres under a per-user lock and refused with 429 before anything is saved or any model is called. Tests: `tests/test_admin.py` (limit, refusal leaves no conversation, six simultaneous questions let exactly the limit through, workspace budget). Gap: the workspace budget is not locked, so a burst can pass it by a few. Per-request token caps and a monthly money cap are not built.
