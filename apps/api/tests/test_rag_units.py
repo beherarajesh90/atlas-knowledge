@@ -26,6 +26,7 @@ from atlas.rag.llm import (
     collect,
 )
 from atlas.rag.prompt import Source, build_messages, evidence_block
+from atlas.rag.surroundings import widen
 
 
 def test_unknown_citation_numbers_are_removed() -> None:
@@ -312,3 +313,22 @@ def test_the_written_out_follow_up_sits_under_the_question_and_cannot_close_it()
     assert final.count("</question>") == 1
     assert final.index("And Peru?") < final.index("written out in full: Meals in Peru?")
     assert "written out" not in build_messages("Meals?", [], [], "Meals?")[-1].content
+
+
+def test_neighbours_join_in_document_order_and_stay_under_their_heading() -> None:
+    doc, version = uuid.uuid4(), uuid.uuid4()
+    rows = [
+        (version, 0, "Other", "a different heading"),
+        (version, 1, "Limits", "The rule is about lockers. It goes on and"),
+        (version, 2, "Limits", "It goes on and then ends. The limit is 9 days."),
+        (version, 3, "Limits", "Another rule."),
+    ]
+    later = _hit("The limit is 9 days.", doc=doc)
+    earlier = _hit("The rule is about lockers.", doc=doc)
+    places = {later.chunk_id: rows[2], earlier.chunk_id: rows[1]}
+    widened = widen([later, earlier], places, rows, 10_000)
+    assert [h.chunk_id for h in widened] == [later.chunk_id]
+    assert widened[0].text.count("It goes on and") == 1
+    assert widened[0].text.index("lockers") < widened[0].text.index("9 days")
+    assert "different heading" not in widened[0].text
+    assert widen([later], places, rows, 0)[0].text == rows[2][3]

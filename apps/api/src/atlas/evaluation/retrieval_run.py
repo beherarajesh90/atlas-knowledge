@@ -211,6 +211,11 @@ async def run(
                 first = [with_heading(h.chunk_id) for h in ordered[:K]]
                 row["in_top_k"] = found(case.evidence, first)
                 row["in_context"] = found(case.evidence, [with_heading(h.chunk_id) for h in chosen])
+                # Which pieces arrived, so a two-part miss says which part.
+                row["pieces"] = [
+                    found([piece], [with_heading(h.chunk_id) for h in chosen])
+                    for piece in case.evidence
+                ]
                 if not row["in_context"]:
                     candidates = {*lex_ids, *sem_ids}
                     row["missed_because"] = sorted(

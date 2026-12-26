@@ -112,6 +112,9 @@ class Settings(BaseSettings):
     answer_group_by_document: bool = False
     # Show the model the rewritten follow-up under the question the person typed.
     answer_with_rewritten_question: bool = False
+    # Show the passage before and after each chosen one, and how its document begins.
+    answer_with_neighbours: bool = False
+    answer_opening_chars: int = Field(0, ge=0, le=600)
     # Models a workspace admin may choose in Settings, besides llm_model (comma separated), and
     # prices in dollars per million tokens as JSON {"model": [input, output]} for cost estimates
     # when the provider does not report a cost.

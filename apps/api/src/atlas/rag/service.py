@@ -41,6 +41,7 @@ from atlas.rag.prompt import (
 )
 from atlas.rag.query import search_query
 from atlas.rag.rewrite import rewrite_query
+from atlas.rag.surroundings import with_neighbours, with_openings
 from atlas.usage import (
     Limits,
     Pricing,
@@ -185,6 +186,10 @@ async def prepare(
         )
         if settings.answer_group_by_document:
             chosen = group_by_document(chosen)
+        if settings.answer_with_neighbours:
+            chosen = await with_neighbours(db, chosen, 2 * settings.answer_context_tokens)
+        if settings.answer_opening_chars:
+            chosen = await with_openings(db, chosen, settings.answer_opening_chars)
         sources = [
             Source(
                 n=i + 1,
