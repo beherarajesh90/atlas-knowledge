@@ -27,7 +27,7 @@ A note on the stack. The notes teach Qdrant, and since version 0.3.1 it is the d
 
 ### 1. Measure what we only assume
 
-The notes say again and again to measure instead of guess. Version 0.3.0 did the first four items below (ADR 0019). The K, chunk size and passage order sweeps are still open. Version 0.3.2 built the v4 set, the reranker and query rewriting (ADR 0021); contextual retrieval, parent-child chunks and the sweeps wait for a harder set.
+The notes say again and again to measure instead of guess. Version 0.3.0 did the first four items below (ADR 0019). The K, chunk size and passage order sweeps are still open. Version 0.3.2 built the v4 set, the reranker and query rewriting (ADR 0021); Version 0.3.3 built the harder set (v5) and tried contextual retrieval, neighbouring passages and passage counts on it (ADR 0023).
 
 **ANN recall against exact search.** Build a check that runs the same queries through OpenSearch's approximate k-NN and through brute force, and reports recall@K. `MemoryIndex` already does brute force with the same filter rules, so the baseline exists. At 160 passages the answer will be 1.0 and prove nothing, so the check needs a synthetic corpus of 50,000 to 200,000 chunks. Generate it with the hash embedder or random unit vectors, plus ACLs that look like real ones.
 

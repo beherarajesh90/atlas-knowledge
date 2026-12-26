@@ -1986,6 +1986,17 @@
             "title": "Cited",
             "type": "boolean"
           },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
           "document_id": {
             "format": "uuid",
             "title": "Document Id",
@@ -2615,7 +2626,7 @@
   },
   "info": {
     "title": "Atlas Knowledge API",
-    "version": "0.3.2"
+    "version": "0.3.3"
   },
   "openapi": "3.1.0",
   "paths": {

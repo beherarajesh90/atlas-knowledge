@@ -75,7 +75,14 @@ On 2026-12-23 a wipe and rebuild of the live index took 6 seconds for 48 documen
 
 If you change the embedding model, set a new `ATLAS_INDEX_NAME` first and then rebuild. An index holds vectors from one model, and the API refuses to start using one built by another. The old index can be deleted once the new one is serving.
 
-## Upgrading to 0.3.2
+## Upgrading to 0.3.3
+
+Back up, then `docker compose up -d --build`, then `docker compose exec api python -m atlas.reindex`. There is no database change. Search keeps working while it runs, and no `--wipe` is needed.
+
+- The model is now shown how each passage's document begins, and the passages next to it, so prompts are longer and a hosted model costs a little more per question. `ATLAS_ANSWER_OPENING_CHARS=0` and `ATLAS_ANSWER_WITH_NEIGHBOURS=false` turn them off.
+- Search indexes the same opening line. The reindex adds it to documents already there. `ATLAS_INDEX_OPENING_CHARS=0` turns it off; reindex again after changing it.
+- One document may now supply five passages (`ATLAS_ANSWER_MAX_PER_DOCUMENT`).
+
 
 Back up, then `docker compose up -d --build`. There is no database change and no reindex to run.
 

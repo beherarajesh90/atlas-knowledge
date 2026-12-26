@@ -85,6 +85,8 @@ Cost and abuse. Per-user and per-workspace limits and usage views were added in 
 
 Reranking and rewriting (added in version 0.3.2). The reranker runs on this machine and is given only passages that already passed the permission check. The rewriter is the answering model: it is sent the person's own last three questions, never answers or passages, and its reply is used only as a search query, which goes through the same filter as any other. Tests in `tests/test_adversarial.py` check both.
 
+Text around a passage (added in version 0.3.3). The model is also shown how a passage's document begins and the passages next to it. Both are read from the same document version as a passage that already passed the permission check, in the caller's workspace, and are stripped of the tags that fence passages, like the passage itself. A document's first lines now sit above every passage taken from it, so an instruction planted there is seen more often. It is the same untrusted text the model is already told not to follow. Tests in `tests/test_answers.py` check that nothing from another document or workspace is added.
+
 ## Usage, feedback, settings and evaluation runs (added in Phase 4)
 
 Cost abuse and runaway loops. Each person has an hourly question limit and each workspace a daily one, enforced in Postgres under a per-user lock and refused with 429 before anything is saved or any model is called. Tests: `tests/test_admin.py` (limit, refusal leaves no conversation, six simultaneous questions let exactly the limit through, workspace budget). Gap: the workspace budget is not locked, so a burst can pass it by a few. Per-request token caps and a monthly money cap are not built.
