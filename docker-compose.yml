@@ -52,6 +52,7 @@ x-api-env: &api-env
   ATLAS_ANSWER_WITH_REWRITTEN_QUESTION: ${ATLAS_ANSWER_WITH_REWRITTEN_QUESTION:-false}
   ATLAS_ANSWER_WITH_NEIGHBOURS: ${ATLAS_ANSWER_WITH_NEIGHBOURS:-false}
   ATLAS_ANSWER_OPENING_CHARS: ${ATLAS_ANSWER_OPENING_CHARS:-0}
+  ATLAS_INDEX_OPENING_CHARS: ${ATLAS_INDEX_OPENING_CHARS:-0}
   ATLAS_LLM_PRICES: ${ATLAS_LLM_PRICES:-{}}
   # Adding documents from a web address. The server fetches the page, and refuses internal
   # addresses. ATLAS_URL_ALLOWED_HOSTS (comma separated) limits it to listed sites and their

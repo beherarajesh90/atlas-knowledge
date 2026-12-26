@@ -332,3 +332,13 @@ def test_neighbours_join_in_document_order_and_stay_under_their_heading() -> Non
     assert widened[0].text.index("lockers") < widened[0].text.index("9 days")
     assert "different heading" not in widened[0].text
     assert widen([later], places, rows, 0)[0].text == rows[2][3]
+
+
+def test_table_blocks_are_not_widened() -> None:
+    version = uuid.uuid4()
+    rows = [
+        (version, 0, "p. 1", "code | price\nA | 1\nB | 2"),
+        (version, 1, "p. 1", "code | price\nC | 3\nD | 4"),
+    ]
+    row = _hit(rows[0][3])
+    assert widen([row], {row.chunk_id: rows[0]}, rows, 10_000)[0].text == rows[0][3]

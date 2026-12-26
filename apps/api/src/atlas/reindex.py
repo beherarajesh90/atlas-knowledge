@@ -30,6 +30,7 @@ from atlas.ingestion.index import IndexedChunk
 from atlas.ingestion.outbox import document_principals
 from atlas.ingestion.runtime import Runtime, build_runtime
 from atlas.observability.logging import configure_logging
+from atlas.rag.surroundings import opening_of
 
 log = structlog.get_logger()
 EMBED_BATCH = 64
@@ -57,7 +58,13 @@ async def reindex_document(
     if not rows:
         return 0
     # The same input the ingestion used, so a rebuilt vector equals the original.
-    inputs = [f"{section}\n{body}" if section else body for _id, _o, body, section in rows]
+    characters = (rt.settings or get_settings()).index_opening_chars
+    opening = opening_of(rows[0][2], characters) if characters else ""
+    indexed_text = [f"{opening}\n{body}" if opening and o else body for _id, o, body, _s in rows]
+    inputs = [
+        f"{section}\n{body}" if section else body
+        for (_id, _o, _t, section), body in zip(rows, indexed_text, strict=True)
+    ]
     vectors: list[list[float]] = []
     for i in range(0, len(inputs), EMBED_BATCH):
         vectors += await rt.embedder.embed_documents(inputs[i : i + EMBED_BATCH])
@@ -69,12 +76,14 @@ async def reindex_document(
                 document_id=document_id,
                 version_id=version_id,
                 ordinal=ordinal,
-                text=body,
+                text=indexed,
                 section=section,
                 principals=principals,
                 embedding=vec,
             )
-            for (chunk_pk, ordinal, body, section), vec in zip(rows, vectors, strict=True)
+            for (chunk_pk, ordinal, _body, section), indexed, vec in zip(
+                rows, indexed_text, vectors, strict=True
+            )
         ]
     )
     return len(rows)

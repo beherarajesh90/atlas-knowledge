@@ -26,11 +26,18 @@ def join(first: str, second: str) -> str:
     return f"{first}\n{second}"
 
 
+def _is_table(body: str) -> bool:
+    lines = body.splitlines()
+    return sum(" | " in line for line in lines) * 2 > len(lines)
+
+
 def widen(
     chosen: list[Hit], places: dict[uuid.UUID, Row], rows: list[Row], budget: int
 ) -> list[Hit]:
     """Each passage with the one before and after it under the same heading, best first, while
-    `budget` tokens last. Stretches that touch become one passage, in document order."""
+    `budget` tokens last. Stretches that touch become one passage, in document order. Table blocks
+    are left alone: each already carries the column names, and their neighbours are only more
+    rows."""
     by_place = {(v, o): (section, body) for v, o, section, body in rows}
     spans: list[tuple[Hit, uuid.UUID, set[int]]] = []
     used = sum(len(h.text) for h in chosen) / CHARS_PER_TOKEN
@@ -40,9 +47,10 @@ def widen(
             continue
         version, ordinal, section, _ = places[hit.chunk_id]
         own = {ordinal}
-        for other in (ordinal - 1, ordinal + 1):
+        around = () if _is_table(places[hit.chunk_id][3]) else (ordinal - 1, ordinal + 1)
+        for other in around:
             near = by_place.get((version, other))
-            if near is None or near[0] != section:
+            if near is None or near[0] != section or _is_table(near[1]):
                 continue
             cost = len(near[1]) / CHARS_PER_TOKEN
             if used + cost <= budget:
@@ -68,6 +76,11 @@ def widen(
                 body = join(body, near[1]) if body else near[1]
         out.append(hit.model_copy(update={"text": body}) if body else hit)
     return out
+
+
+def opening_of(body: str, characters: int) -> str:
+    """The first words of a document, from its first passage."""
+    return " ".join(body.split())[:characters]
 
 
 async def with_neighbours(db: AsyncSession, chosen: list[Hit], budget: int) -> list[Hit]:
@@ -106,7 +119,7 @@ async def with_openings(db: AsyncSession, chosen: list[Hit], characters: int) ->
         ),
         {"ids": [h.chunk_id for h in chosen]},
     )
-    openings = {i: " ".join(body.split())[:characters] for i, body in found}
+    openings = {i: opening_of(body, characters) for i, body in found}
     out = []
     for h in chosen:
         opening = openings.get(h.chunk_id)

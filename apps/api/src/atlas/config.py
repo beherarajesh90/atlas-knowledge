@@ -115,6 +115,9 @@ class Settings(BaseSettings):
     # Show the passage before and after each chosen one, and how its document begins.
     answer_with_neighbours: bool = False
     answer_opening_chars: int = Field(0, ge=0, le=600)
+    # The same start of the document, added to what search indexes. Changing it needs
+    # `python -m atlas.reindex`.
+    index_opening_chars: int = Field(0, ge=0, le=600)
     # Models a workspace admin may choose in Settings, besides llm_model (comma separated), and
     # prices in dollars per million tokens as JSON {"model": [input, output]} for cost estimates
     # when the provider does not report a cost.

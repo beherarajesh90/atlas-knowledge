@@ -23,6 +23,7 @@ from atlas.ingestion.outbox import document_principals, notify_index
 from atlas.ingestion.parser_client import parse_document
 from atlas.ingestion.parsers import PARSER_VERSION, ParseError
 from atlas.ingestion.runtime import Runtime
+from atlas.rag.surroundings import opening_of
 
 log = structlog.get_logger()
 
@@ -228,7 +229,16 @@ async def _run(
     )
     chunks = chunk_sections(parsed.sections)
     # Headings go into the embedded text so a passage keeps its context in vector space.
-    inputs = [f"{c.section}\n{c.text}" if c.section else c.text for c in chunks]
+    opening = (
+        opening_of(chunks[0].text, settings.index_opening_chars)
+        if chunks and settings.index_opening_chars
+        else ""
+    )
+    indexed_text = [f"{opening}\n{c.text}" if opening and c.ordinal else c.text for c in chunks]
+    inputs = [
+        f"{c.section}\n{body}" if c.section else body
+        for c, body in zip(chunks, indexed_text, strict=True)
+    ]
     vectors: list[list[float]] = []
     for i in range(0, len(inputs), EMBED_BATCH):
         await _renew(engine, tenant_id, job_id, attempt)
@@ -266,12 +276,12 @@ async def _run(
             document_id=document_id,
             version_id=version_id,
             ordinal=c.ordinal,
-            text=c.text,
+            text=body,
             section=c.section,
             principals=principals,
             embedding=vec,
         )
-        for c, vec in zip(chunks, vectors, strict=True)
+        for c, body, vec in zip(chunks, indexed_text, vectors, strict=True)
     ]
     for i in range(0, len(indexed), INDEX_BATCH):
         await _renew(engine, tenant_id, job_id, attempt)
