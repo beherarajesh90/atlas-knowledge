@@ -14,8 +14,11 @@ field. OpenSearch ranks a chunk by its best field with the heading's score multi
 the two fields are searched in one batch request and combined the same way.
 """
 
+import asyncio
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
+from functools import partial
 from typing import Any
 
 import httpx
@@ -30,6 +33,8 @@ log = structlog.get_logger()
 TEXT_ANALYSIS = "qdrant-code-1"
 HEADING_BOOST = 1.5
 DENSE = "dense"
+SETUP_ATTEMPTS = 8
+SETUP_PAUSE_SECONDS = 0.25  # times the attempt number: about 7 seconds in all
 
 
 @dataclass(frozen=True)
@@ -62,6 +67,18 @@ def _match_tenant(tenant_id: uuid.UUID, principals: list[str]) -> dict[str, Any]
             {"key": "principals", "match": {"any": principals}},
         ]
     }
+
+
+async def _settled(send: Callable[[], Awaitable[httpx.Response]]) -> httpx.Response:
+    """For setting a collection up. Every process does it at start, and Qdrant answers 500 while
+    another one is in the middle of creating the collection, so a server error is tried again."""
+    for attempt in range(1, SETUP_ATTEMPTS):
+        response = await send()
+        if response.status_code < 500:
+            return response
+        log.info("search_index_starting", status=response.status_code, attempt=attempt)
+        await asyncio.sleep(SETUP_PAUSE_SECONDS * attempt)
+    return await send()
 
 
 class QdrantIndex:
@@ -136,24 +153,25 @@ class QdrantIndex:
         for field, schema in indexes:
             if field in have:
                 continue
-            _raise_for_status(
-                await c.put(
-                    f"/collections/{self._name}/index",
-                    params={"wait": "true"},
-                    json={"field_name": field, "field_schema": schema},
-                )
+            put = partial(
+                c.put,
+                f"/collections/{self._name}/index",
+                params={"wait": "true"},
+                json={"field_name": field, "field_schema": schema},
             )
+            _raise_for_status(await _settled(put))
 
     async def ensure(self) -> None:
         if self._ready:
             return
         async with self._client() as c:
-            r = await c.get(f"/collections/{self._name}")
+            read = partial(c.get, f"/collections/{self._name}")
+            r = await _settled(read)
             if r.status_code == 404:
                 made = await c.put(f"/collections/{self._name}", json=self._collection_body())
                 if made.status_code >= 400 and "already exists" not in made.text:
                     _raise_for_status(made)
-                r = await c.get(f"/collections/{self._name}")
+                r = await _settled(read)
             _raise_for_status(r)
             info = r.json()["result"]
             meta = info["config"].get("metadata") or {}
@@ -176,7 +194,10 @@ class QdrantIndex:
 
     async def is_empty(self) -> bool:
         async with self._client() as c:
-            r = await c.post(f"/collections/{self._name}/points/count", json={"exact": False})
+            count = partial(
+                c.post, f"/collections/{self._name}/points/count", json={"exact": False}
+            )
+            r = await _settled(count)
             if r.status_code == 404:
                 return True
             _raise_for_status(r)

@@ -9,7 +9,9 @@ import pytest
 
 from atlas import health
 from atlas.config import Settings
-from atlas.ingestion.qdrant_index import QdrantIndex
+from atlas.ingestion import qdrant_index
+from atlas.ingestion._http import _Shared
+from atlas.ingestion.qdrant_index import TEXT_ANALYSIS, QdrantIndex
 from atlas.ingestion.runtime import make_index
 from test_index_contract import QDRANT_URL, _reachable
 
@@ -70,3 +72,32 @@ async def test_missing_payload_indexes_are_created() -> None:
             assert set(info["payload_schema"]) == FIELDS
         finally:
             await index.drop()
+
+
+@pytest.mark.parametrize(("failures", "works"), [(3, True), (50, False)])
+async def test_a_collection_still_being_made_is_waited_for(
+    monkeypatch: pytest.MonkeyPatch, failures: int, works: bool
+) -> None:
+    """Every process calls `ensure` at start. Qdrant answers 500 to a read of a collection that
+    another of them is creating at that moment."""
+    left = failures
+
+    def qdrant(request: httpx.Request) -> httpx.Response:
+        nonlocal left
+        if request.method == "GET" and left:
+            left -= 1
+            return httpx.Response(500, json={"status": {"error": "0 of 0 read operations failed"}})
+        info = {"config": {"metadata": {"text_analysis": TEXT_ANALYSIS}}}
+        return httpx.Response(
+            200, json={"result": info | {"payload_schema": dict.fromkeys(FIELDS)}}
+        )
+
+    monkeypatch.setattr(qdrant_index, "SETUP_PAUSE_SECONDS", 0.001)
+    index = QdrantIndex("http://qdrant", "chunks", 4)
+    client = httpx.AsyncClient(base_url="http://qdrant", transport=httpx.MockTransport(qdrant))
+    monkeypatch.setattr(index, "_client", lambda: _Shared(client))
+    if works:
+        await index.ensure()
+    else:
+        with pytest.raises(httpx.HTTPStatusError):
+            await index.ensure()
