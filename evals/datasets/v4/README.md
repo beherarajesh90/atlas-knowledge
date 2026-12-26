@@ -8,6 +8,6 @@ Scoring is on passages. A question carries its evidence as strings that must app
 
 `build_corpus.py` writes all the files. Changing it makes a new set of numbers. The rules for keeping an upgrade are in `docs/design/0.3.2-quality.md`.
 
-Limits: the same author wrote the documents, the questions and the pipeline; the text is templated, so it is more alike than real documents; and the tables are plain text lines in a simple PDF, easier to read than many real ones.
+Limits: every markdown section is short (173 characters at most), so the set does not test how long prose is chunked; the same author wrote the documents, the questions and the pipeline; the text is templated, so it is more alike than real documents; and the tables are plain text lines in a simple PDF, easier to read than many real ones.
 
     python -m atlas.evaluation.retrieval_run --dataset evals/datasets/v4 --out evals/results/v4/<name>.json --compare evals/results/v4/baseline-calibration.json
