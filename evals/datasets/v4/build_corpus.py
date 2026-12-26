@@ -12,6 +12,8 @@ import random
 from pathlib import Path
 from typing import Any
 
+from atlas.ingestion.parsers.pdf import parse_pdf
+
 HERE = Path(__file__).parent
 OUT = HERE / "corpus"
 OUT.mkdir(exist_ok=True)
@@ -21,7 +23,7 @@ ALL = ["all-staff"]
 corpus: dict[str, dict[str, Any]] = {}
 cases: list[dict[str, Any]] = []
 seen_of_kind: dict[str, int] = {}
-split_of_family: dict[str, str] = {}
+split_of_family: dict[str, int] = {}
 
 
 def doc(name: str, text: str | bytes, groups: list[str] | None = None) -> None:
@@ -45,14 +47,20 @@ def case(
     forbidden: list[str] | None = None,
 ) -> None:
     """Questions of one family (one country, one site, one pair of readers) stay in one half."""
-    if family not in split_of_family:
-        seen_of_kind[kind] = seen_of_kind.get(kind, 0) + 1
-        split_of_family[family] = "calibration" if seen_of_kind[kind] % 2 else "report"
+    subject = family.split(":", 1)[1]
+    if subject in COUNTRIES:
+        # By pairs, so that the two countries of a comparison question stay together.
+        half = (COUNTRIES.index(subject) // 2) % 2
+    else:
+        if subject not in split_of_family:
+            seen_of_kind[kind] = seen_of_kind.get(kind, 0) + 1
+            split_of_family[subject] = seen_of_kind[kind]
+        half = (split_of_family[subject] + 1) % 2
     cases.append(
         {
             "id": f"{kind}-{sum(c['kind'] == kind for c in cases) + 1:02d}",
             "kind": kind,
-            "split": split_of_family[family],
+            "split": ("calibration", "report")[half],
             "caller_groups": groups or ALL,
             "turns": turns,
             "relevant_documents": [d for d, _ in evidence],
@@ -163,7 +171,7 @@ for i, country in enumerate(COUNTRIES):
     f["laptop"] = f"Laptops are replaced every {laptop[i]} months."
     f["monitor"] = f"Each employee may claim up to {monitor[i]} EUR for a monitor."
     doc(
-        f"it-equipment-{low}.md",
+        f"it-standard-{i + 101}.md",
         f"# Equipment standard\n\nThis standard applies to staff employed in {country}.\n\n"
         f"## Laptops\n\n{f['laptop']} A damaged laptop is replaced at once.\n\n## Monitors\n\n"
         f"{f['monitor']} The claim is made through the expense system.\n\n## Returns\n\n"
@@ -191,12 +199,14 @@ def regional(country: str, key: str) -> list[tuple[str, list[str]]]:
         "receipts": "finance-expenses",
         "notice": "hr-notice",
         "probation": "hr-notice",
-        "laptop": "it-equipment",
-        "monitor": "it-equipment",
+        "laptop": "it-standard",
+        "monitor": "it-standard",
         "remote": "hr-remote",
         "stipend": "hr-remote",
     }[key]
-    return [(f"{name}-{slug(country)}.md", [FACTS[country][key]])]
+    number = str(COUNTRIES.index(country) + 101)
+    suffix = number if name == "it-standard" else slug(country)
+    return [(f"{name}-{suffix}.md", [FACTS[country][key]])]
 
 
 def figure(country: str, key: str) -> str:
@@ -235,7 +245,7 @@ for n, key in enumerate(PLAIN):
     for country in (COUNTRIES[n % 12], COUNTRIES[(n + 5) % 12], COUNTRIES[(n + 8) % 12]):
         case(
             "near_duplicate",
-            f"nd-{country}",
+            f"nd:{country}",
             [PLAIN[key].format(c=country)],
             regional(country, key),
             figure(country, key),
@@ -245,7 +255,7 @@ for n, key in enumerate(SCOPED):
                     COUNTRIES[(n + 11) % 12]):  # fmt: skip
         case(
             "heading_context",
-            f"hc-{country}",
+            f"hc:{country}",
             [SCOPED[key].format(c=country)],
             regional(country, key),
             figure(country, key),
@@ -254,7 +264,7 @@ for n, key in enumerate(PARAPHRASE):
     for country in (COUNTRIES[(n + 2) % 12], COUNTRIES[(n + 7) % 12]):
         case(
             "semantic_paraphrase",
-            f"sp-{country}",
+            f"sp:{country}",
             [PARAPHRASE[key].format(c=country)],
             regional(country, key),
             figure(country, key),
@@ -275,11 +285,28 @@ for n, key in enumerate(FOLLOW):
         opener = (PLAIN | SCOPED)[key].format(c=first)
         case(
             "follow_up",
-            f"fu-{second}",
+            f"fu:{second}",
             [opener, FOLLOW[key].format(c=second)],
             regional(second, key),
             figure(second, key),
         )
+
+LONG_FOLLOW = (
+    "If I moved to the {c} office, what would the number be then?",
+    "Suppose I were employed in {c} instead, what applies to me?",
+    "Would that be any different for a colleague who is hired in {c}?",
+    "Now tell me the same thing but for somebody working in {c}.",
+)
+for n, key in enumerate(("annual", "notice", "meals", "sick", "carry", "probation") * 2):
+    first = COUNTRIES[(n + 1) % 12]
+    second = COUNTRIES[(n + 6) % 12]
+    case(
+        "follow_up",
+        f"fu:{second}",
+        [PLAIN[key].format(c=first), LONG_FOLLOW[n % 4].format(c=second)],
+        regional(second, key),
+        figure(second, key),
+    )
 
 # --- A table of extra leave by length of service, needed together with a country's base ---------
 
@@ -294,7 +321,7 @@ for n, country in enumerate(COUNTRIES):
     years = (3, 5, 10)[n % 3]
     case(
         "multi_document",
-        f"md-{country}",
+        f"md:{country}",
         [f"How many days of annual leave does someone in {country} have after {years} years here?"],
         [*regional(country, "annual"), ("hr-service-leave.md", [f"{years} years", "Extra days"])],
         str(annual[n] + EXTRA[years]),
@@ -303,13 +330,12 @@ for n, country in enumerate(COUNTRIES[::2]):
     other = COUNTRIES[n * 2 + 1]
     case(
         "multi_document",
-        f"md-{country}",
-        [
-            f"Which of {country} and {other} has the higher daily meal limit, and what are both?"
-        ],
+        f"md:{country}",
+        [f"Which of {country} and {other} has the higher daily meal limit, and what are both?"],
         [*regional(country, "meals"), *regional(other, "meals")],
         figure(country, "meals"),
     )
+    cases[-1]["must_include"].append(figure(other, "meals"))
 
 # --- Long handbooks: one fact deep inside many sections that look alike --------------------------
 
@@ -398,7 +424,7 @@ for n, (key, (_, _, question)) in enumerate(SECTIONS.items()):
         answer = next(w.rstrip(".") for w in sentence.split() if w[0].isdigit())
         case(
             "long_document",
-            f"ld-{site}",
+            f"ld:{site}",
             [question.format(s=site)],
             [(f"facilities-handbook-{slug(site)}.md", [sentence])],
             answer,
@@ -407,15 +433,29 @@ for n, (key, (_, _, question)) in enumerate(SECTIONS.items()):
 # --- PDFs: several pages, a running header and footer, a table longer than one page --------------
 
 
-def pdf(pages: list[list[str]]) -> bytes:
+COLUMN_X = (56, 140, 250, 380, 480)
+
+
+def pdf(pages: list[list[str | tuple[str, ...]]]) -> bytes:
+    """A line is drawn as one string, or as cells each placed at its own column."""
     objs: list[bytes] = [b"<< /Type /Catalog /Pages 2 0 R >>", b""]
     font = 3
     objs.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
     kids = []
+
+    def show(x: int, y: int, text: str) -> str:
+        safe = text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+        return f"BT /F1 10 Tf {x} {y} Td ({safe}) Tj ET"
+
     for lines in pages:
-        escaped = [t.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)") for t in lines]
-        stream = "BT /F1 10 Tf 56 760 Td 14 TL " + " T* ".join(f"({t}) Tj" for t in escaped)
-        body = (stream + " ET").encode("latin-1")
+        ops = []
+        for n, line in enumerate(lines):
+            y = 760 - n * 14
+            if isinstance(line, str):
+                ops.append(show(56, y, line))
+            else:
+                ops += [show(x, y, cell) for x, cell in zip(COLUMN_X, line, strict=True)]
+        body = "\n".join(ops).encode("latin-1")
         content = len(objs) + 1
         objs.append(
             b"<< /Length " + str(len(body)).encode() + b" >>\nstream\n" + body + b"\nendstream"
@@ -450,10 +490,13 @@ ITEMS = (
     "pump", "valve", "scanner", "mount", "filter", "charger", "cable set", "beacon",
 )  # fmt: skip
 codes = iter(RNG.sample(range(1000, 9999), len(CATALOGUES) * 90))
-for name in CATALOGUES:
+for number, name in enumerate(CATALOGUES):
+    in_cells = number % 2 == 1
     header = f"Northwind Logistics - {name} rental schedule 2025 - Internal use only"
     footer = "Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind."
-    columns = "Code | Item | Monthly rental EUR | Warranty months | Lead time days"
+    titles = ("Code", "Item", "Monthly rental EUR", "Warranty months", "Lead time days")
+    if in_cells:
+        titles = ("Code", "Item", "Rent EUR/month", "Warranty (months)", "Lead (days)")
     rows = []
     for _ in range(90):
         code = f"{name[:2].upper()}-{next(codes)}"
@@ -466,7 +509,8 @@ for name in CATALOGUES:
                 str(RNG.randrange(2, 45)),
             )  # fmt: skip
         )
-    lines = [" | ".join(r) for r in rows]
+    lines = list(rows) if in_cells else [" | ".join(r) for r in rows]
+    columns = titles if in_cells else " | ".join(titles)
     intro = [
         f"{name} rental schedule",
         "",
@@ -481,13 +525,16 @@ for name in CATALOGUES:
         for at in range(0, len(body), 44)
     ]
     file = f"procurement-rental-{slug(name)}.pdf"
-    doc(file, pdf(pages))
+    data = pdf(pages)
+    doc(file, data)
+    # Evidence is taken from the text as the parser reads it, not from how it was drawn.
+    read = "\n".join(section.text for section in parse_pdf(data)).splitlines()
+    heading_line = next(line for line in read if line.startswith("Code"))
     # One row from the first page and one from a later page, where the column names are gone.
-    for row_at, column, question, value_at in (
-        (RNG.randrange(2, 30), "Monthly rental EUR", "What is the monthly rental for {code}?", 2),
+    for row_at, question, value_at in (
+        (RNG.randrange(2, 30), "What is the monthly rental for {code}?", 2),
         (
             RNG.randrange(50, 88),
-            "Warranty months",
             "How many months of warranty does {code} have?",
             3,
         ),
@@ -495,9 +542,9 @@ for name in CATALOGUES:
         row = rows[row_at]
         case(
             "pdf_table",
-            f"pdf-{name}",
+            f"pdf:{name}",
             [question.format(code=row[0])],
-            [(file, [column, " | ".join(row)])],
+            [(file, [heading_line, next(line for line in read if row[0] in line)])],
             row[value_at],
         )
 
@@ -555,7 +602,7 @@ for topic, sentence, question in PAIRS:
         other = next(g for g, _ in READERS if g != group)
         case(
             "permission_pair",
-            f"pp-{topic}",
+            f"pp:{topic}",
             [question],
             [(file, [fact])],
             str(value),
@@ -588,7 +635,7 @@ for i, service in enumerate(SERVICES):
         ("timeout", f"How long is the {service} session timeout in seconds?", timeout),
         ("batch", f"What value does {service.upper()}_BATCH_SIZE have?", batch),
     )[i % 3]
-    case("identifier", f"id-{service}", [question], [(file, [lines[key]])], str(answer))
+    case("identifier", f"id:{service}", [question], [(file, [lines[key]])], str(answer))
 
 # --- Noise: notes that mention the same subjects and answer nothing ------------------------------
 
@@ -626,7 +673,7 @@ for question in (
     "Which room is the prayer room at Riverside?",
     "What discount do employees get on rentals for private use?",
 ):
-    case("no_answer", f"na-{question}", [question], [], "")
+    case("no_answer", f"na:{question}", [question], [], "")
 
 
 def main() -> None:

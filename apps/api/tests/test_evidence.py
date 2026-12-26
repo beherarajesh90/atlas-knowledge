@@ -1,5 +1,6 @@
 """Passage-level scoring: what counts as having found the answer."""
 
+from atlas.evaluation.answer_run import states
 from atlas.evaluation.dataset import EvalCase, Evidence
 from atlas.evaluation.evidence import compare, found
 from atlas.rag.query import search_query
@@ -44,3 +45,10 @@ def test_wins_and_losses_are_counted_case_by_case() -> None:
     before = {"cases": [{"id": "a", "in_context": False}, {"id": "b", "in_context": True}]}
     after = {"cases": [{"id": "a", "in_context": True}, {"id": "b", "in_context": False}]}
     assert compare(before, after) == {"wins": ["a"], "losses": ["b"], "compared": 2}
+
+
+def test_a_number_has_to_stand_on_its_own_in_sets_scored_on_passages() -> None:
+    assert states("You get 3 extra days.", "3", True)
+    for wrong in ("13 days", "30 days", "3.5 days", "see policy [3]"):
+        assert not states(wrong, "3", True), wrong
+    assert states("13 days", "3", False)  # the older sets are scored as they always were

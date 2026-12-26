@@ -9,27 +9,135 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 4 0 obj
-<< /Length 2194 >>
+<< /Length 3291 >>
 stream
-BT /F1 10 Tf 56 760 Td 14 TL (Northwind Logistics - Lighting rental schedule 2025 - Internal use only) Tj T* () Tj T* (Lighting rental schedule) Tj T* () Tj T* (This schedule lists what can be rented, the monthly price and the warranty.) Tj T* (Orders go through the procurement desk and need a cost centre.) Tj T* () Tj T* (Code | Item | Monthly rental EUR | Warranty months | Lead time days) Tj T* (LI-8397 | controller | 339.56 | 11 | 7) Tj T* (LI-2977 | cable set | 185.11 | 32 | 42) Tj T* (LI-9498 | seal kit | 80.55 | 12 | 25) Tj T* (LI-6170 | harness | 99.34 | 17 | 33) Tj T* (LI-1049 | seal kit | 374.73 | 34 | 18) Tj T* (LI-9686 | seal kit | 298.22 | 6 | 24) Tj T* (LI-2904 | valve | 266.21 | 34 | 15) Tj T* (LI-4381 | controller | 97.86 | 54 | 11) Tj T* (LI-7884 | harness | 371.65 | 12 | 25) Tj T* (LI-7463 | cable set | 81.62 | 46 | 29) Tj T* (LI-8324 | bracket | 381.70 | 20 | 14) Tj T* (LI-4813 | filter | 266.10 | 47 | 25) Tj T* (LI-3280 | seal kit | 67.53 | 51 | 20) Tj T* (LI-9656 | controller | 253.96 | 59 | 11) Tj T* (LI-9568 | pump | 49.41 | 9 | 31) Tj T* (LI-8378 | mount | 187.92 | 7 | 31) Tj T* (LI-9503 | sensor | 79.50 | 45 | 25) Tj T* (LI-1394 | seal kit | 258.53 | 8 | 34) Tj T* (LI-1783 | sensor | 194.16 | 46 | 43) Tj T* (LI-9377 | valve | 222.42 | 13 | 22) Tj T* (LI-5629 | charger | 157.62 | 26 | 38) Tj T* (LI-1476 | reader | 202.32 | 12 | 10) Tj T* (LI-4285 | mount | 83.93 | 45 | 6) Tj T* (LI-7240 | controller | 368.83 | 16 | 19) Tj T* (LI-3777 | seal kit | 383.79 | 8 | 39) Tj T* (LI-5543 | valve | 141.39 | 30 | 14) Tj T* (LI-4194 | beacon | 293.74 | 16 | 10) Tj T* (LI-6917 | sensor | 310.31 | 55 | 13) Tj T* (LI-8997 | reader | 30.15 | 36 | 8) Tj T* (LI-1089 | mount | 372.60 | 45 | 17) Tj T* (LI-7752 | pump | 57.65 | 20 | 35) Tj T* (LI-7323 | filter | 381.21 | 27 | 31) Tj T* (LI-4724 | beacon | 109.52 | 29 | 18) Tj T* (LI-4967 | reader | 71.87 | 52 | 6) Tj T* (LI-8241 | pump | 201.72 | 42 | 39) Tj T* (LI-2382 | harness | 345.22 | 39 | 3) Tj T* (LI-8410 | sensor | 83.91 | 52 | 22) Tj T* (LI-9421 | filter | 368.97 | 20 | 16) Tj T* () Tj T* (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj T* (Page 1) Tj ET
+BT /F1 10 Tf 56 760 Td (Northwind Logistics - Lighting rental schedule 2025 - Internal use only) Tj ET
+BT /F1 10 Tf 56 746 Td () Tj ET
+BT /F1 10 Tf 56 732 Td (Lighting rental schedule) Tj ET
+BT /F1 10 Tf 56 718 Td () Tj ET
+BT /F1 10 Tf 56 704 Td (This schedule lists what can be rented, the monthly price and the warranty.) Tj ET
+BT /F1 10 Tf 56 690 Td (Orders go through the procurement desk and need a cost centre.) Tj ET
+BT /F1 10 Tf 56 676 Td () Tj ET
+BT /F1 10 Tf 56 662 Td (Code | Item | Monthly rental EUR | Warranty months | Lead time days) Tj ET
+BT /F1 10 Tf 56 648 Td (LI-8397 | controller | 339.56 | 11 | 7) Tj ET
+BT /F1 10 Tf 56 634 Td (LI-2977 | cable set | 185.11 | 32 | 42) Tj ET
+BT /F1 10 Tf 56 620 Td (LI-9498 | seal kit | 80.55 | 12 | 25) Tj ET
+BT /F1 10 Tf 56 606 Td (LI-6170 | harness | 99.34 | 17 | 33) Tj ET
+BT /F1 10 Tf 56 592 Td (LI-1049 | seal kit | 374.73 | 34 | 18) Tj ET
+BT /F1 10 Tf 56 578 Td (LI-9686 | seal kit | 298.22 | 6 | 24) Tj ET
+BT /F1 10 Tf 56 564 Td (LI-2904 | valve | 266.21 | 34 | 15) Tj ET
+BT /F1 10 Tf 56 550 Td (LI-4381 | controller | 97.86 | 54 | 11) Tj ET
+BT /F1 10 Tf 56 536 Td (LI-7884 | harness | 371.65 | 12 | 25) Tj ET
+BT /F1 10 Tf 56 522 Td (LI-7463 | cable set | 81.62 | 46 | 29) Tj ET
+BT /F1 10 Tf 56 508 Td (LI-8324 | bracket | 381.70 | 20 | 14) Tj ET
+BT /F1 10 Tf 56 494 Td (LI-4813 | filter | 266.10 | 47 | 25) Tj ET
+BT /F1 10 Tf 56 480 Td (LI-3280 | seal kit | 67.53 | 51 | 20) Tj ET
+BT /F1 10 Tf 56 466 Td (LI-9656 | controller | 253.96 | 59 | 11) Tj ET
+BT /F1 10 Tf 56 452 Td (LI-9568 | pump | 49.41 | 9 | 31) Tj ET
+BT /F1 10 Tf 56 438 Td (LI-8378 | mount | 187.92 | 7 | 31) Tj ET
+BT /F1 10 Tf 56 424 Td (LI-9503 | sensor | 79.50 | 45 | 25) Tj ET
+BT /F1 10 Tf 56 410 Td (LI-1394 | seal kit | 258.53 | 8 | 34) Tj ET
+BT /F1 10 Tf 56 396 Td (LI-1783 | sensor | 194.16 | 46 | 43) Tj ET
+BT /F1 10 Tf 56 382 Td (LI-9377 | valve | 222.42 | 13 | 22) Tj ET
+BT /F1 10 Tf 56 368 Td (LI-5629 | charger | 157.62 | 26 | 38) Tj ET
+BT /F1 10 Tf 56 354 Td (LI-1476 | reader | 202.32 | 12 | 10) Tj ET
+BT /F1 10 Tf 56 340 Td (LI-4285 | mount | 83.93 | 45 | 6) Tj ET
+BT /F1 10 Tf 56 326 Td (LI-7240 | controller | 368.83 | 16 | 19) Tj ET
+BT /F1 10 Tf 56 312 Td (LI-3777 | seal kit | 383.79 | 8 | 39) Tj ET
+BT /F1 10 Tf 56 298 Td (LI-5543 | valve | 141.39 | 30 | 14) Tj ET
+BT /F1 10 Tf 56 284 Td (LI-4194 | beacon | 293.74 | 16 | 10) Tj ET
+BT /F1 10 Tf 56 270 Td (LI-6917 | sensor | 310.31 | 55 | 13) Tj ET
+BT /F1 10 Tf 56 256 Td (LI-8997 | reader | 30.15 | 36 | 8) Tj ET
+BT /F1 10 Tf 56 242 Td (LI-1089 | mount | 372.60 | 45 | 17) Tj ET
+BT /F1 10 Tf 56 228 Td (LI-7752 | pump | 57.65 | 20 | 35) Tj ET
+BT /F1 10 Tf 56 214 Td (LI-7323 | filter | 381.21 | 27 | 31) Tj ET
+BT /F1 10 Tf 56 200 Td (LI-4724 | beacon | 109.52 | 29 | 18) Tj ET
+BT /F1 10 Tf 56 186 Td (LI-4967 | reader | 71.87 | 52 | 6) Tj ET
+BT /F1 10 Tf 56 172 Td (LI-8241 | pump | 201.72 | 42 | 39) Tj ET
+BT /F1 10 Tf 56 158 Td (LI-2382 | harness | 345.22 | 39 | 3) Tj ET
+BT /F1 10 Tf 56 144 Td (LI-8410 | sensor | 83.91 | 52 | 22) Tj ET
+BT /F1 10 Tf 56 130 Td (LI-9421 | filter | 368.97 | 20 | 16) Tj ET
+BT /F1 10 Tf 56 116 Td () Tj ET
+BT /F1 10 Tf 56 102 Td (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj ET
+BT /F1 10 Tf 56 88 Td (Page 1) Tj ET
 endstream
 endobj
 5 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 3 0 R >> >> >>
 endobj
 6 0 obj
-<< /Length 2192 >>
+<< /Length 3289 >>
 stream
-BT /F1 10 Tf 56 760 Td 14 TL (Northwind Logistics - Lighting rental schedule 2025 - Internal use only) Tj T* () Tj T* (LI-5889 | controller | 175.85 | 59 | 33) Tj T* (LI-5846 | seal kit | 181.63 | 43 | 43) Tj T* (LI-1885 | beacon | 335.98 | 43 | 9) Tj T* (LI-5473 | mount | 55.43 | 46 | 42) Tj T* (LI-2117 | controller | 111.15 | 22 | 10) Tj T* (LI-6378 | pump | 47.23 | 15 | 10) Tj T* (LI-1680 | seal kit | 239.32 | 12 | 33) Tj T* (LI-9054 | harness | 215.11 | 47 | 16) Tj T* (LI-6823 | mount | 392.33 | 7 | 23) Tj T* (LI-7346 | reader | 71.76 | 54 | 24) Tj T* (LI-4849 | controller | 132.96 | 11 | 11) Tj T* (LI-3338 | panel | 192.14 | 51 | 44) Tj T* (LI-3476 | pump | 394.46 | 33 | 5) Tj T* (LI-3847 | panel | 46.98 | 17 | 14) Tj T* (LI-7004 | scanner | 277.93 | 35 | 12) Tj T* (LI-8194 | seal kit | 261.68 | 13 | 14) Tj T* (LI-8389 | charger | 311.54 | 49 | 11) Tj T* (LI-9750 | filter | 6.83 | 36 | 20) Tj T* (LI-4289 | harness | 257.94 | 31 | 35) Tj T* (LI-9139 | bracket | 258.64 | 13 | 14) Tj T* (LI-9603 | scanner | 227.96 | 29 | 28) Tj T* (LI-9155 | sensor | 136.89 | 25 | 24) Tj T* (LI-4007 | battery pack | 28.87 | 20 | 30) Tj T* (LI-6859 | cable set | 288.50 | 18 | 15) Tj T* (LI-8527 | panel | 335.39 | 26 | 9) Tj T* (LI-4495 | mount | 314.61 | 49 | 16) Tj T* (LI-2300 | panel | 324.25 | 51 | 16) Tj T* (LI-5940 | mount | 228.19 | 20 | 26) Tj T* (LI-6742 | pump | 206.98 | 51 | 36) Tj T* (LI-2777 | valve | 296.24 | 10 | 4) Tj T* (LI-7876 | cable set | 396.67 | 37 | 36) Tj T* (LI-8661 | beacon | 105.31 | 10 | 20) Tj T* (LI-2101 | controller | 278.28 | 58 | 11) Tj T* (LI-1496 | bracket | 139.32 | 59 | 28) Tj T* (LI-4357 | mount | 238.53 | 58 | 5) Tj T* (LI-9107 | filter | 306.95 | 8 | 34) Tj T* (LI-8746 | pump | 66.66 | 51 | 10) Tj T* (LI-8220 | seal kit | 306.39 | 38 | 21) Tj T* (LI-1629 | sensor | 21.81 | 42 | 18) Tj T* (LI-6141 | panel | 354.73 | 18 | 31) Tj T* (LI-3380 | beacon | 197.86 | 30 | 39) Tj T* (LI-7652 | controller | 237.79 | 38 | 3) Tj T* (LI-7798 | controller | 191.76 | 29 | 38) Tj T* (LI-4581 | battery pack | 250.89 | 18 | 13) Tj T* () Tj T* (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj T* (Page 2) Tj ET
+BT /F1 10 Tf 56 760 Td (Northwind Logistics - Lighting rental schedule 2025 - Internal use only) Tj ET
+BT /F1 10 Tf 56 746 Td () Tj ET
+BT /F1 10 Tf 56 732 Td (LI-5889 | controller | 175.85 | 59 | 33) Tj ET
+BT /F1 10 Tf 56 718 Td (LI-5846 | seal kit | 181.63 | 43 | 43) Tj ET
+BT /F1 10 Tf 56 704 Td (LI-1885 | beacon | 335.98 | 43 | 9) Tj ET
+BT /F1 10 Tf 56 690 Td (LI-5473 | mount | 55.43 | 46 | 42) Tj ET
+BT /F1 10 Tf 56 676 Td (LI-2117 | controller | 111.15 | 22 | 10) Tj ET
+BT /F1 10 Tf 56 662 Td (LI-6378 | pump | 47.23 | 15 | 10) Tj ET
+BT /F1 10 Tf 56 648 Td (LI-1680 | seal kit | 239.32 | 12 | 33) Tj ET
+BT /F1 10 Tf 56 634 Td (LI-9054 | harness | 215.11 | 47 | 16) Tj ET
+BT /F1 10 Tf 56 620 Td (LI-6823 | mount | 392.33 | 7 | 23) Tj ET
+BT /F1 10 Tf 56 606 Td (LI-7346 | reader | 71.76 | 54 | 24) Tj ET
+BT /F1 10 Tf 56 592 Td (LI-4849 | controller | 132.96 | 11 | 11) Tj ET
+BT /F1 10 Tf 56 578 Td (LI-3338 | panel | 192.14 | 51 | 44) Tj ET
+BT /F1 10 Tf 56 564 Td (LI-3476 | pump | 394.46 | 33 | 5) Tj ET
+BT /F1 10 Tf 56 550 Td (LI-3847 | panel | 46.98 | 17 | 14) Tj ET
+BT /F1 10 Tf 56 536 Td (LI-7004 | scanner | 277.93 | 35 | 12) Tj ET
+BT /F1 10 Tf 56 522 Td (LI-8194 | seal kit | 261.68 | 13 | 14) Tj ET
+BT /F1 10 Tf 56 508 Td (LI-8389 | charger | 311.54 | 49 | 11) Tj ET
+BT /F1 10 Tf 56 494 Td (LI-9750 | filter | 6.83 | 36 | 20) Tj ET
+BT /F1 10 Tf 56 480 Td (LI-4289 | harness | 257.94 | 31 | 35) Tj ET
+BT /F1 10 Tf 56 466 Td (LI-9139 | bracket | 258.64 | 13 | 14) Tj ET
+BT /F1 10 Tf 56 452 Td (LI-9603 | scanner | 227.96 | 29 | 28) Tj ET
+BT /F1 10 Tf 56 438 Td (LI-9155 | sensor | 136.89 | 25 | 24) Tj ET
+BT /F1 10 Tf 56 424 Td (LI-4007 | battery pack | 28.87 | 20 | 30) Tj ET
+BT /F1 10 Tf 56 410 Td (LI-6859 | cable set | 288.50 | 18 | 15) Tj ET
+BT /F1 10 Tf 56 396 Td (LI-8527 | panel | 335.39 | 26 | 9) Tj ET
+BT /F1 10 Tf 56 382 Td (LI-4495 | mount | 314.61 | 49 | 16) Tj ET
+BT /F1 10 Tf 56 368 Td (LI-2300 | panel | 324.25 | 51 | 16) Tj ET
+BT /F1 10 Tf 56 354 Td (LI-5940 | mount | 228.19 | 20 | 26) Tj ET
+BT /F1 10 Tf 56 340 Td (LI-6742 | pump | 206.98 | 51 | 36) Tj ET
+BT /F1 10 Tf 56 326 Td (LI-2777 | valve | 296.24 | 10 | 4) Tj ET
+BT /F1 10 Tf 56 312 Td (LI-7876 | cable set | 396.67 | 37 | 36) Tj ET
+BT /F1 10 Tf 56 298 Td (LI-8661 | beacon | 105.31 | 10 | 20) Tj ET
+BT /F1 10 Tf 56 284 Td (LI-2101 | controller | 278.28 | 58 | 11) Tj ET
+BT /F1 10 Tf 56 270 Td (LI-1496 | bracket | 139.32 | 59 | 28) Tj ET
+BT /F1 10 Tf 56 256 Td (LI-4357 | mount | 238.53 | 58 | 5) Tj ET
+BT /F1 10 Tf 56 242 Td (LI-9107 | filter | 306.95 | 8 | 34) Tj ET
+BT /F1 10 Tf 56 228 Td (LI-8746 | pump | 66.66 | 51 | 10) Tj ET
+BT /F1 10 Tf 56 214 Td (LI-8220 | seal kit | 306.39 | 38 | 21) Tj ET
+BT /F1 10 Tf 56 200 Td (LI-1629 | sensor | 21.81 | 42 | 18) Tj ET
+BT /F1 10 Tf 56 186 Td (LI-6141 | panel | 354.73 | 18 | 31) Tj ET
+BT /F1 10 Tf 56 172 Td (LI-3380 | beacon | 197.86 | 30 | 39) Tj ET
+BT /F1 10 Tf 56 158 Td (LI-7652 | controller | 237.79 | 38 | 3) Tj ET
+BT /F1 10 Tf 56 144 Td (LI-7798 | controller | 191.76 | 29 | 38) Tj ET
+BT /F1 10 Tf 56 130 Td (LI-4581 | battery pack | 250.89 | 18 | 13) Tj ET
+BT /F1 10 Tf 56 116 Td () Tj ET
+BT /F1 10 Tf 56 102 Td (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj ET
+BT /F1 10 Tf 56 88 Td (Page 2) Tj ET
 endstream
 endobj
 7 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 3 0 R >> >> >>
 endobj
 8 0 obj
-<< /Length 590 >>
+<< /Length 860 >>
 stream
-BT /F1 10 Tf 56 760 Td 14 TL (Northwind Logistics - Lighting rental schedule 2025 - Internal use only) Tj T* () Tj T* (LI-7279 | sensor | 235.37 | 22 | 13) Tj T* (LI-5985 | charger | 67.37 | 19 | 30) Tj T* (LI-7143 | reader | 131.77 | 49 | 28) Tj T* (LI-5774 | reader | 205.91 | 11 | 42) Tj T* (LI-1585 | valve | 101.37 | 59 | 11) Tj T* (LI-5221 | cable set | 227.59 | 8 | 7) Tj T* (LI-6994 | pump | 149.43 | 29 | 34) Tj T* (LI-4346 | battery pack | 34.40 | 45 | 30) Tj T* () Tj T* (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj T* (Page 3) Tj ET
+BT /F1 10 Tf 56 760 Td (Northwind Logistics - Lighting rental schedule 2025 - Internal use only) Tj ET
+BT /F1 10 Tf 56 746 Td () Tj ET
+BT /F1 10 Tf 56 732 Td (LI-7279 | sensor | 235.37 | 22 | 13) Tj ET
+BT /F1 10 Tf 56 718 Td (LI-5985 | charger | 67.37 | 19 | 30) Tj ET
+BT /F1 10 Tf 56 704 Td (LI-7143 | reader | 131.77 | 49 | 28) Tj ET
+BT /F1 10 Tf 56 690 Td (LI-5774 | reader | 205.91 | 11 | 42) Tj ET
+BT /F1 10 Tf 56 676 Td (LI-1585 | valve | 101.37 | 59 | 11) Tj ET
+BT /F1 10 Tf 56 662 Td (LI-5221 | cable set | 227.59 | 8 | 7) Tj ET
+BT /F1 10 Tf 56 648 Td (LI-6994 | pump | 149.43 | 29 | 34) Tj ET
+BT /F1 10 Tf 56 634 Td (LI-4346 | battery pack | 34.40 | 45 | 30) Tj ET
+BT /F1 10 Tf 56 620 Td () Tj ET
+BT /F1 10 Tf 56 606 Td (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj ET
+BT /F1 10 Tf 56 592 Td (Page 3) Tj ET
 endstream
 endobj
 9 0 obj
@@ -42,13 +150,13 @@ xref
 0000000058 00000 n 
 0000000127 00000 n 
 0000000197 00000 n 
-0000002443 00000 n 
-0000002569 00000 n 
-0000004813 00000 n 
-0000004939 00000 n 
-0000005580 00000 n 
+0000003540 00000 n 
+0000003666 00000 n 
+0000007007 00000 n 
+0000007133 00000 n 
+0000008044 00000 n 
 trailer
 << /Size 10 /Root 1 0 R >>
 startxref
-5706
+8170
 %%EOF

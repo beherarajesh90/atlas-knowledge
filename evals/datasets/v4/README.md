@@ -1,6 +1,6 @@
 # Evaluation dataset v4
 
-Synthetic, written for this project: 151 documents and 180 questions. It exists because retrieval on the older sets is at or near 1.0, so they can't show whether a change helps.
+Synthetic, written for this project: 151 documents and 192 questions. It exists because retrieval on the older sets is at or near 1.0, so they can't show whether a change helps.
 
 What makes it harder: regional policies that differ in a figure or two, two kinds of which name their country only in the opening lines; long site handbooks with many alike sections; multi-page PDFs with a running header and footer and a table longer than a page; documents that two groups of readers each see their own copy of; follow-up questions; and notes that mention the same subjects and answer nothing.
 

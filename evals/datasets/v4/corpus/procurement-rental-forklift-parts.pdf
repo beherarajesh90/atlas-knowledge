@@ -9,27 +9,135 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 4 0 obj
-<< /Length 2193 >>
+<< /Length 3290 >>
 stream
-BT /F1 10 Tf 56 760 Td 14 TL (Northwind Logistics - Forklift parts rental schedule 2025 - Internal use only) Tj T* () Tj T* (Forklift parts rental schedule) Tj T* () Tj T* (This schedule lists what can be rented, the monthly price and the warranty.) Tj T* (Orders go through the procurement desk and need a cost centre.) Tj T* () Tj T* (Code | Item | Monthly rental EUR | Warranty months | Lead time days) Tj T* (FO-9886 | filter | 67.32 | 49 | 7) Tj T* (FO-4482 | pump | 114.29 | 21 | 2) Tj T* (FO-5126 | controller | 245.14 | 10 | 23) Tj T* (FO-8830 | cable set | 132.35 | 8 | 40) Tj T* (FO-4580 | harness | 374.23 | 28 | 44) Tj T* (FO-5775 | sensor | 8.56 | 51 | 35) Tj T* (FO-2374 | sensor | 356.85 | 26 | 28) Tj T* (FO-6699 | reader | 63.88 | 53 | 30) Tj T* (FO-9346 | bracket | 70.34 | 38 | 31) Tj T* (FO-7813 | panel | 88.94 | 33 | 34) Tj T* (FO-9145 | filter | 381.95 | 43 | 15) Tj T* (FO-6733 | beacon | 266.66 | 12 | 40) Tj T* (FO-8300 | sensor | 117.10 | 41 | 27) Tj T* (FO-8857 | cable set | 161.79 | 12 | 37) Tj T* (FO-6678 | filter | 149.83 | 21 | 31) Tj T* (FO-7329 | scanner | 272.66 | 11 | 29) Tj T* (FO-5980 | mount | 365.70 | 10 | 43) Tj T* (FO-3427 | mount | 50.32 | 56 | 42) Tj T* (FO-2563 | bracket | 83.19 | 26 | 18) Tj T* (FO-1373 | mount | 256.61 | 55 | 10) Tj T* (FO-8322 | sensor | 304.75 | 38 | 41) Tj T* (FO-3483 | beacon | 188.63 | 38 | 30) Tj T* (FO-5745 | sensor | 330.81 | 42 | 28) Tj T* (FO-8102 | mount | 51.47 | 10 | 18) Tj T* (FO-8784 | beacon | 139.37 | 29 | 26) Tj T* (FO-8498 | filter | 238.55 | 36 | 16) Tj T* (FO-3513 | filter | 86.68 | 16 | 32) Tj T* (FO-8911 | valve | 379.39 | 48 | 16) Tj T* (FO-6224 | charger | 151.77 | 52 | 25) Tj T* (FO-4778 | panel | 296.32 | 41 | 38) Tj T* (FO-2455 | beacon | 197.59 | 33 | 40) Tj T* (FO-6673 | valve | 39.71 | 40 | 7) Tj T* (FO-2350 | reader | 55.58 | 36 | 22) Tj T* (FO-2829 | bracket | 205.59 | 38 | 28) Tj T* (FO-9856 | bracket | 175.75 | 13 | 36) Tj T* (FO-5746 | harness | 174.95 | 52 | 40) Tj T* (FO-5719 | filter | 92.48 | 58 | 41) Tj T* (FO-5269 | bracket | 327.88 | 18 | 29) Tj T* () Tj T* (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj T* (Page 1) Tj ET
+BT /F1 10 Tf 56 760 Td (Northwind Logistics - Forklift parts rental schedule 2025 - Internal use only) Tj ET
+BT /F1 10 Tf 56 746 Td () Tj ET
+BT /F1 10 Tf 56 732 Td (Forklift parts rental schedule) Tj ET
+BT /F1 10 Tf 56 718 Td () Tj ET
+BT /F1 10 Tf 56 704 Td (This schedule lists what can be rented, the monthly price and the warranty.) Tj ET
+BT /F1 10 Tf 56 690 Td (Orders go through the procurement desk and need a cost centre.) Tj ET
+BT /F1 10 Tf 56 676 Td () Tj ET
+BT /F1 10 Tf 56 662 Td (Code | Item | Monthly rental EUR | Warranty months | Lead time days) Tj ET
+BT /F1 10 Tf 56 648 Td (FO-9886 | filter | 67.32 | 49 | 7) Tj ET
+BT /F1 10 Tf 56 634 Td (FO-4482 | pump | 114.29 | 21 | 2) Tj ET
+BT /F1 10 Tf 56 620 Td (FO-5126 | controller | 245.14 | 10 | 23) Tj ET
+BT /F1 10 Tf 56 606 Td (FO-8830 | cable set | 132.35 | 8 | 40) Tj ET
+BT /F1 10 Tf 56 592 Td (FO-4580 | harness | 374.23 | 28 | 44) Tj ET
+BT /F1 10 Tf 56 578 Td (FO-5775 | sensor | 8.56 | 51 | 35) Tj ET
+BT /F1 10 Tf 56 564 Td (FO-2374 | sensor | 356.85 | 26 | 28) Tj ET
+BT /F1 10 Tf 56 550 Td (FO-6699 | reader | 63.88 | 53 | 30) Tj ET
+BT /F1 10 Tf 56 536 Td (FO-9346 | bracket | 70.34 | 38 | 31) Tj ET
+BT /F1 10 Tf 56 522 Td (FO-7813 | panel | 88.94 | 33 | 34) Tj ET
+BT /F1 10 Tf 56 508 Td (FO-9145 | filter | 381.95 | 43 | 15) Tj ET
+BT /F1 10 Tf 56 494 Td (FO-6733 | beacon | 266.66 | 12 | 40) Tj ET
+BT /F1 10 Tf 56 480 Td (FO-8300 | sensor | 117.10 | 41 | 27) Tj ET
+BT /F1 10 Tf 56 466 Td (FO-8857 | cable set | 161.79 | 12 | 37) Tj ET
+BT /F1 10 Tf 56 452 Td (FO-6678 | filter | 149.83 | 21 | 31) Tj ET
+BT /F1 10 Tf 56 438 Td (FO-7329 | scanner | 272.66 | 11 | 29) Tj ET
+BT /F1 10 Tf 56 424 Td (FO-5980 | mount | 365.70 | 10 | 43) Tj ET
+BT /F1 10 Tf 56 410 Td (FO-3427 | mount | 50.32 | 56 | 42) Tj ET
+BT /F1 10 Tf 56 396 Td (FO-2563 | bracket | 83.19 | 26 | 18) Tj ET
+BT /F1 10 Tf 56 382 Td (FO-1373 | mount | 256.61 | 55 | 10) Tj ET
+BT /F1 10 Tf 56 368 Td (FO-8322 | sensor | 304.75 | 38 | 41) Tj ET
+BT /F1 10 Tf 56 354 Td (FO-3483 | beacon | 188.63 | 38 | 30) Tj ET
+BT /F1 10 Tf 56 340 Td (FO-5745 | sensor | 330.81 | 42 | 28) Tj ET
+BT /F1 10 Tf 56 326 Td (FO-8102 | mount | 51.47 | 10 | 18) Tj ET
+BT /F1 10 Tf 56 312 Td (FO-8784 | beacon | 139.37 | 29 | 26) Tj ET
+BT /F1 10 Tf 56 298 Td (FO-8498 | filter | 238.55 | 36 | 16) Tj ET
+BT /F1 10 Tf 56 284 Td (FO-3513 | filter | 86.68 | 16 | 32) Tj ET
+BT /F1 10 Tf 56 270 Td (FO-8911 | valve | 379.39 | 48 | 16) Tj ET
+BT /F1 10 Tf 56 256 Td (FO-6224 | charger | 151.77 | 52 | 25) Tj ET
+BT /F1 10 Tf 56 242 Td (FO-4778 | panel | 296.32 | 41 | 38) Tj ET
+BT /F1 10 Tf 56 228 Td (FO-2455 | beacon | 197.59 | 33 | 40) Tj ET
+BT /F1 10 Tf 56 214 Td (FO-6673 | valve | 39.71 | 40 | 7) Tj ET
+BT /F1 10 Tf 56 200 Td (FO-2350 | reader | 55.58 | 36 | 22) Tj ET
+BT /F1 10 Tf 56 186 Td (FO-2829 | bracket | 205.59 | 38 | 28) Tj ET
+BT /F1 10 Tf 56 172 Td (FO-9856 | bracket | 175.75 | 13 | 36) Tj ET
+BT /F1 10 Tf 56 158 Td (FO-5746 | harness | 174.95 | 52 | 40) Tj ET
+BT /F1 10 Tf 56 144 Td (FO-5719 | filter | 92.48 | 58 | 41) Tj ET
+BT /F1 10 Tf 56 130 Td (FO-5269 | bracket | 327.88 | 18 | 29) Tj ET
+BT /F1 10 Tf 56 116 Td () Tj ET
+BT /F1 10 Tf 56 102 Td (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj ET
+BT /F1 10 Tf 56 88 Td (Page 1) Tj ET
 endstream
 endobj
 5 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 3 0 R >> >> >>
 endobj
 6 0 obj
-<< /Length 2184 >>
+<< /Length 3281 >>
 stream
-BT /F1 10 Tf 56 760 Td 14 TL (Northwind Logistics - Forklift parts rental schedule 2025 - Internal use only) Tj T* () Tj T* (FO-4929 | bracket | 331.77 | 22 | 11) Tj T* (FO-6463 | battery pack | 80.90 | 25 | 26) Tj T* (FO-4500 | valve | 211.37 | 19 | 4) Tj T* (FO-1096 | controller | 120.82 | 14 | 25) Tj T* (FO-9441 | pump | 259.97 | 53 | 11) Tj T* (FO-9639 | scanner | 117.62 | 57 | 32) Tj T* (FO-8553 | pump | 144.30 | 12 | 38) Tj T* (FO-7971 | charger | 141.53 | 28 | 13) Tj T* (FO-2134 | mount | 68.59 | 16 | 24) Tj T* (FO-9249 | controller | 111.10 | 29 | 40) Tj T* (FO-8630 | charger | 7.67 | 30 | 34) Tj T* (FO-4758 | valve | 266.65 | 32 | 19) Tj T* (FO-2622 | beacon | 393.69 | 30 | 7) Tj T* (FO-8026 | pump | 133.23 | 9 | 17) Tj T* (FO-3534 | mount | 252.81 | 50 | 12) Tj T* (FO-7655 | panel | 88.62 | 26 | 3) Tj T* (FO-3138 | pump | 350.95 | 53 | 30) Tj T* (FO-2537 | reader | 372.35 | 30 | 27) Tj T* (FO-1289 | scanner | 272.68 | 7 | 40) Tj T* (FO-8231 | pump | 90.33 | 10 | 27) Tj T* (FO-5041 | seal kit | 326.72 | 24 | 27) Tj T* (FO-4189 | battery pack | 205.79 | 34 | 34) Tj T* (FO-7689 | valve | 196.34 | 48 | 42) Tj T* (FO-6595 | cable set | 22.37 | 39 | 2) Tj T* (FO-7529 | pump | 185.34 | 52 | 32) Tj T* (FO-4858 | scanner | 280.31 | 15 | 27) Tj T* (FO-7808 | seal kit | 59.38 | 31 | 11) Tj T* (FO-8552 | sensor | 113.60 | 46 | 13) Tj T* (FO-5754 | harness | 186.11 | 27 | 29) Tj T* (FO-5539 | scanner | 100.78 | 56 | 5) Tj T* (FO-7499 | battery pack | 247.96 | 37 | 41) Tj T* (FO-1553 | panel | 250.34 | 36 | 18) Tj T* (FO-8101 | battery pack | 89.71 | 21 | 20) Tj T* (FO-5968 | filter | 231.78 | 11 | 32) Tj T* (FO-4287 | seal kit | 58.78 | 13 | 12) Tj T* (FO-6655 | panel | 22.49 | 37 | 35) Tj T* (FO-4036 | charger | 170.34 | 16 | 3) Tj T* (FO-3803 | valve | 384.62 | 43 | 42) Tj T* (FO-1556 | cable set | 144.83 | 40 | 22) Tj T* (FO-6361 | valve | 36.96 | 34 | 19) Tj T* (FO-7584 | harness | 368.83 | 25 | 30) Tj T* (FO-1937 | sensor | 23.15 | 53 | 5) Tj T* (FO-8701 | pump | 162.79 | 40 | 32) Tj T* (FO-1813 | mount | 227.33 | 11 | 36) Tj T* () Tj T* (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj T* (Page 2) Tj ET
+BT /F1 10 Tf 56 760 Td (Northwind Logistics - Forklift parts rental schedule 2025 - Internal use only) Tj ET
+BT /F1 10 Tf 56 746 Td () Tj ET
+BT /F1 10 Tf 56 732 Td (FO-4929 | bracket | 331.77 | 22 | 11) Tj ET
+BT /F1 10 Tf 56 718 Td (FO-6463 | battery pack | 80.90 | 25 | 26) Tj ET
+BT /F1 10 Tf 56 704 Td (FO-4500 | valve | 211.37 | 19 | 4) Tj ET
+BT /F1 10 Tf 56 690 Td (FO-1096 | controller | 120.82 | 14 | 25) Tj ET
+BT /F1 10 Tf 56 676 Td (FO-9441 | pump | 259.97 | 53 | 11) Tj ET
+BT /F1 10 Tf 56 662 Td (FO-9639 | scanner | 117.62 | 57 | 32) Tj ET
+BT /F1 10 Tf 56 648 Td (FO-8553 | pump | 144.30 | 12 | 38) Tj ET
+BT /F1 10 Tf 56 634 Td (FO-7971 | charger | 141.53 | 28 | 13) Tj ET
+BT /F1 10 Tf 56 620 Td (FO-2134 | mount | 68.59 | 16 | 24) Tj ET
+BT /F1 10 Tf 56 606 Td (FO-9249 | controller | 111.10 | 29 | 40) Tj ET
+BT /F1 10 Tf 56 592 Td (FO-8630 | charger | 7.67 | 30 | 34) Tj ET
+BT /F1 10 Tf 56 578 Td (FO-4758 | valve | 266.65 | 32 | 19) Tj ET
+BT /F1 10 Tf 56 564 Td (FO-2622 | beacon | 393.69 | 30 | 7) Tj ET
+BT /F1 10 Tf 56 550 Td (FO-8026 | pump | 133.23 | 9 | 17) Tj ET
+BT /F1 10 Tf 56 536 Td (FO-3534 | mount | 252.81 | 50 | 12) Tj ET
+BT /F1 10 Tf 56 522 Td (FO-7655 | panel | 88.62 | 26 | 3) Tj ET
+BT /F1 10 Tf 56 508 Td (FO-3138 | pump | 350.95 | 53 | 30) Tj ET
+BT /F1 10 Tf 56 494 Td (FO-2537 | reader | 372.35 | 30 | 27) Tj ET
+BT /F1 10 Tf 56 480 Td (FO-1289 | scanner | 272.68 | 7 | 40) Tj ET
+BT /F1 10 Tf 56 466 Td (FO-8231 | pump | 90.33 | 10 | 27) Tj ET
+BT /F1 10 Tf 56 452 Td (FO-5041 | seal kit | 326.72 | 24 | 27) Tj ET
+BT /F1 10 Tf 56 438 Td (FO-4189 | battery pack | 205.79 | 34 | 34) Tj ET
+BT /F1 10 Tf 56 424 Td (FO-7689 | valve | 196.34 | 48 | 42) Tj ET
+BT /F1 10 Tf 56 410 Td (FO-6595 | cable set | 22.37 | 39 | 2) Tj ET
+BT /F1 10 Tf 56 396 Td (FO-7529 | pump | 185.34 | 52 | 32) Tj ET
+BT /F1 10 Tf 56 382 Td (FO-4858 | scanner | 280.31 | 15 | 27) Tj ET
+BT /F1 10 Tf 56 368 Td (FO-7808 | seal kit | 59.38 | 31 | 11) Tj ET
+BT /F1 10 Tf 56 354 Td (FO-8552 | sensor | 113.60 | 46 | 13) Tj ET
+BT /F1 10 Tf 56 340 Td (FO-5754 | harness | 186.11 | 27 | 29) Tj ET
+BT /F1 10 Tf 56 326 Td (FO-5539 | scanner | 100.78 | 56 | 5) Tj ET
+BT /F1 10 Tf 56 312 Td (FO-7499 | battery pack | 247.96 | 37 | 41) Tj ET
+BT /F1 10 Tf 56 298 Td (FO-1553 | panel | 250.34 | 36 | 18) Tj ET
+BT /F1 10 Tf 56 284 Td (FO-8101 | battery pack | 89.71 | 21 | 20) Tj ET
+BT /F1 10 Tf 56 270 Td (FO-5968 | filter | 231.78 | 11 | 32) Tj ET
+BT /F1 10 Tf 56 256 Td (FO-4287 | seal kit | 58.78 | 13 | 12) Tj ET
+BT /F1 10 Tf 56 242 Td (FO-6655 | panel | 22.49 | 37 | 35) Tj ET
+BT /F1 10 Tf 56 228 Td (FO-4036 | charger | 170.34 | 16 | 3) Tj ET
+BT /F1 10 Tf 56 214 Td (FO-3803 | valve | 384.62 | 43 | 42) Tj ET
+BT /F1 10 Tf 56 200 Td (FO-1556 | cable set | 144.83 | 40 | 22) Tj ET
+BT /F1 10 Tf 56 186 Td (FO-6361 | valve | 36.96 | 34 | 19) Tj ET
+BT /F1 10 Tf 56 172 Td (FO-7584 | harness | 368.83 | 25 | 30) Tj ET
+BT /F1 10 Tf 56 158 Td (FO-1937 | sensor | 23.15 | 53 | 5) Tj ET
+BT /F1 10 Tf 56 144 Td (FO-8701 | pump | 162.79 | 40 | 32) Tj ET
+BT /F1 10 Tf 56 130 Td (FO-1813 | mount | 227.33 | 11 | 36) Tj ET
+BT /F1 10 Tf 56 116 Td () Tj ET
+BT /F1 10 Tf 56 102 Td (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj ET
+BT /F1 10 Tf 56 88 Td (Page 2) Tj ET
 endstream
 endobj
 7 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 3 0 R >> >> >>
 endobj
 8 0 obj
-<< /Length 588 >>
+<< /Length 858 >>
 stream
-BT /F1 10 Tf 56 760 Td 14 TL (Northwind Logistics - Forklift parts rental schedule 2025 - Internal use only) Tj T* () Tj T* (FO-9861 | valve | 311.72 | 22 | 5) Tj T* (FO-8692 | beacon | 130.82 | 26 | 10) Tj T* (FO-5571 | battery pack | 127.33 | 31 | 30) Tj T* (FO-3751 | mount | 185.68 | 8 | 36) Tj T* (FO-9755 | panel | 289.20 | 43 | 4) Tj T* (FO-8276 | beacon | 169.50 | 37 | 2) Tj T* (FO-3275 | panel | 248.68 | 17 | 4) Tj T* (FO-8321 | panel | 19.67 | 38 | 37) Tj T* () Tj T* (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj T* (Page 3) Tj ET
+BT /F1 10 Tf 56 760 Td (Northwind Logistics - Forklift parts rental schedule 2025 - Internal use only) Tj ET
+BT /F1 10 Tf 56 746 Td () Tj ET
+BT /F1 10 Tf 56 732 Td (FO-9861 | valve | 311.72 | 22 | 5) Tj ET
+BT /F1 10 Tf 56 718 Td (FO-8692 | beacon | 130.82 | 26 | 10) Tj ET
+BT /F1 10 Tf 56 704 Td (FO-5571 | battery pack | 127.33 | 31 | 30) Tj ET
+BT /F1 10 Tf 56 690 Td (FO-3751 | mount | 185.68 | 8 | 36) Tj ET
+BT /F1 10 Tf 56 676 Td (FO-9755 | panel | 289.20 | 43 | 4) Tj ET
+BT /F1 10 Tf 56 662 Td (FO-8276 | beacon | 169.50 | 37 | 2) Tj ET
+BT /F1 10 Tf 56 648 Td (FO-3275 | panel | 248.68 | 17 | 4) Tj ET
+BT /F1 10 Tf 56 634 Td (FO-8321 | panel | 19.67 | 38 | 37) Tj ET
+BT /F1 10 Tf 56 620 Td () Tj ET
+BT /F1 10 Tf 56 606 Td (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj ET
+BT /F1 10 Tf 56 592 Td (Page 3) Tj ET
 endstream
 endobj
 9 0 obj
@@ -42,13 +150,13 @@ xref
 0000000058 00000 n 
 0000000127 00000 n 
 0000000197 00000 n 
-0000002442 00000 n 
-0000002568 00000 n 
-0000004804 00000 n 
-0000004930 00000 n 
-0000005569 00000 n 
+0000003539 00000 n 
+0000003665 00000 n 
+0000006998 00000 n 
+0000007124 00000 n 
+0000008033 00000 n 
 trailer
 << /Size 10 /Root 1 0 R >>
 startxref
-5695
+8159
 %%EOF

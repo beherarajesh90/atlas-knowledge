@@ -9,27 +9,499 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 4 0 obj
-<< /Length 2223 >>
+<< /Length 7999 >>
 stream
-BT /F1 10 Tf 56 760 Td 14 TL (Northwind Logistics - Warehouse safety rental schedule 2025 - Internal use only) Tj T* () Tj T* (Warehouse safety rental schedule) Tj T* () Tj T* (This schedule lists what can be rented, the monthly price and the warranty.) Tj T* (Orders go through the procurement desk and need a cost centre.) Tj T* () Tj T* (Code | Item | Monthly rental EUR | Warranty months | Lead time days) Tj T* (WA-4828 | reader | 66.20 | 26 | 36) Tj T* (WA-7121 | mount | 389.14 | 40 | 31) Tj T* (WA-7793 | sensor | 145.30 | 22 | 38) Tj T* (WA-8375 | pump | 170.62 | 37 | 18) Tj T* (WA-7879 | battery pack | 287.20 | 40 | 34) Tj T* (WA-4623 | pump | 266.26 | 47 | 38) Tj T* (WA-1620 | filter | 344.94 | 29 | 23) Tj T* (WA-4320 | filter | 28.36 | 45 | 26) Tj T* (WA-2005 | battery pack | 328.13 | 28 | 26) Tj T* (WA-5853 | battery pack | 352.93 | 9 | 23) Tj T* (WA-7050 | beacon | 78.48 | 26 | 16) Tj T* (WA-1347 | charger | 243.21 | 34 | 15) Tj T* (WA-3835 | harness | 41.10 | 29 | 14) Tj T* (WA-9111 | battery pack | 164.54 | 41 | 15) Tj T* (WA-7898 | cable set | 238.41 | 55 | 36) Tj T* (WA-2443 | mount | 131.93 | 58 | 14) Tj T* (WA-9354 | reader | 63.71 | 23 | 22) Tj T* (WA-8737 | battery pack | 95.98 | 53 | 16) Tj T* (WA-1782 | controller | 286.79 | 50 | 31) Tj T* (WA-2960 | panel | 188.76 | 31 | 44) Tj T* (WA-7630 | reader | 123.34 | 41 | 30) Tj T* (WA-8492 | pump | 58.88 | 34 | 12) Tj T* (WA-2349 | mount | 144.80 | 49 | 40) Tj T* (WA-2502 | reader | 375.71 | 53 | 21) Tj T* (WA-1266 | harness | 205.36 | 56 | 2) Tj T* (WA-2423 | valve | 285.17 | 12 | 44) Tj T* (WA-5494 | beacon | 119.68 | 7 | 21) Tj T* (WA-8407 | charger | 295.98 | 53 | 3) Tj T* (WA-8061 | filter | 369.10 | 36 | 2) Tj T* (WA-7356 | controller | 116.79 | 55 | 3) Tj T* (WA-5430 | filter | 102.27 | 43 | 21) Tj T* (WA-1557 | pump | 224.94 | 49 | 18) Tj T* (WA-3507 | valve | 291.74 | 34 | 37) Tj T* (WA-2415 | scanner | 365.67 | 44 | 40) Tj T* (WA-9804 | scanner | 364.96 | 9 | 28) Tj T* (WA-7632 | harness | 246.22 | 12 | 38) Tj T* (WA-7306 | seal kit | 25.55 | 6 | 8) Tj T* (WA-6807 | sensor | 382.19 | 9 | 31) Tj T* () Tj T* (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj T* (Page 1) Tj ET
+BT /F1 10 Tf 56 760 Td (Northwind Logistics - Warehouse safety rental schedule 2025 - Internal use only) Tj ET
+BT /F1 10 Tf 56 746 Td () Tj ET
+BT /F1 10 Tf 56 732 Td (Warehouse safety rental schedule) Tj ET
+BT /F1 10 Tf 56 718 Td () Tj ET
+BT /F1 10 Tf 56 704 Td (This schedule lists what can be rented, the monthly price and the warranty.) Tj ET
+BT /F1 10 Tf 56 690 Td (Orders go through the procurement desk and need a cost centre.) Tj ET
+BT /F1 10 Tf 56 676 Td () Tj ET
+BT /F1 10 Tf 56 662 Td (Code) Tj ET
+BT /F1 10 Tf 140 662 Td (Item) Tj ET
+BT /F1 10 Tf 250 662 Td (Rent EUR/month) Tj ET
+BT /F1 10 Tf 380 662 Td (Warranty \(months\)) Tj ET
+BT /F1 10 Tf 480 662 Td (Lead \(days\)) Tj ET
+BT /F1 10 Tf 56 648 Td (WA-4828) Tj ET
+BT /F1 10 Tf 140 648 Td (reader) Tj ET
+BT /F1 10 Tf 250 648 Td (66.20) Tj ET
+BT /F1 10 Tf 380 648 Td (26) Tj ET
+BT /F1 10 Tf 480 648 Td (36) Tj ET
+BT /F1 10 Tf 56 634 Td (WA-7121) Tj ET
+BT /F1 10 Tf 140 634 Td (mount) Tj ET
+BT /F1 10 Tf 250 634 Td (389.14) Tj ET
+BT /F1 10 Tf 380 634 Td (40) Tj ET
+BT /F1 10 Tf 480 634 Td (31) Tj ET
+BT /F1 10 Tf 56 620 Td (WA-7793) Tj ET
+BT /F1 10 Tf 140 620 Td (sensor) Tj ET
+BT /F1 10 Tf 250 620 Td (145.30) Tj ET
+BT /F1 10 Tf 380 620 Td (22) Tj ET
+BT /F1 10 Tf 480 620 Td (38) Tj ET
+BT /F1 10 Tf 56 606 Td (WA-8375) Tj ET
+BT /F1 10 Tf 140 606 Td (pump) Tj ET
+BT /F1 10 Tf 250 606 Td (170.62) Tj ET
+BT /F1 10 Tf 380 606 Td (37) Tj ET
+BT /F1 10 Tf 480 606 Td (18) Tj ET
+BT /F1 10 Tf 56 592 Td (WA-7879) Tj ET
+BT /F1 10 Tf 140 592 Td (battery pack) Tj ET
+BT /F1 10 Tf 250 592 Td (287.20) Tj ET
+BT /F1 10 Tf 380 592 Td (40) Tj ET
+BT /F1 10 Tf 480 592 Td (34) Tj ET
+BT /F1 10 Tf 56 578 Td (WA-4623) Tj ET
+BT /F1 10 Tf 140 578 Td (pump) Tj ET
+BT /F1 10 Tf 250 578 Td (266.26) Tj ET
+BT /F1 10 Tf 380 578 Td (47) Tj ET
+BT /F1 10 Tf 480 578 Td (38) Tj ET
+BT /F1 10 Tf 56 564 Td (WA-1620) Tj ET
+BT /F1 10 Tf 140 564 Td (filter) Tj ET
+BT /F1 10 Tf 250 564 Td (344.94) Tj ET
+BT /F1 10 Tf 380 564 Td (29) Tj ET
+BT /F1 10 Tf 480 564 Td (23) Tj ET
+BT /F1 10 Tf 56 550 Td (WA-4320) Tj ET
+BT /F1 10 Tf 140 550 Td (filter) Tj ET
+BT /F1 10 Tf 250 550 Td (28.36) Tj ET
+BT /F1 10 Tf 380 550 Td (45) Tj ET
+BT /F1 10 Tf 480 550 Td (26) Tj ET
+BT /F1 10 Tf 56 536 Td (WA-2005) Tj ET
+BT /F1 10 Tf 140 536 Td (battery pack) Tj ET
+BT /F1 10 Tf 250 536 Td (328.13) Tj ET
+BT /F1 10 Tf 380 536 Td (28) Tj ET
+BT /F1 10 Tf 480 536 Td (26) Tj ET
+BT /F1 10 Tf 56 522 Td (WA-5853) Tj ET
+BT /F1 10 Tf 140 522 Td (battery pack) Tj ET
+BT /F1 10 Tf 250 522 Td (352.93) Tj ET
+BT /F1 10 Tf 380 522 Td (9) Tj ET
+BT /F1 10 Tf 480 522 Td (23) Tj ET
+BT /F1 10 Tf 56 508 Td (WA-7050) Tj ET
+BT /F1 10 Tf 140 508 Td (beacon) Tj ET
+BT /F1 10 Tf 250 508 Td (78.48) Tj ET
+BT /F1 10 Tf 380 508 Td (26) Tj ET
+BT /F1 10 Tf 480 508 Td (16) Tj ET
+BT /F1 10 Tf 56 494 Td (WA-1347) Tj ET
+BT /F1 10 Tf 140 494 Td (charger) Tj ET
+BT /F1 10 Tf 250 494 Td (243.21) Tj ET
+BT /F1 10 Tf 380 494 Td (34) Tj ET
+BT /F1 10 Tf 480 494 Td (15) Tj ET
+BT /F1 10 Tf 56 480 Td (WA-3835) Tj ET
+BT /F1 10 Tf 140 480 Td (harness) Tj ET
+BT /F1 10 Tf 250 480 Td (41.10) Tj ET
+BT /F1 10 Tf 380 480 Td (29) Tj ET
+BT /F1 10 Tf 480 480 Td (14) Tj ET
+BT /F1 10 Tf 56 466 Td (WA-9111) Tj ET
+BT /F1 10 Tf 140 466 Td (battery pack) Tj ET
+BT /F1 10 Tf 250 466 Td (164.54) Tj ET
+BT /F1 10 Tf 380 466 Td (41) Tj ET
+BT /F1 10 Tf 480 466 Td (15) Tj ET
+BT /F1 10 Tf 56 452 Td (WA-7898) Tj ET
+BT /F1 10 Tf 140 452 Td (cable set) Tj ET
+BT /F1 10 Tf 250 452 Td (238.41) Tj ET
+BT /F1 10 Tf 380 452 Td (55) Tj ET
+BT /F1 10 Tf 480 452 Td (36) Tj ET
+BT /F1 10 Tf 56 438 Td (WA-2443) Tj ET
+BT /F1 10 Tf 140 438 Td (mount) Tj ET
+BT /F1 10 Tf 250 438 Td (131.93) Tj ET
+BT /F1 10 Tf 380 438 Td (58) Tj ET
+BT /F1 10 Tf 480 438 Td (14) Tj ET
+BT /F1 10 Tf 56 424 Td (WA-9354) Tj ET
+BT /F1 10 Tf 140 424 Td (reader) Tj ET
+BT /F1 10 Tf 250 424 Td (63.71) Tj ET
+BT /F1 10 Tf 380 424 Td (23) Tj ET
+BT /F1 10 Tf 480 424 Td (22) Tj ET
+BT /F1 10 Tf 56 410 Td (WA-8737) Tj ET
+BT /F1 10 Tf 140 410 Td (battery pack) Tj ET
+BT /F1 10 Tf 250 410 Td (95.98) Tj ET
+BT /F1 10 Tf 380 410 Td (53) Tj ET
+BT /F1 10 Tf 480 410 Td (16) Tj ET
+BT /F1 10 Tf 56 396 Td (WA-1782) Tj ET
+BT /F1 10 Tf 140 396 Td (controller) Tj ET
+BT /F1 10 Tf 250 396 Td (286.79) Tj ET
+BT /F1 10 Tf 380 396 Td (50) Tj ET
+BT /F1 10 Tf 480 396 Td (31) Tj ET
+BT /F1 10 Tf 56 382 Td (WA-2960) Tj ET
+BT /F1 10 Tf 140 382 Td (panel) Tj ET
+BT /F1 10 Tf 250 382 Td (188.76) Tj ET
+BT /F1 10 Tf 380 382 Td (31) Tj ET
+BT /F1 10 Tf 480 382 Td (44) Tj ET
+BT /F1 10 Tf 56 368 Td (WA-7630) Tj ET
+BT /F1 10 Tf 140 368 Td (reader) Tj ET
+BT /F1 10 Tf 250 368 Td (123.34) Tj ET
+BT /F1 10 Tf 380 368 Td (41) Tj ET
+BT /F1 10 Tf 480 368 Td (30) Tj ET
+BT /F1 10 Tf 56 354 Td (WA-8492) Tj ET
+BT /F1 10 Tf 140 354 Td (pump) Tj ET
+BT /F1 10 Tf 250 354 Td (58.88) Tj ET
+BT /F1 10 Tf 380 354 Td (34) Tj ET
+BT /F1 10 Tf 480 354 Td (12) Tj ET
+BT /F1 10 Tf 56 340 Td (WA-2349) Tj ET
+BT /F1 10 Tf 140 340 Td (mount) Tj ET
+BT /F1 10 Tf 250 340 Td (144.80) Tj ET
+BT /F1 10 Tf 380 340 Td (49) Tj ET
+BT /F1 10 Tf 480 340 Td (40) Tj ET
+BT /F1 10 Tf 56 326 Td (WA-2502) Tj ET
+BT /F1 10 Tf 140 326 Td (reader) Tj ET
+BT /F1 10 Tf 250 326 Td (375.71) Tj ET
+BT /F1 10 Tf 380 326 Td (53) Tj ET
+BT /F1 10 Tf 480 326 Td (21) Tj ET
+BT /F1 10 Tf 56 312 Td (WA-1266) Tj ET
+BT /F1 10 Tf 140 312 Td (harness) Tj ET
+BT /F1 10 Tf 250 312 Td (205.36) Tj ET
+BT /F1 10 Tf 380 312 Td (56) Tj ET
+BT /F1 10 Tf 480 312 Td (2) Tj ET
+BT /F1 10 Tf 56 298 Td (WA-2423) Tj ET
+BT /F1 10 Tf 140 298 Td (valve) Tj ET
+BT /F1 10 Tf 250 298 Td (285.17) Tj ET
+BT /F1 10 Tf 380 298 Td (12) Tj ET
+BT /F1 10 Tf 480 298 Td (44) Tj ET
+BT /F1 10 Tf 56 284 Td (WA-5494) Tj ET
+BT /F1 10 Tf 140 284 Td (beacon) Tj ET
+BT /F1 10 Tf 250 284 Td (119.68) Tj ET
+BT /F1 10 Tf 380 284 Td (7) Tj ET
+BT /F1 10 Tf 480 284 Td (21) Tj ET
+BT /F1 10 Tf 56 270 Td (WA-8407) Tj ET
+BT /F1 10 Tf 140 270 Td (charger) Tj ET
+BT /F1 10 Tf 250 270 Td (295.98) Tj ET
+BT /F1 10 Tf 380 270 Td (53) Tj ET
+BT /F1 10 Tf 480 270 Td (3) Tj ET
+BT /F1 10 Tf 56 256 Td (WA-8061) Tj ET
+BT /F1 10 Tf 140 256 Td (filter) Tj ET
+BT /F1 10 Tf 250 256 Td (369.10) Tj ET
+BT /F1 10 Tf 380 256 Td (36) Tj ET
+BT /F1 10 Tf 480 256 Td (2) Tj ET
+BT /F1 10 Tf 56 242 Td (WA-7356) Tj ET
+BT /F1 10 Tf 140 242 Td (controller) Tj ET
+BT /F1 10 Tf 250 242 Td (116.79) Tj ET
+BT /F1 10 Tf 380 242 Td (55) Tj ET
+BT /F1 10 Tf 480 242 Td (3) Tj ET
+BT /F1 10 Tf 56 228 Td (WA-5430) Tj ET
+BT /F1 10 Tf 140 228 Td (filter) Tj ET
+BT /F1 10 Tf 250 228 Td (102.27) Tj ET
+BT /F1 10 Tf 380 228 Td (43) Tj ET
+BT /F1 10 Tf 480 228 Td (21) Tj ET
+BT /F1 10 Tf 56 214 Td (WA-1557) Tj ET
+BT /F1 10 Tf 140 214 Td (pump) Tj ET
+BT /F1 10 Tf 250 214 Td (224.94) Tj ET
+BT /F1 10 Tf 380 214 Td (49) Tj ET
+BT /F1 10 Tf 480 214 Td (18) Tj ET
+BT /F1 10 Tf 56 200 Td (WA-3507) Tj ET
+BT /F1 10 Tf 140 200 Td (valve) Tj ET
+BT /F1 10 Tf 250 200 Td (291.74) Tj ET
+BT /F1 10 Tf 380 200 Td (34) Tj ET
+BT /F1 10 Tf 480 200 Td (37) Tj ET
+BT /F1 10 Tf 56 186 Td (WA-2415) Tj ET
+BT /F1 10 Tf 140 186 Td (scanner) Tj ET
+BT /F1 10 Tf 250 186 Td (365.67) Tj ET
+BT /F1 10 Tf 380 186 Td (44) Tj ET
+BT /F1 10 Tf 480 186 Td (40) Tj ET
+BT /F1 10 Tf 56 172 Td (WA-9804) Tj ET
+BT /F1 10 Tf 140 172 Td (scanner) Tj ET
+BT /F1 10 Tf 250 172 Td (364.96) Tj ET
+BT /F1 10 Tf 380 172 Td (9) Tj ET
+BT /F1 10 Tf 480 172 Td (28) Tj ET
+BT /F1 10 Tf 56 158 Td (WA-7632) Tj ET
+BT /F1 10 Tf 140 158 Td (harness) Tj ET
+BT /F1 10 Tf 250 158 Td (246.22) Tj ET
+BT /F1 10 Tf 380 158 Td (12) Tj ET
+BT /F1 10 Tf 480 158 Td (38) Tj ET
+BT /F1 10 Tf 56 144 Td (WA-7306) Tj ET
+BT /F1 10 Tf 140 144 Td (seal kit) Tj ET
+BT /F1 10 Tf 250 144 Td (25.55) Tj ET
+BT /F1 10 Tf 380 144 Td (6) Tj ET
+BT /F1 10 Tf 480 144 Td (8) Tj ET
+BT /F1 10 Tf 56 130 Td (WA-6807) Tj ET
+BT /F1 10 Tf 140 130 Td (sensor) Tj ET
+BT /F1 10 Tf 250 130 Td (382.19) Tj ET
+BT /F1 10 Tf 380 130 Td (9) Tj ET
+BT /F1 10 Tf 480 130 Td (31) Tj ET
+BT /F1 10 Tf 56 116 Td () Tj ET
+BT /F1 10 Tf 56 102 Td (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj ET
+BT /F1 10 Tf 56 88 Td (Page 1) Tj ET
 endstream
 endobj
 5 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 3 0 R >> >> >>
 endobj
 6 0 obj
-<< /Length 2189 >>
+<< /Length 8566 >>
 stream
-BT /F1 10 Tf 56 760 Td 14 TL (Northwind Logistics - Warehouse safety rental schedule 2025 - Internal use only) Tj T* () Tj T* (WA-8708 | panel | 323.73 | 20 | 13) Tj T* (WA-4272 | bracket | 29.72 | 39 | 30) Tj T* (WA-7071 | sensor | 147.41 | 9 | 4) Tj T* (WA-2424 | seal kit | 253.54 | 53 | 3) Tj T* (WA-9516 | seal kit | 71.52 | 32 | 34) Tj T* (WA-9372 | mount | 301.45 | 8 | 25) Tj T* (WA-3605 | harness | 80.96 | 35 | 24) Tj T* (WA-5739 | harness | 142.80 | 10 | 7) Tj T* (WA-4385 | cable set | 314.35 | 21 | 4) Tj T* (WA-4016 | beacon | 75.88 | 49 | 30) Tj T* (WA-5417 | bracket | 95.79 | 55 | 5) Tj T* (WA-5426 | panel | 355.43 | 57 | 17) Tj T* (WA-8952 | charger | 338.65 | 46 | 6) Tj T* (WA-9066 | cable set | 77.50 | 36 | 2) Tj T* (WA-2446 | charger | 153.25 | 43 | 37) Tj T* (WA-5008 | harness | 149.31 | 44 | 5) Tj T* (WA-9580 | valve | 171.23 | 52 | 28) Tj T* (WA-4663 | valve | 390.88 | 38 | 40) Tj T* (WA-3625 | cable set | 346.54 | 45 | 17) Tj T* (WA-1426 | filter | 346.78 | 42 | 5) Tj T* (WA-2341 | pump | 59.67 | 32 | 16) Tj T* (WA-2436 | sensor | 125.34 | 36 | 9) Tj T* (WA-5402 | harness | 191.77 | 36 | 30) Tj T* (WA-6342 | seal kit | 330.24 | 46 | 15) Tj T* (WA-5039 | controller | 363.63 | 16 | 38) Tj T* (WA-3860 | reader | 330.45 | 46 | 17) Tj T* (WA-3110 | cable set | 197.97 | 20 | 38) Tj T* (WA-3424 | panel | 92.20 | 7 | 4) Tj T* (WA-3805 | harness | 141.46 | 16 | 24) Tj T* (WA-6753 | mount | 73.48 | 24 | 5) Tj T* (WA-1120 | mount | 293.16 | 12 | 35) Tj T* (WA-9093 | battery pack | 68.26 | 46 | 33) Tj T* (WA-2329 | reader | 220.79 | 18 | 30) Tj T* (WA-2342 | reader | 179.75 | 7 | 27) Tj T* (WA-2194 | sensor | 98.49 | 6 | 22) Tj T* (WA-2831 | bracket | 188.66 | 54 | 43) Tj T* (WA-6776 | seal kit | 290.95 | 38 | 16) Tj T* (WA-3417 | bracket | 338.48 | 25 | 39) Tj T* (WA-2486 | bracket | 119.77 | 16 | 8) Tj T* (WA-4282 | battery pack | 159.80 | 25 | 38) Tj T* (WA-5588 | valve | 210.75 | 51 | 29) Tj T* (WA-6976 | seal kit | 58.49 | 11 | 7) Tj T* (WA-4979 | controller | 56.40 | 33 | 4) Tj T* (WA-2241 | charger | 68.57 | 37 | 17) Tj T* () Tj T* (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj T* (Page 2) Tj ET
+BT /F1 10 Tf 56 760 Td (Northwind Logistics - Warehouse safety rental schedule 2025 - Internal use only) Tj ET
+BT /F1 10 Tf 56 746 Td () Tj ET
+BT /F1 10 Tf 56 732 Td (WA-8708) Tj ET
+BT /F1 10 Tf 140 732 Td (panel) Tj ET
+BT /F1 10 Tf 250 732 Td (323.73) Tj ET
+BT /F1 10 Tf 380 732 Td (20) Tj ET
+BT /F1 10 Tf 480 732 Td (13) Tj ET
+BT /F1 10 Tf 56 718 Td (WA-4272) Tj ET
+BT /F1 10 Tf 140 718 Td (bracket) Tj ET
+BT /F1 10 Tf 250 718 Td (29.72) Tj ET
+BT /F1 10 Tf 380 718 Td (39) Tj ET
+BT /F1 10 Tf 480 718 Td (30) Tj ET
+BT /F1 10 Tf 56 704 Td (WA-7071) Tj ET
+BT /F1 10 Tf 140 704 Td (sensor) Tj ET
+BT /F1 10 Tf 250 704 Td (147.41) Tj ET
+BT /F1 10 Tf 380 704 Td (9) Tj ET
+BT /F1 10 Tf 480 704 Td (4) Tj ET
+BT /F1 10 Tf 56 690 Td (WA-2424) Tj ET
+BT /F1 10 Tf 140 690 Td (seal kit) Tj ET
+BT /F1 10 Tf 250 690 Td (253.54) Tj ET
+BT /F1 10 Tf 380 690 Td (53) Tj ET
+BT /F1 10 Tf 480 690 Td (3) Tj ET
+BT /F1 10 Tf 56 676 Td (WA-9516) Tj ET
+BT /F1 10 Tf 140 676 Td (seal kit) Tj ET
+BT /F1 10 Tf 250 676 Td (71.52) Tj ET
+BT /F1 10 Tf 380 676 Td (32) Tj ET
+BT /F1 10 Tf 480 676 Td (34) Tj ET
+BT /F1 10 Tf 56 662 Td (WA-9372) Tj ET
+BT /F1 10 Tf 140 662 Td (mount) Tj ET
+BT /F1 10 Tf 250 662 Td (301.45) Tj ET
+BT /F1 10 Tf 380 662 Td (8) Tj ET
+BT /F1 10 Tf 480 662 Td (25) Tj ET
+BT /F1 10 Tf 56 648 Td (WA-3605) Tj ET
+BT /F1 10 Tf 140 648 Td (harness) Tj ET
+BT /F1 10 Tf 250 648 Td (80.96) Tj ET
+BT /F1 10 Tf 380 648 Td (35) Tj ET
+BT /F1 10 Tf 480 648 Td (24) Tj ET
+BT /F1 10 Tf 56 634 Td (WA-5739) Tj ET
+BT /F1 10 Tf 140 634 Td (harness) Tj ET
+BT /F1 10 Tf 250 634 Td (142.80) Tj ET
+BT /F1 10 Tf 380 634 Td (10) Tj ET
+BT /F1 10 Tf 480 634 Td (7) Tj ET
+BT /F1 10 Tf 56 620 Td (WA-4385) Tj ET
+BT /F1 10 Tf 140 620 Td (cable set) Tj ET
+BT /F1 10 Tf 250 620 Td (314.35) Tj ET
+BT /F1 10 Tf 380 620 Td (21) Tj ET
+BT /F1 10 Tf 480 620 Td (4) Tj ET
+BT /F1 10 Tf 56 606 Td (WA-4016) Tj ET
+BT /F1 10 Tf 140 606 Td (beacon) Tj ET
+BT /F1 10 Tf 250 606 Td (75.88) Tj ET
+BT /F1 10 Tf 380 606 Td (49) Tj ET
+BT /F1 10 Tf 480 606 Td (30) Tj ET
+BT /F1 10 Tf 56 592 Td (WA-5417) Tj ET
+BT /F1 10 Tf 140 592 Td (bracket) Tj ET
+BT /F1 10 Tf 250 592 Td (95.79) Tj ET
+BT /F1 10 Tf 380 592 Td (55) Tj ET
+BT /F1 10 Tf 480 592 Td (5) Tj ET
+BT /F1 10 Tf 56 578 Td (WA-5426) Tj ET
+BT /F1 10 Tf 140 578 Td (panel) Tj ET
+BT /F1 10 Tf 250 578 Td (355.43) Tj ET
+BT /F1 10 Tf 380 578 Td (57) Tj ET
+BT /F1 10 Tf 480 578 Td (17) Tj ET
+BT /F1 10 Tf 56 564 Td (WA-8952) Tj ET
+BT /F1 10 Tf 140 564 Td (charger) Tj ET
+BT /F1 10 Tf 250 564 Td (338.65) Tj ET
+BT /F1 10 Tf 380 564 Td (46) Tj ET
+BT /F1 10 Tf 480 564 Td (6) Tj ET
+BT /F1 10 Tf 56 550 Td (WA-9066) Tj ET
+BT /F1 10 Tf 140 550 Td (cable set) Tj ET
+BT /F1 10 Tf 250 550 Td (77.50) Tj ET
+BT /F1 10 Tf 380 550 Td (36) Tj ET
+BT /F1 10 Tf 480 550 Td (2) Tj ET
+BT /F1 10 Tf 56 536 Td (WA-2446) Tj ET
+BT /F1 10 Tf 140 536 Td (charger) Tj ET
+BT /F1 10 Tf 250 536 Td (153.25) Tj ET
+BT /F1 10 Tf 380 536 Td (43) Tj ET
+BT /F1 10 Tf 480 536 Td (37) Tj ET
+BT /F1 10 Tf 56 522 Td (WA-5008) Tj ET
+BT /F1 10 Tf 140 522 Td (harness) Tj ET
+BT /F1 10 Tf 250 522 Td (149.31) Tj ET
+BT /F1 10 Tf 380 522 Td (44) Tj ET
+BT /F1 10 Tf 480 522 Td (5) Tj ET
+BT /F1 10 Tf 56 508 Td (WA-9580) Tj ET
+BT /F1 10 Tf 140 508 Td (valve) Tj ET
+BT /F1 10 Tf 250 508 Td (171.23) Tj ET
+BT /F1 10 Tf 380 508 Td (52) Tj ET
+BT /F1 10 Tf 480 508 Td (28) Tj ET
+BT /F1 10 Tf 56 494 Td (WA-4663) Tj ET
+BT /F1 10 Tf 140 494 Td (valve) Tj ET
+BT /F1 10 Tf 250 494 Td (390.88) Tj ET
+BT /F1 10 Tf 380 494 Td (38) Tj ET
+BT /F1 10 Tf 480 494 Td (40) Tj ET
+BT /F1 10 Tf 56 480 Td (WA-3625) Tj ET
+BT /F1 10 Tf 140 480 Td (cable set) Tj ET
+BT /F1 10 Tf 250 480 Td (346.54) Tj ET
+BT /F1 10 Tf 380 480 Td (45) Tj ET
+BT /F1 10 Tf 480 480 Td (17) Tj ET
+BT /F1 10 Tf 56 466 Td (WA-1426) Tj ET
+BT /F1 10 Tf 140 466 Td (filter) Tj ET
+BT /F1 10 Tf 250 466 Td (346.78) Tj ET
+BT /F1 10 Tf 380 466 Td (42) Tj ET
+BT /F1 10 Tf 480 466 Td (5) Tj ET
+BT /F1 10 Tf 56 452 Td (WA-2341) Tj ET
+BT /F1 10 Tf 140 452 Td (pump) Tj ET
+BT /F1 10 Tf 250 452 Td (59.67) Tj ET
+BT /F1 10 Tf 380 452 Td (32) Tj ET
+BT /F1 10 Tf 480 452 Td (16) Tj ET
+BT /F1 10 Tf 56 438 Td (WA-2436) Tj ET
+BT /F1 10 Tf 140 438 Td (sensor) Tj ET
+BT /F1 10 Tf 250 438 Td (125.34) Tj ET
+BT /F1 10 Tf 380 438 Td (36) Tj ET
+BT /F1 10 Tf 480 438 Td (9) Tj ET
+BT /F1 10 Tf 56 424 Td (WA-5402) Tj ET
+BT /F1 10 Tf 140 424 Td (harness) Tj ET
+BT /F1 10 Tf 250 424 Td (191.77) Tj ET
+BT /F1 10 Tf 380 424 Td (36) Tj ET
+BT /F1 10 Tf 480 424 Td (30) Tj ET
+BT /F1 10 Tf 56 410 Td (WA-6342) Tj ET
+BT /F1 10 Tf 140 410 Td (seal kit) Tj ET
+BT /F1 10 Tf 250 410 Td (330.24) Tj ET
+BT /F1 10 Tf 380 410 Td (46) Tj ET
+BT /F1 10 Tf 480 410 Td (15) Tj ET
+BT /F1 10 Tf 56 396 Td (WA-5039) Tj ET
+BT /F1 10 Tf 140 396 Td (controller) Tj ET
+BT /F1 10 Tf 250 396 Td (363.63) Tj ET
+BT /F1 10 Tf 380 396 Td (16) Tj ET
+BT /F1 10 Tf 480 396 Td (38) Tj ET
+BT /F1 10 Tf 56 382 Td (WA-3860) Tj ET
+BT /F1 10 Tf 140 382 Td (reader) Tj ET
+BT /F1 10 Tf 250 382 Td (330.45) Tj ET
+BT /F1 10 Tf 380 382 Td (46) Tj ET
+BT /F1 10 Tf 480 382 Td (17) Tj ET
+BT /F1 10 Tf 56 368 Td (WA-3110) Tj ET
+BT /F1 10 Tf 140 368 Td (cable set) Tj ET
+BT /F1 10 Tf 250 368 Td (197.97) Tj ET
+BT /F1 10 Tf 380 368 Td (20) Tj ET
+BT /F1 10 Tf 480 368 Td (38) Tj ET
+BT /F1 10 Tf 56 354 Td (WA-3424) Tj ET
+BT /F1 10 Tf 140 354 Td (panel) Tj ET
+BT /F1 10 Tf 250 354 Td (92.20) Tj ET
+BT /F1 10 Tf 380 354 Td (7) Tj ET
+BT /F1 10 Tf 480 354 Td (4) Tj ET
+BT /F1 10 Tf 56 340 Td (WA-3805) Tj ET
+BT /F1 10 Tf 140 340 Td (harness) Tj ET
+BT /F1 10 Tf 250 340 Td (141.46) Tj ET
+BT /F1 10 Tf 380 340 Td (16) Tj ET
+BT /F1 10 Tf 480 340 Td (24) Tj ET
+BT /F1 10 Tf 56 326 Td (WA-6753) Tj ET
+BT /F1 10 Tf 140 326 Td (mount) Tj ET
+BT /F1 10 Tf 250 326 Td (73.48) Tj ET
+BT /F1 10 Tf 380 326 Td (24) Tj ET
+BT /F1 10 Tf 480 326 Td (5) Tj ET
+BT /F1 10 Tf 56 312 Td (WA-1120) Tj ET
+BT /F1 10 Tf 140 312 Td (mount) Tj ET
+BT /F1 10 Tf 250 312 Td (293.16) Tj ET
+BT /F1 10 Tf 380 312 Td (12) Tj ET
+BT /F1 10 Tf 480 312 Td (35) Tj ET
+BT /F1 10 Tf 56 298 Td (WA-9093) Tj ET
+BT /F1 10 Tf 140 298 Td (battery pack) Tj ET
+BT /F1 10 Tf 250 298 Td (68.26) Tj ET
+BT /F1 10 Tf 380 298 Td (46) Tj ET
+BT /F1 10 Tf 480 298 Td (33) Tj ET
+BT /F1 10 Tf 56 284 Td (WA-2329) Tj ET
+BT /F1 10 Tf 140 284 Td (reader) Tj ET
+BT /F1 10 Tf 250 284 Td (220.79) Tj ET
+BT /F1 10 Tf 380 284 Td (18) Tj ET
+BT /F1 10 Tf 480 284 Td (30) Tj ET
+BT /F1 10 Tf 56 270 Td (WA-2342) Tj ET
+BT /F1 10 Tf 140 270 Td (reader) Tj ET
+BT /F1 10 Tf 250 270 Td (179.75) Tj ET
+BT /F1 10 Tf 380 270 Td (7) Tj ET
+BT /F1 10 Tf 480 270 Td (27) Tj ET
+BT /F1 10 Tf 56 256 Td (WA-2194) Tj ET
+BT /F1 10 Tf 140 256 Td (sensor) Tj ET
+BT /F1 10 Tf 250 256 Td (98.49) Tj ET
+BT /F1 10 Tf 380 256 Td (6) Tj ET
+BT /F1 10 Tf 480 256 Td (22) Tj ET
+BT /F1 10 Tf 56 242 Td (WA-2831) Tj ET
+BT /F1 10 Tf 140 242 Td (bracket) Tj ET
+BT /F1 10 Tf 250 242 Td (188.66) Tj ET
+BT /F1 10 Tf 380 242 Td (54) Tj ET
+BT /F1 10 Tf 480 242 Td (43) Tj ET
+BT /F1 10 Tf 56 228 Td (WA-6776) Tj ET
+BT /F1 10 Tf 140 228 Td (seal kit) Tj ET
+BT /F1 10 Tf 250 228 Td (290.95) Tj ET
+BT /F1 10 Tf 380 228 Td (38) Tj ET
+BT /F1 10 Tf 480 228 Td (16) Tj ET
+BT /F1 10 Tf 56 214 Td (WA-3417) Tj ET
+BT /F1 10 Tf 140 214 Td (bracket) Tj ET
+BT /F1 10 Tf 250 214 Td (338.48) Tj ET
+BT /F1 10 Tf 380 214 Td (25) Tj ET
+BT /F1 10 Tf 480 214 Td (39) Tj ET
+BT /F1 10 Tf 56 200 Td (WA-2486) Tj ET
+BT /F1 10 Tf 140 200 Td (bracket) Tj ET
+BT /F1 10 Tf 250 200 Td (119.77) Tj ET
+BT /F1 10 Tf 380 200 Td (16) Tj ET
+BT /F1 10 Tf 480 200 Td (8) Tj ET
+BT /F1 10 Tf 56 186 Td (WA-4282) Tj ET
+BT /F1 10 Tf 140 186 Td (battery pack) Tj ET
+BT /F1 10 Tf 250 186 Td (159.80) Tj ET
+BT /F1 10 Tf 380 186 Td (25) Tj ET
+BT /F1 10 Tf 480 186 Td (38) Tj ET
+BT /F1 10 Tf 56 172 Td (WA-5588) Tj ET
+BT /F1 10 Tf 140 172 Td (valve) Tj ET
+BT /F1 10 Tf 250 172 Td (210.75) Tj ET
+BT /F1 10 Tf 380 172 Td (51) Tj ET
+BT /F1 10 Tf 480 172 Td (29) Tj ET
+BT /F1 10 Tf 56 158 Td (WA-6976) Tj ET
+BT /F1 10 Tf 140 158 Td (seal kit) Tj ET
+BT /F1 10 Tf 250 158 Td (58.49) Tj ET
+BT /F1 10 Tf 380 158 Td (11) Tj ET
+BT /F1 10 Tf 480 158 Td (7) Tj ET
+BT /F1 10 Tf 56 144 Td (WA-4979) Tj ET
+BT /F1 10 Tf 140 144 Td (controller) Tj ET
+BT /F1 10 Tf 250 144 Td (56.40) Tj ET
+BT /F1 10 Tf 380 144 Td (33) Tj ET
+BT /F1 10 Tf 480 144 Td (4) Tj ET
+BT /F1 10 Tf 56 130 Td (WA-2241) Tj ET
+BT /F1 10 Tf 140 130 Td (charger) Tj ET
+BT /F1 10 Tf 250 130 Td (68.57) Tj ET
+BT /F1 10 Tf 380 130 Td (37) Tj ET
+BT /F1 10 Tf 480 130 Td (17) Tj ET
+BT /F1 10 Tf 56 116 Td () Tj ET
+BT /F1 10 Tf 56 102 Td (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj ET
+BT /F1 10 Tf 56 88 Td (Page 2) Tj ET
 endstream
 endobj
 7 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 3 0 R >> >> >>
 endobj
 8 0 obj
-<< /Length 596 >>
+<< /Length 1826 >>
 stream
-BT /F1 10 Tf 56 760 Td 14 TL (Northwind Logistics - Warehouse safety rental schedule 2025 - Internal use only) Tj T* () Tj T* (WA-3388 | controller | 361.27 | 21 | 10) Tj T* (WA-5899 | filter | 333.37 | 31 | 38) Tj T* (WA-2365 | beacon | 359.24 | 45 | 16) Tj T* (WA-3640 | filter | 52.29 | 43 | 29) Tj T* (WA-2116 | panel | 36.12 | 16 | 2) Tj T* (WA-4053 | sensor | 242.61 | 51 | 40) Tj T* (WA-8497 | valve | 362.91 | 9 | 31) Tj T* (WA-4966 | cable set | 238.93 | 33 | 27) Tj T* () Tj T* (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj T* (Page 3) Tj ET
+BT /F1 10 Tf 56 760 Td (Northwind Logistics - Warehouse safety rental schedule 2025 - Internal use only) Tj ET
+BT /F1 10 Tf 56 746 Td () Tj ET
+BT /F1 10 Tf 56 732 Td (WA-3388) Tj ET
+BT /F1 10 Tf 140 732 Td (controller) Tj ET
+BT /F1 10 Tf 250 732 Td (361.27) Tj ET
+BT /F1 10 Tf 380 732 Td (21) Tj ET
+BT /F1 10 Tf 480 732 Td (10) Tj ET
+BT /F1 10 Tf 56 718 Td (WA-5899) Tj ET
+BT /F1 10 Tf 140 718 Td (filter) Tj ET
+BT /F1 10 Tf 250 718 Td (333.37) Tj ET
+BT /F1 10 Tf 380 718 Td (31) Tj ET
+BT /F1 10 Tf 480 718 Td (38) Tj ET
+BT /F1 10 Tf 56 704 Td (WA-2365) Tj ET
+BT /F1 10 Tf 140 704 Td (beacon) Tj ET
+BT /F1 10 Tf 250 704 Td (359.24) Tj ET
+BT /F1 10 Tf 380 704 Td (45) Tj ET
+BT /F1 10 Tf 480 704 Td (16) Tj ET
+BT /F1 10 Tf 56 690 Td (WA-3640) Tj ET
+BT /F1 10 Tf 140 690 Td (filter) Tj ET
+BT /F1 10 Tf 250 690 Td (52.29) Tj ET
+BT /F1 10 Tf 380 690 Td (43) Tj ET
+BT /F1 10 Tf 480 690 Td (29) Tj ET
+BT /F1 10 Tf 56 676 Td (WA-2116) Tj ET
+BT /F1 10 Tf 140 676 Td (panel) Tj ET
+BT /F1 10 Tf 250 676 Td (36.12) Tj ET
+BT /F1 10 Tf 380 676 Td (16) Tj ET
+BT /F1 10 Tf 480 676 Td (2) Tj ET
+BT /F1 10 Tf 56 662 Td (WA-4053) Tj ET
+BT /F1 10 Tf 140 662 Td (sensor) Tj ET
+BT /F1 10 Tf 250 662 Td (242.61) Tj ET
+BT /F1 10 Tf 380 662 Td (51) Tj ET
+BT /F1 10 Tf 480 662 Td (40) Tj ET
+BT /F1 10 Tf 56 648 Td (WA-8497) Tj ET
+BT /F1 10 Tf 140 648 Td (valve) Tj ET
+BT /F1 10 Tf 250 648 Td (362.91) Tj ET
+BT /F1 10 Tf 380 648 Td (9) Tj ET
+BT /F1 10 Tf 480 648 Td (31) Tj ET
+BT /F1 10 Tf 56 634 Td (WA-4966) Tj ET
+BT /F1 10 Tf 140 634 Td (cable set) Tj ET
+BT /F1 10 Tf 250 634 Td (238.93) Tj ET
+BT /F1 10 Tf 380 634 Td (33) Tj ET
+BT /F1 10 Tf 480 634 Td (27) Tj ET
+BT /F1 10 Tf 56 620 Td () Tj ET
+BT /F1 10 Tf 56 606 Td (Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.) Tj ET
+BT /F1 10 Tf 56 592 Td (Page 3) Tj ET
 endstream
 endobj
 9 0 obj
@@ -42,13 +514,13 @@ xref
 0000000058 00000 n 
 0000000127 00000 n 
 0000000197 00000 n 
-0000002472 00000 n 
-0000002598 00000 n 
-0000004839 00000 n 
-0000004965 00000 n 
-0000005612 00000 n 
+0000008248 00000 n 
+0000008374 00000 n 
+0000016992 00000 n 
+0000017118 00000 n 
+0000018996 00000 n 
 trailer
 << /Size 10 /Root 1 0 R >>
 startxref
-5738
+19122
 %%EOF

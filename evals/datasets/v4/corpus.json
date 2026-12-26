@@ -27,7 +27,7 @@
     ],
     "status": "current"
   },
-  "it-equipment-germany.md": {
+  "it-standard-101.md": {
     "department": "it",
     "allowed_groups": [
       "all-staff"
@@ -69,7 +69,7 @@
     ],
     "status": "current"
   },
-  "it-equipment-india.md": {
+  "it-standard-102.md": {
     "department": "it",
     "allowed_groups": [
       "all-staff"
@@ -111,7 +111,7 @@
     ],
     "status": "current"
   },
-  "it-equipment-japan.md": {
+  "it-standard-103.md": {
     "department": "it",
     "allowed_groups": [
       "all-staff"
@@ -153,7 +153,7 @@
     ],
     "status": "current"
   },
-  "it-equipment-brazil.md": {
+  "it-standard-104.md": {
     "department": "it",
     "allowed_groups": [
       "all-staff"
@@ -195,7 +195,7 @@
     ],
     "status": "current"
   },
-  "it-equipment-kenya.md": {
+  "it-standard-105.md": {
     "department": "it",
     "allowed_groups": [
       "all-staff"
@@ -237,7 +237,7 @@
     ],
     "status": "current"
   },
-  "it-equipment-poland.md": {
+  "it-standard-106.md": {
     "department": "it",
     "allowed_groups": [
       "all-staff"
@@ -279,7 +279,7 @@
     ],
     "status": "current"
   },
-  "it-equipment-canada.md": {
+  "it-standard-107.md": {
     "department": "it",
     "allowed_groups": [
       "all-staff"
@@ -321,7 +321,7 @@
     ],
     "status": "current"
   },
-  "it-equipment-spain.md": {
+  "it-standard-108.md": {
     "department": "it",
     "allowed_groups": [
       "all-staff"
@@ -363,7 +363,7 @@
     ],
     "status": "current"
   },
-  "it-equipment-vietnam.md": {
+  "it-standard-109.md": {
     "department": "it",
     "allowed_groups": [
       "all-staff"
@@ -405,7 +405,7 @@
     ],
     "status": "current"
   },
-  "it-equipment-mexico.md": {
+  "it-standard-110.md": {
     "department": "it",
     "allowed_groups": [
       "all-staff"
@@ -447,7 +447,7 @@
     ],
     "status": "current"
   },
-  "it-equipment-norway.md": {
+  "it-standard-111.md": {
     "department": "it",
     "allowed_groups": [
       "all-staff"
@@ -489,7 +489,7 @@
     ],
     "status": "current"
   },
-  "it-equipment-chile.md": {
+  "it-standard-112.md": {
     "department": "it",
     "allowed_groups": [
       "all-staff"

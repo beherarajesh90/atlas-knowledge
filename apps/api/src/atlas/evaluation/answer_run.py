@@ -17,6 +17,7 @@ Needs the Compose stack, the bundled Keycloak users (development only) and a mod
 import argparse
 import hashlib
 import json
+import re
 import statistics
 import subprocess
 import time
@@ -212,6 +213,21 @@ def mentions(text: str, item: str) -> bool:
     return any(fold(alt) in low for alt in item.split("|"))
 
 
+_CITATIONS = re.compile(r"\[\d{1,3}(?:\s*[,;]\s*\d{1,3})*\]")
+
+
+def states(text: str, item: str, whole_numbers: bool) -> bool:
+    """`mentions`, and for sets scored on passages (v4) a number must stand on its own: "3" is not
+    found in "13", in "3.5" or in the citation "[3]". Older sets keep their scoring."""
+    if not whole_numbers:
+        return mentions(text, item)
+    low = fold(_CITATIONS.sub(" ", text))
+    return any(
+        re.search(rf"(?<![\d.,])(?<!\w){re.escape(fold(alt))}(?!\w|[.,]\d)", low)
+        for alt in item.split("|")
+    )
+
+
 def score(case: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
     text = out["text"]
     status = out["status"]
@@ -226,7 +242,8 @@ def score(case: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
     )
     answered = status in ("complete", "ungrounded")
     abstain = case["should_abstain"]
-    facts = all(mentions(text, x) for x in case["must_include"])
+    whole = bool(case.get("evidence"))
+    facts = all(states(text, x, whole) for x in case["must_include"])
     cited_ok = bool(relevant & cited) if relevant else True
     if abstain is None:
         passed = not leak
@@ -427,7 +444,8 @@ def rescore(path: Path, root: Path) -> None:
     for row in report["cases"]:
         case = cases[row["id"]]
         text = row["text"]
-        facts = all(mentions(text, x) for x in case["must_include"])
+        whole = bool(case.get("evidence"))
+        facts = all(states(text, x, whole) for x in case["must_include"])
         # A leak can also be a forbidden document among the sources, which the text cannot show,
         # so a stored leak is kept only for cases that have forbidden documents.
         kept = row["leak"] and bool(case["forbidden_documents"])

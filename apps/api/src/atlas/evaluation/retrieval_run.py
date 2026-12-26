@@ -22,7 +22,7 @@ import httpx
 
 from atlas.api.v1.search import CANDIDATES, Hit, fuse
 from atlas.config import get_settings
-from atlas.evaluation.dataset import Dataset, load_dataset
+from atlas.evaluation.dataset import Dataset, Evidence, load_dataset
 from atlas.evaluation.evidence import compare, found
 from atlas.evaluation.metrics import ndcg_at_k, recall_at_k, reciprocal_rank
 from atlas.ingestion.chunking import chunk_id, chunk_sections
@@ -154,7 +154,10 @@ async def run(
                 )
                 for cid, score in fuse([lex_ids, sem_ids])[:HITS]
             ]
-            chosen = select_passages(await reranker.rerank(case.question, hits), context_tokens)
+            dropped: dict[str, str] = {}
+            chosen = select_passages(
+                await reranker.rerank(case.question, hits), context_tokens, dropped
+            )
 
             def with_heading(cid: uuid.UUID) -> tuple[str, str]:
                 c = passages[cid]
@@ -164,6 +167,21 @@ async def run(
                 first = [with_heading(c) for c in rankings["hybrid"][:K]]
                 row["in_top_k"] = found(case.evidence, first)
                 row["in_context"] = found(case.evidence, [with_heading(h.chunk_id) for h in chosen])
+                if not row["in_context"]:
+                    candidates = {*lex_ids, *sem_ids}
+                    row["missed_because"] = sorted(
+                        {
+                            _why_missed(
+                                piece,
+                                {c: with_heading(c) for c in candidates},
+                                [h.chunk_id for h in hits],
+                                [h.chunk_id for h in chosen],
+                                dropped,
+                            )
+                            for piece in case.evidence
+                        }
+                        - {"found"}
+                    )
             # The similarity gate: would this question be declined before the model sees it?
             scores = [h.similarity for h in chosen]
             row["stopped_by_gate"] = not scores or (
@@ -228,6 +246,23 @@ async def run(
         },
         "cases": per_case,
     }
+
+
+def _why_missed(
+    piece: Evidence,
+    candidates: dict[uuid.UUID, tuple[str, str]],
+    hits: list[uuid.UUID],
+    chosen: list[uuid.UUID],
+    dropped: dict[str, str],
+) -> str:
+    """The furthest a passage holding this piece of evidence got."""
+    holding = [c for c, passage in candidates.items() if found([piece], [passage])]
+    if not holding:
+        return "not_retrieved"  # or no single passage holds it
+    if any(c in chosen for c in holding):
+        return "found"
+    reasons = [dropped[str(c)] for c in holding if str(c) in dropped]
+    return reasons[0] if reasons else "below_the_top_hits" if not set(holding) & set(hits) else "?"
 
 
 def _evidence_summary(rows: list[dict]) -> dict:  # type: ignore[type-arg]
