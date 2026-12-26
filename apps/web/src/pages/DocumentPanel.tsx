@@ -105,7 +105,7 @@ function Files({ doc }: { doc: Doc }) {
                 {v.status === "failed" ? <span className="muted small"> {v.error_message ?? "Processing failed."}</span> : null}
                 {v.notes.map((n) => <span key={n} className="muted small note"> {n}</span>)}
                 {v.description_model ? <span className="muted small note"> Pictures described by {v.description_model}.</span> : null}
-                {v.parser_outdated && v.is_current ? <span className="muted small note"> Read by an older version of the reader. Process again to pick up scanned pages and images.</span> : null}
+                {v.parser_outdated && v.is_current ? <span className="muted small note"> Read by an older version of the reader. Process again to use the current handling of headers, tables and scanned pages.</span> : null}
               </span>
               <span>
                 {v.is_current ? <Badge tone="success">Current</Badge>

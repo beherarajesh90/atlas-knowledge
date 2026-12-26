@@ -19,6 +19,7 @@ Version 0.2.2 ships a development stack (`docker-compose.yml`). It has been run 
 ## Things to do before you rely on it
 
 - Run `docker compose run --rm migrate` on every upgrade, after a backup (`docs/runbooks/backup-restore-and-reindex.md`), and run the restore drill once against your real backup location.
+- Upgrading to 0.3.2: PDFs need "Process again" to use the new table handling, and the reranker downloads a model at the first question. See "Upgrading to 0.3.2" in the runbook.
 - Upgrading to 0.3.1: the default search engine is now Qdrant. Either rebuild the index into it or stay on OpenSearch, following "Upgrading to 0.3.1" in the runbook.
 - Upgrading to 0.3.0 and staying on OpenSearch: rebuild the search index with `docker compose exec api python -m atlas.reindex --wipe`. Older indexes keep the old graph settings and can still answer 503 to permission changes. Search returns nothing until the rebuild reaches each document, and the new index takes more disk (227 MB before and 837 MB after, for 100,000 chunks).
 - Decide who gets which role and who is allowed to create workspaces: the first person to create a workspace becomes its admin.

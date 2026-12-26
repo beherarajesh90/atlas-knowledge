@@ -13,7 +13,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import PurePath
 
-PARSER_VERSION = "parsers-3"
+PARSER_VERSION = "parsers-4"
 MAX_PAGES = 500
 MAX_EXPANDED_BYTES = 100 * 1024 * 1024
 MAX_ZIP_ENTRIES = 10_000

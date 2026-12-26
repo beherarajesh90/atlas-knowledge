@@ -15,6 +15,7 @@ Needs the Compose stack, the bundled Keycloak users (development only) and a mod
 """
 
 import argparse
+import asyncio
 import hashlib
 import json
 import re
@@ -27,6 +28,10 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+
+from atlas.config import get_settings
+from atlas.evaluation.judge import judge_rows
+from atlas.rag.llm import make_llm
 
 KEYCLOAK = "http://127.0.0.1:8081/realms/atlas/protocol/openid-connect/token"
 API = "http://127.0.0.1:8000/api/v1"
@@ -90,6 +95,18 @@ def persona_for(groups: list[str]) -> str:
     return "engineering" if "engineering" in groups else "staff"
 
 
+def all_documents(stack: Stack) -> list[dict[str, Any]]:
+    """Every document, a page at a time: a set can hold more than one page's worth."""
+    items: list[dict[str, Any]] = []
+    cursor = ""
+    while True:
+        page = stack.call("kim", "GET", f"/documents?limit=100{cursor}")
+        items += page["items"]
+        if not page["next_cursor"]:
+            return items
+        cursor = f"&cursor={page['next_cursor']}"
+
+
 def setup(stack: Stack, root: Path, name: str, model: str | None = None) -> None:
     corpus: dict[str, dict[str, Any]] = json.loads((root / "corpus.json").read_text("utf-8"))
     me = stack.call("alice", "GET", "/me")
@@ -130,7 +147,7 @@ def setup(stack: Stack, root: Path, name: str, model: str | None = None) -> None
         for user in members:
             uid = stack.call(user, "GET", "/me")["user_id"]
             stack.call("alice", "PUT", f"/groups/{groups[group]}/members/{uid}")
-    have = {d["title"] for d in stack.call("kim", "GET", "/documents?limit=100")["items"]}
+    have = {d["title"] for d in all_documents(stack)}
     superseded = {n for n, m in corpus.items() if m["status"] == "superseded"}
     uploaded: dict[str, str] = {}
     for fname in sorted(superseded) + sorted(n for n in corpus if n not in superseded):
@@ -181,7 +198,7 @@ def setup(stack: Stack, root: Path, name: str, model: str | None = None) -> None
         stack.call("kim", "PUT", f"/documents/{doc_id}/acl", json={"grants": grants})
     deadline = time.time() + 900
     while time.time() < deadline:
-        items = stack.call("kim", "GET", "/documents?limit=100")["items"]
+        items = all_documents(stack)
         if any(d["ingest_status"] == "failed" for d in items):
             raise SystemExit("A document failed to process; see the Processing page.")
         if items and all(d["searchable"] for d in items):
@@ -293,6 +310,10 @@ def run_cases(stack: Stack, cases: list[dict[str, Any]], only: str | None) -> li
             "status": out["status"],
             "model": out.get("model"),
             "text": out["text"],
+            "question": " / ".join(case["turns"]),
+            "sources": [
+                {k: s.get(k) for k in ("title", "section", "text")} for s in out["sources"]
+            ],
             "cited": sorted({s["title"] for s in out["sources"] if s["cited"]}),
             "latency_ms": out.get("latency_ms"),
             "prompt_tokens": out.get("prompt_tokens"),
@@ -484,6 +505,7 @@ def main() -> None:
     ap.add_argument("--calibrate", action="store_true")
     ap.add_argument("--split", choices=["calibration", "report"])
     ap.add_argument("--label", default="")
+    ap.add_argument("--judge-model", help="also score faithfulness with this model")
     ap.add_argument(
         "--model",
         help="answer with this model; it must be in ATLAS_LLM_ALLOWED_MODELS on the server",
@@ -509,8 +531,11 @@ def main() -> None:
     rows = run_cases(stack, cases, args.split)
     by_id = {c["id"]: c for c in cases}
     summary = summarise(rows, by_id)
-    from atlas.config import get_settings
-
+    faithfulness = None
+    if args.judge_model:
+        judge_llm = make_llm(get_settings(), args.judge_model)
+        faithfulness = asyncio.run(judge_rows(judge_llm, rows))
+        print(json.dumps(faithfulness))
     # Take the model from the answers themselves. A question declined before any model was called
     # reports "none". Two runs against one workspace would change each other's model setting, so a
     # mixed run is refused instead of being saved under one name.
@@ -530,6 +555,7 @@ def main() -> None:
         "answer_min_similarity": get_settings().answer_min_similarity,
         "duration_s": int(time.time() - started),
         "summary": summary,
+        "faithfulness": faithfulness,
         "cases": rows,
     }
     print(json.dumps(summary["report"] if not args.split else summary["all"], indent=2))

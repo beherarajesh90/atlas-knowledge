@@ -37,15 +37,17 @@ Version 0.3.0, the measurement release (built; results and the default-backend d
 
 Version 0.3.1 (built): Qdrant became the default engine for its smaller memory footprint, with an API key (ADR 0020).
 
-Version 0.3.2, the quality release (design in `docs/design/0.3.2-quality.md`):
+Version 0.3.2, the quality release (built; design in `docs/design/0.3.2-quality.md`, decision in ADR 0021):
 
-- A harder evaluation set (v4): near-duplicate documents, questions that need a heading for context, multi-document questions, follow-up questions, and questions where two users should get different answers. An LLM-judged faithfulness score is added next to the existing string checks, which stay as the hard gate.
-- Sweeps over how many passages to retrieve, chunk size and passage order in the prompt.
-- A real reranker behind the empty hook, applied after the permission filter.
+- A harder evaluation set (v4) scored on passages, half of it held back, with a model-judged faithfulness score next to the string checks.
+- PDF running headers and footers kept once, and tables that keep their column names.
+- A reranker after the permission filter.
 - Query rewriting for follow-up questions.
+
+Deferred from 0.3.2 until a harder set can measure them:
+
 - Contextual retrieval: a short per-chunk sentence about where it sits in its document, indexed in both BM25 and vector search, optional per workspace.
-- Parsing depth: header and footer removal for PDFs, tables that stay together, token-based chunk sizes and parent-child chunks.
-- Each upgrade is kept only if it improves the v4 results.
+- Parent and child chunks, and sweeps over how many passages to send (the per-document limit first), passage order and token-based chunk sizes.
 
 ## Stage 3: Agentic mode (version 0.4.0)
 

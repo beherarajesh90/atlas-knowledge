@@ -75,6 +75,14 @@ On 2026-12-23 a wipe and rebuild of the live index took 6 seconds for 48 documen
 
 If you change the embedding model, set a new `ATLAS_INDEX_NAME` first and then rebuild. An index holds vectors from one model, and the API refuses to start using one built by another. The old index can be deleted once the new one is serving.
 
+## Upgrading to 0.3.2
+
+Back up, then `docker compose up -d --build`. There is no database change and no reindex to run.
+
+- PDFs already uploaded keep their old passages. `atlas.reindex` rebuilds the index from stored passages and does not read files again. Each such PDF is marked "Read by an older version of the reader"; open it and press "Process again".
+- A reranker is now on. It downloads about 80 MB from Hugging Face at the first question, so the machine needs to reach it once. If it cannot, answers use search's own order and the log says `rerank_failed`. Turn it off with `ATLAS_RERANKER=none`.
+- A follow-up question is now rewritten by the answering model before search, which is one more model call. Turn it off with `ATLAS_REWRITE_FOLLOW_UPS=false`.
+
 ## Upgrading to 0.3.1
 
 The default engine changed from OpenSearch to Qdrant. Pick one before starting the new version on existing data.
