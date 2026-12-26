@@ -83,7 +83,7 @@ To stay on OpenSearch, put `ATLAS_SEARCH_BACKEND=opensearch` and `COMPOSE_PROFIL
 
 To move to Qdrant:
 
-1. Remove any `ATLAS_SEARCH_BACKEND=opensearch` line from `.env` and add `ATLAS_QDRANT_API_KEY=` with a long random value.
+1. Remove the `ATLAS_SEARCH_BACKEND=opensearch` and `COMPOSE_PROFILES=opensearch` lines from `.env` if they are there, and add `ATLAS_QDRANT_API_KEY=` with a long random value.
 2. `docker compose up -d --build`.
 3. `docker compose exec api python -m atlas.reindex --wipe`. Do this before anyone uploads or asks questions. Until it finishes, search misses documents, and the `search_index_empty` warning on `/health/ready` goes away after the first document even while others are still missing.
 4. `docker compose --profile opensearch stop opensearch`. Its container keeps running until you do.

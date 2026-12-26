@@ -2,7 +2,7 @@
 
 This maps every topic in a set of RAG foundations notes to what the project does today, and says what to build next and how to check that it helped. It is a working plan. Nothing here is built unless the "Today" column says so.
 
-A note on the stack. The notes teach Qdrant. Atlas uses OpenSearch, which does the same jobs: an index is a collection, a chunk document is a point, and its fields are the payload. Both use HNSW. We keep OpenSearch because it also gives us BM25 in the same query, and nothing in the notes argues for switching.
+A note on the stack. The notes teach Qdrant, and since version 0.3.1 it is the default engine here too, with OpenSearch still supported (ADR 0019 and 0020).
 
 ## Already built
 
@@ -15,10 +15,10 @@ A note on the stack. The notes teach Qdrant. Atlas uses OpenSearch, which does t
 | Embeddings, dimensions | `BAAI/bge-small-en-v1.5`, 384 numbers per chunk, normalised. |
 | Document and query embeddings | Separate `embed_documents` and `embed_query`; the query path uses fastembed's `query_embed`. |
 | Same model for both sides | The index records its embedding model and refuses a different one. A new model needs a new index and `python -m atlas.reindex`. |
-| Cosine similarity | `cosinesimil` space, scores mapped to 0..1 so higher is always better. |
-| HNSW | OpenSearch Lucene engine, default `m` and `ef_construction`. Not tuned and not measured. |
+| Cosine similarity | Cosine distance, scores mapped to 0..1 so higher is always better. |
+| HNSW | Tuned and measured against exact search on up to 200,000 generated chunks, on both engines (ADR 0019). |
 | Top-K | Search returns up to 25 hits; answers use a token budget over de-duplicated passages. |
-| Filtering with vector search | Tenant and principal filters sit inside the k-NN clause, with a Postgres recheck. This is the strongest part of the project. |
+| Filtering with vector search | Tenant and principal filters sit inside the vector search, with a Postgres recheck. This is the strongest part of the project. |
 | Hybrid search | BM25 and vector results fused by reciprocal rank (`api/v1/search.py`). |
 | Evaluation | Recall@K, MRR, nDCG on retrieval; pass rates, citation and leak checks on answers. |
 | Enterprise and multi-tenant RAG | Row-level security, ACL filters, adversarial tests, audit log. |
@@ -27,7 +27,7 @@ A note on the stack. The notes teach Qdrant. Atlas uses OpenSearch, which does t
 
 ### 1. Measure what we only assume
 
-The notes say again and again to measure instead of guess. We haven't measured several things.
+The notes say again and again to measure instead of guess. Version 0.3.0 did the first four items below (ADR 0019). The K, chunk size and passage order sweeps are still open and belong to 0.3.2.
 
 **ANN recall against exact search.** Build a check that runs the same queries through OpenSearch's approximate k-NN and through brute force, and reports recall@K. `MemoryIndex` already does brute force with the same filter rules, so the baseline exists. At 160 passages the answer will be 1.0 and prove nothing, so the check needs a synthetic corpus of 50,000 to 200,000 chunks. Generate it with the hash embedder or random unit vectors, plus ACLs that look like real ones.
 

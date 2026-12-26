@@ -39,7 +39,7 @@ The clear cost is search time for a caller who sees about a quarter of the docum
 
 ADR 0019 left its cause open. Identifiers typed as words ("session timeout minutes") were in the top 5 for 81% of cases on Qdrant and 87% on OpenSearch.
 
-It is a tie-break. Such a query matches hundreds of chunks with the same word counts. The chunk that holds the identifier is about three words longer than the rest (123 against 120), because it holds the identifier too. Qdrant's BM25 uses the exact length, so that chunk ranks below every equal match. OpenSearch's Lucene stores length coarsely, so they stay level. With length weighting switched off (`b=0`) Qdrant scores 86.8%, the same as OpenSearch. Any weight above zero scores 81.3% (`qdrant-100k-keyword-length-weight.json`).
+It is a tie-break. Such a query matches hundreds of chunks with the same word counts. The chunk that holds the identifier is about three words longer than the rest (123 against 120), because it holds the identifier too. Qdrant's BM25 uses the exact length, so that chunk ranks below every equal match. OpenSearch's Lucene stores length coarsely, so they stay level. With length weighting switched off (`b=0`) Qdrant scores 86.8%, the same as OpenSearch. Each other weight tried (0.1, 0.3 and 0.75) scored 81.3%; that sweep searched the passage text only, without the permission filter, so it differs a little from the 81.0% above (`qdrant-100k-keyword-length-weight.json`).
 
 `b` stays at the usual 0.75. Changing how every keyword search treats length, to win a test whose candidates are otherwise identical, is not a good trade. A second keyword route with our own sparse vectors, proposed in ADR 0019, was not built: with the same BM25 it would have the same tie.
 
