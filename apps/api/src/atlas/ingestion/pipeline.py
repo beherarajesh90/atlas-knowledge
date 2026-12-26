@@ -16,14 +16,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from atlas.config import get_settings
 from atlas.db.session import request_session
-from atlas.ingestion.chunking import chunk_id, chunk_sections
+from atlas.ingestion.chunking import chunk_id, chunk_sections, opening_of
 from atlas.ingestion.describe import describe_pictures
 from atlas.ingestion.index import IndexedChunk
 from atlas.ingestion.outbox import document_principals, notify_index
 from atlas.ingestion.parser_client import parse_document
 from atlas.ingestion.parsers import PARSER_VERSION, ParseError
 from atlas.ingestion.runtime import Runtime
-from atlas.rag.surroundings import opening_of
 
 log = structlog.get_logger()
 

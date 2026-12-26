@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from atlas.api.v1.search import Hit
+from atlas.ingestion.chunking import opening_of
 from atlas.rag.context import CHARS_PER_TOKEN
 
 MAX_OVERLAP = 300
@@ -76,11 +77,6 @@ def widen(
                 body = join(body, near[1]) if body else near[1]
         out.append(hit.model_copy(update={"text": body}) if body else hit)
     return out
-
-
-def opening_of(body: str, characters: int) -> str:
-    """The first words of a document, from its first passage."""
-    return " ".join(body.split())[:characters]
 
 
 async def with_neighbours(db: AsyncSession, chosen: list[Hit], budget: int) -> list[Hit]:

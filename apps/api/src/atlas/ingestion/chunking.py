@@ -75,6 +75,11 @@ def _tail(text: str) -> str:
     return cut[space + 1 :] if space != -1 else cut
 
 
+def opening_of(body: str, characters: int) -> str:
+    """The first words of a document, from its first passage."""
+    return " ".join(body.split())[:characters]
+
+
 def chunk_sections(sections: list[Section]) -> list[Chunk]:
     chunks: list[Chunk] = []
     for sec in sections:

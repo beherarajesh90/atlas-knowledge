@@ -26,11 +26,11 @@ from sqlalchemy.pool import NullPool
 
 from atlas.config import get_settings
 from atlas.db.session import request_session
+from atlas.ingestion.chunking import opening_of
 from atlas.ingestion.index import IndexedChunk
 from atlas.ingestion.outbox import document_principals
 from atlas.ingestion.runtime import Runtime, build_runtime
 from atlas.observability.logging import configure_logging
-from atlas.rag.surroundings import opening_of
 
 log = structlog.get_logger()
 EMBED_BATCH = 64

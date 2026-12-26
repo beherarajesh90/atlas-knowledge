@@ -172,13 +172,16 @@ async def prepare(
         # The searched text, not the bare question: "and in India?" alone says too little.
         results = await search_chunks(db, rt, ctx, query, settings.hits_wanted)
         # When search indexes the opening line, the reranker has to read it too.
-        read_opening = settings.index_opening_chars and settings.answer_opening_chars
-        if read_opening:
-            results = await with_openings(db, results, settings.answer_opening_chars)
+        read = results
+        if settings.index_opening_chars:
+            read = await with_openings(db, results, settings.index_opening_chars)
         try:
             hits = await asyncio.wait_for(
-                rt.reranker.rerank(query, results), settings.rerank_timeout_seconds
+                rt.reranker.rerank(query, read), settings.rerank_timeout_seconds
             )
+            # The order is the reranker's; the text stays the passage's own.
+            own = {h.chunk_id: h for h in results}
+            hits = [own[h.chunk_id] for h in hits]
         except Exception as exc:  # a model that cannot load must not stop answers
             log.warning("rerank_failed", error=type(exc).__name__)
             hits = results[: settings.search_hits]
@@ -192,7 +195,7 @@ async def prepare(
             chosen = group_by_document(chosen)
         if settings.answer_with_neighbours:
             chosen = await with_neighbours(db, chosen, 2 * settings.answer_context_tokens)
-        if settings.answer_opening_chars and not read_opening:
+        if settings.answer_opening_chars:
             chosen = await with_openings(db, chosen, settings.answer_opening_chars)
         sources = [
             Source(
