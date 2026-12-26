@@ -48,7 +48,7 @@ async def reindex_document(
         rows = (
             await db.execute(
                 text(
-                    "SELECT id, ordinal, text, section FROM chunks"
+                    "SELECT id, ordinal, text, section, extraction FROM chunks"
                     " WHERE version_id = :v AND tenant_id = app_tenant() ORDER BY ordinal"
                 ),
                 {"v": version_id},
@@ -59,11 +59,14 @@ async def reindex_document(
         return 0
     # The same input the ingestion used, so a rebuilt vector equals the original.
     characters = (rt.settings or get_settings()).index_opening_chars
-    opening = opening_of(rows[0][2], characters)
-    indexed_text = [indexed_body(body, o, opening) for _id, o, body, _s in rows]
+    # As in ingestion: only the document's own first passage, never a picture description.
+    first = rows[0]
+    own_words = first.ordinal == 0 and first.extraction != "described"
+    opening = opening_of(first.text, characters) if own_words else ""
+    indexed_text = [indexed_body(body, o, opening) for _id, o, body, _s, _x in rows]
     inputs = [
         embed_input(section, body)
-        for (_id, _o, _t, section), body in zip(rows, indexed_text, strict=True)
+        for (_id, _o, _t, section, _x), body in zip(rows, indexed_text, strict=True)
     ]
     vectors: list[list[float]] = []
     for i in range(0, len(inputs), EMBED_BATCH):
@@ -81,7 +84,7 @@ async def reindex_document(
                 principals=principals,
                 embedding=vec,
             )
-            for (chunk_pk, ordinal, _body, section), indexed, vec in zip(
+            for (chunk_pk, ordinal, _body, section, _x), indexed, vec in zip(
                 rows, indexed_text, vectors, strict=True
             )
         ]

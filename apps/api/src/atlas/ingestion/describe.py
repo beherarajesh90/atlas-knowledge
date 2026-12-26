@@ -234,6 +234,7 @@ async def _store(
             await db.execute(
                 text(
                     "SELECT text FROM chunks WHERE version_id = :v AND ordinal = 0"
+                    " AND extraction IS DISTINCT FROM 'described'"
                     " AND tenant_id = app_tenant()"
                 ),
                 {"v": version_id},

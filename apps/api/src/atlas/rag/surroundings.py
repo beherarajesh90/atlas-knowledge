@@ -91,6 +91,10 @@ async def with_neighbours(db: AsyncSession, chosen: list[Hit], budget: int) -> l
             " FROM chunks own JOIN chunks near ON near.version_id = own.version_id"
             " AND near.tenant_id = own.tenant_id"
             " AND near.ordinal BETWEEN own.ordinal - 1 AND own.ordinal + 1"
+            # A picture description is a model's words, so it is never added to a passage, and
+            # a passage that is one is not widened.
+            " AND near.extraction IS DISTINCT FROM 'described'"
+            " AND own.extraction IS DISTINCT FROM 'described'"
             " WHERE own.id = ANY(:ids) AND own.tenant_id = app_tenant()"
         ),
         {"ids": [h.chunk_id for h in chosen]},
@@ -125,7 +129,7 @@ async def with_openings(db: AsyncSession, chosen: list[Hit], characters: int) ->
         text(
             "SELECT own.id, first.text FROM chunks own JOIN chunks first"
             " ON first.version_id = own.version_id AND first.tenant_id = own.tenant_id"
-            " AND first.ordinal = 0"
+            " AND first.ordinal = 0 AND first.extraction IS DISTINCT FROM 'described'"
             " WHERE own.id = ANY(:ids) AND own.tenant_id = app_tenant()"
         ),
         {"ids": [h.chunk_id for h in chosen]},

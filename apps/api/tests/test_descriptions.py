@@ -5,10 +5,14 @@ from sqlalchemy import text
 
 pytest.importorskip("pypdfium2")
 
+from atlas.api.v1.search import Hit  # noqa: E402
 from atlas.config import get_settings  # noqa: E402
 from atlas.db.session import request_session  # noqa: E402
+from atlas.ingestion.index import MemoryIndex  # noqa: E402
 from atlas.rag.llm import LLMError  # noqa: E402
+from atlas.rag.surroundings import with_neighbours, with_openings  # noqa: E402
 from atlas.rag.vision import FakeDescriber  # noqa: E402
+from atlas.reindex import reindex_all  # noqa: E402
 from helpers import add_member, make_workspace  # noqa: E402
 from test_extracted_text import ingest, text_of, upload  # noqa: E402
 from test_ocr import merge  # noqa: E402
@@ -306,3 +310,38 @@ async def test_a_job_out_of_time_notes_the_pictures_it_did_not_reach(  # type: i
     out = await passages(org, body)
     assert runtime.describer.calls == []  # type: ignore[union-attr]
     assert out["notes"] == ["1 pictures were not described (it took too long)."]
+
+
+async def test_a_rebuild_indexes_descriptions_as_the_upload_did(
+    engine, runtime, org, words
+) -> None:  # type: ignore[no-untyped-def]
+    await switch(org)
+    runtime.index = MemoryIndex()
+    pdf = merge(pdf_with_picture(REPORT, chart(1)), pdf_with_picture(REPORT, chart(2)))
+    body = await ready(engine, runtime, org, pdf)
+    kinds = [p["extraction"] for p in (await passages(org, body))["passages"]]
+    assert kinds.count("described") == 2
+    before = {i: c.text for i, c in runtime.index.docs.items()}
+    runtime.index = MemoryIndex()
+    await reindex_all(engine, runtime)
+    assert {i: c.text for i, c in runtime.index.docs.items()} == before
+
+    async with request_session(engine, tenant_id=org["tenant"]) as db:
+        described = (
+            await db.execute(text("SELECT id, text FROM chunks WHERE extraction = 'described'"))
+        ).all()
+        hits = [
+            Hit(
+                chunk_id=row.id,
+                document_id=body["document_id"],
+                document_title="report",
+                section=None,
+                page=None,
+                text=row.text,
+                score=1.0,
+            )
+            for row in described
+        ]
+        assert await with_neighbours(db, hits, 10_000) == hits
+        opened = await with_openings(db, hits, 200)
+    assert all(h.text.startswith(f"(The document begins: {REPORT[:20]}") for h in opened)

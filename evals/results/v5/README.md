@@ -20,7 +20,7 @@ No run showed a passage the caller may not see, and none answered a question tha
 | Kind | 0.3.2 to final |
 |---|---|
 | Country or audience stated elsewhere in the document | 0 to 18 of 18 |
-| Figure whose meaning is in another passage | 0 to 4 of 12 |
+| Figure whose meaning is in another passage | 0 to 4 of 12 (the judge called 2 of the 4 unsupported) |
 | Several places in one document | 6 to 12 of 12 |
 | Rows deep in a long table | 14 to 13 of 16 |
 
@@ -38,6 +38,8 @@ Retrieval on the same half, every needed piece among what the model reads: 0.670
 | The document's first 200 characters shown above its passages | 73 | 13 / 1 | yes |
 | Neighbouring passages, prose only | 76 | 4 / 1 | yes |
 | The same 200 characters in what search indexes | 84 | 10 / 2 | yes |
+
+The rows up to 84 and the v4 figures were measured before a last fix to how neighbouring passages are joined, and 84 before v4's documents shared the index, so 84 against 81 isn't a clean comparison. The held-back one is.
 
 Two candidates were judged on retrieval, and neither is kept: the title and opening added to the search text (0.761, the same as without), and a sentence per passage written by a model (0.750). Without neighbouring passages the final settings scored 81, against 84 with them.
 
