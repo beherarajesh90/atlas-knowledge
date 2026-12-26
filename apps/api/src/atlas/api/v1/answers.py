@@ -46,6 +46,8 @@ class SourceOut(BaseModel):
     text: str | None
     similarity: float | None
     cited: bool = False
+    # What the model read for this source, when more than `text`. Not kept with the history.
+    context: str | None = None
 
 
 class AnswerOut(BaseModel):

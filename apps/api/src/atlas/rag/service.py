@@ -92,6 +92,7 @@ def source_event(s: Source) -> dict[str, Any]:
         "section": s.section,
         "page": s.page,
         "text": s.text,
+        "context": s.context,
         "similarity": s.similarity,
     }
 
@@ -193,6 +194,7 @@ async def prepare(
         )
         if settings.answer_group_by_document:
             chosen = group_by_document(chosen)
+        passage = {h.chunk_id: h.text for h in chosen}
         if settings.answer_with_neighbours:
             chosen = await with_neighbours(db, chosen, 2 * settings.answer_context_tokens)
         if settings.answer_opening_chars:
@@ -205,9 +207,10 @@ async def prepare(
                 title=h.document_title,
                 section=h.section,
                 page=h.page,
-                text=h.text,
+                text=passage[h.chunk_id],
                 score=h.score,
                 similarity=h.similarity,
+                context=h.text if h.text != passage[h.chunk_id] else None,
             )
             for i, h in enumerate(chosen)
         ]
@@ -238,7 +241,7 @@ async def prepare(
         model=limits.model,
         pricing=pricing_from(settings),
         prompt_chars=len(question)
-        + sum(len(s.text) for s in sources)
+        + sum(len(s.context or s.text) for s in sources)
         + sum(len(m.content) for m in history),
     )
 

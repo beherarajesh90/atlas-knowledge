@@ -26,7 +26,7 @@ from sqlalchemy.pool import NullPool
 
 from atlas.config import get_settings
 from atlas.db.session import request_session
-from atlas.ingestion.chunking import opening_of
+from atlas.ingestion.chunking import embed_input, indexed_body, opening_of
 from atlas.ingestion.index import IndexedChunk
 from atlas.ingestion.outbox import document_principals
 from atlas.ingestion.runtime import Runtime, build_runtime
@@ -59,10 +59,10 @@ async def reindex_document(
         return 0
     # The same input the ingestion used, so a rebuilt vector equals the original.
     characters = (rt.settings or get_settings()).index_opening_chars
-    opening = opening_of(rows[0][2], characters) if characters else ""
-    indexed_text = [f"{opening}\n{body}" if opening and o else body for _id, o, body, _s in rows]
+    opening = opening_of(rows[0][2], characters)
+    indexed_text = [indexed_body(body, o, opening) for _id, o, body, _s in rows]
     inputs = [
-        f"{section}\n{body}" if section else body
+        embed_input(section, body)
         for (_id, _o, _t, section), body in zip(rows, indexed_text, strict=True)
     ]
     vectors: list[list[float]] = []

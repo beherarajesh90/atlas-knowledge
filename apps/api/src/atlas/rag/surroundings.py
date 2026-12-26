@@ -15,13 +15,16 @@ from atlas.ingestion.chunking import opening_of
 from atlas.rag.context import CHARS_PER_TOKEN
 
 MAX_OVERLAP = 300
+# Shorter matches are chance: "limit 1" and "12 days" share a "1" and nothing was repeated.
+MIN_OVERLAP = 20
 
 Row = tuple[uuid.UUID, int, str | None, str]  # version, ordinal, section, text
 
 
 def join(first: str, second: str) -> str:
     """Two passages that follow each other, without the words the chunker repeated."""
-    for size in range(min(len(first), len(second), MAX_OVERLAP), 0, -1):
+    longest = min(len(first), len(second), MAX_OVERLAP)
+    for size in range(longest, MIN_OVERLAP - 1, -1):
         if first.endswith(second[:size]):
             return first + second[size:]
     return f"{first}\n{second}"
@@ -102,8 +105,20 @@ async def with_neighbours(db: AsyncSession, chosen: list[Hit], budget: int) -> l
     return widen(chosen, places, list(rows.values()), budget)
 
 
+def add_openings(chosen: list[Hit], openings: dict[uuid.UUID, str]) -> list[Hit]:
+    """Puts the start of its document above each passage, marked as that. `openings` is by
+    passage id; a passage that itself starts the document gets nothing."""
+    out = []
+    for h in chosen:
+        opening = openings.get(h.chunk_id)
+        if opening and not " ".join(h.text.split()).startswith(opening[:80]):
+            h = h.model_copy(update={"text": f"(The document begins: {opening})\n{h.text}"})
+        out.append(h)
+    return out
+
+
 async def with_openings(db: AsyncSession, chosen: list[Hit], characters: int) -> list[Hit]:
-    """Puts the start of the document above each passage, marked as that."""
+    """`add_openings` with the openings read from the database."""
     if not chosen:
         return chosen
     found = await db.execute(
@@ -116,10 +131,4 @@ async def with_openings(db: AsyncSession, chosen: list[Hit], characters: int) ->
         {"ids": [h.chunk_id for h in chosen]},
     )
     openings = {i: opening_of(body, characters) for i, body in found}
-    out = []
-    for h in chosen:
-        opening = openings.get(h.chunk_id)
-        if opening and not " ".join(h.text.split()).startswith(opening[:80]):
-            h = h.model_copy(update={"text": f"(The document begins: {opening})\n{h.text}"})
-        out.append(h)
-    return out
+    return add_openings(chosen, openings)

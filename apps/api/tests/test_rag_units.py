@@ -9,6 +9,7 @@ import pytest
 
 from atlas.api.v1.search import Hit
 from atlas.config import Settings
+from atlas.ingestion.chunking import indexed_body, opening_of
 from atlas.rag.citations import check, is_abstention
 from atlas.rag.context import (
     MAX_PASSAGES,
@@ -26,7 +27,7 @@ from atlas.rag.llm import (
     collect,
 )
 from atlas.rag.prompt import Source, build_messages, evidence_block
-from atlas.rag.surroundings import widen
+from atlas.rag.surroundings import join, widen
 
 
 def test_unknown_citation_numbers_are_removed() -> None:
@@ -319,8 +320,8 @@ def test_neighbours_join_in_document_order_and_stay_under_their_heading() -> Non
     doc, version = uuid.uuid4(), uuid.uuid4()
     rows = [
         (version, 0, "Other", "a different heading"),
-        (version, 1, "Limits", "The rule is about lockers. It goes on and"),
-        (version, 2, "Limits", "It goes on and then ends. The limit is 9 days."),
+        (version, 1, "Limits", "The rule is about lockers. It goes on and on and"),
+        (version, 2, "Limits", "It goes on and on and then ends. The limit is 9 days."),
         (version, 3, "Limits", "Another rule."),
     ]
     later = _hit("The limit is 9 days.", doc=doc)
@@ -328,7 +329,7 @@ def test_neighbours_join_in_document_order_and_stay_under_their_heading() -> Non
     places = {later.chunk_id: rows[2], earlier.chunk_id: rows[1]}
     widened = widen([later, earlier], places, rows, 10_000)
     assert [h.chunk_id for h in widened] == [later.chunk_id]
-    assert widened[0].text.count("It goes on and") == 1
+    assert widened[0].text.count("It goes on and on and") == 1
     assert widened[0].text.index("lockers") < widened[0].text.index("9 days")
     assert "different heading" not in widened[0].text
     assert widen([later], places, rows, 0)[0].text == rows[2][3]
@@ -342,3 +343,17 @@ def test_table_blocks_are_not_widened() -> None:
     ]
     row = _hit(rows[0][3])
     assert widen([row], {row.chunk_id: rows[0]}, rows, 10_000)[0].text == rows[0][3]
+
+
+def test_passages_that_only_share_a_letter_are_not_glued() -> None:
+    assert join("the limit 1", "12 days") == "the limit 1\n12 days"
+    repeated = "a sentence long enough to count. "
+    assert join("First. " + repeated, repeated + "Then more.") == f"First. {repeated}Then more."
+
+
+def test_the_search_text_of_a_passage_follows_one_rule() -> None:
+    opening = opening_of("This applies to  staff in Peru.\nMore.", 25)
+    assert opening == "This applies to staff in "
+    assert indexed_body("A figure.", 3, opening) == f"{opening}\nA figure."
+    assert indexed_body("This applies", 0, opening) == "This applies"
+    assert opening_of("anything", 0) == ""

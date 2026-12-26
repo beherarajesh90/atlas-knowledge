@@ -8,6 +8,7 @@ import psycopg
 import pytest
 from sqlalchemy import text
 
+from atlas.api.v1.search import Hit
 from atlas.auth.deps import RequestContext
 from atlas.config import get_settings
 from atlas.db.session import request_session
@@ -15,6 +16,7 @@ from atlas.ingestion.pipeline import relay_outbox
 from atlas.rag.llm import FakeLLM, Usage
 from atlas.rag.prompt import ABSTAIN_TEXT, WITHHELD_TEXT
 from atlas.rag.service import prepare_and_stream
+from atlas.rag.surroundings import with_neighbours, with_openings
 from helpers import add_member, make_workspace
 from test_ingestion_api import ingest, upload
 
@@ -658,3 +660,40 @@ async def test_a_reranker_can_reorder_what_the_model_sees(engine, runtime, org) 
     runtime.reranker = Reverse()
     assert (await ask(org["kim"], t)).status_code == 200
     assert seen == [QUESTION]
+
+
+async def test_surroundings_come_from_the_same_document_and_workspace_only(  # type: ignore[no-untyped-def]
+    engine, runtime, org, actor
+) -> None:
+    def paragraphs(word: str) -> bytes:
+        parts = [f"{word} part {n}. " + f"filler {word} {n} " * 60 for n in range(4)]
+        return ("# Rules\n\n## Limits\n\n" + "\n\n".join(parts)).encode()
+
+    body = await doc_ready(engine, runtime, org, name="a.md", data=paragraphs("mine"), title="A")
+    await doc_ready(engine, runtime, org, name="b.md", data=paragraphs("other"), title="B")
+    async with request_session(engine, tenant_id=org["tenant"]) as db:
+        rows = (
+            await db.execute(
+                text("SELECT id, text FROM chunks WHERE document_id = :d ORDER BY ordinal"),
+                {"d": body["document_id"]},
+            )
+        ).all()
+        hit = Hit(
+            chunk_id=rows[2].id,
+            document_id=body["document_id"],
+            document_title="A",
+            section=None,
+            page=None,
+            text=rows[2].text,
+            score=1.0,
+        )
+        wider = (await with_neighbours(db, [hit], 10_000))[0]
+        opened = (await with_openings(db, [hit], 40))[0]
+    assert "mine part 1." in wider.text and "mine part 3." in wider.text
+    assert "other" not in wider.text
+    assert opened.text.startswith("(The document begins: ") and "mine part 0." in opened.text
+
+    elsewhere = await make_workspace(actor("alice"), "Globex")
+    async with request_session(engine, tenant_id=elsewhere) as db:
+        assert (await with_neighbours(db, [hit], 10_000)) == [hit]
+        assert (await with_openings(db, [hit], 40)) == [hit]

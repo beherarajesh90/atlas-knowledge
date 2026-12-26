@@ -320,7 +320,13 @@ def run_cases(stack: Stack, cases: list[dict[str, Any]], only: str | None) -> li
             "question": case["turns"][-1],
             "earlier": case["turns"][:-1],
             "sources": [
-                {k: s.get(k) for k in ("title", "section", "text")} for s in out["sources"]
+                # The judge has to see everything the model was shown.
+                {
+                    "title": s.get("title"),
+                    "section": s.get("section"),
+                    "text": s.get("context") or s.get("text"),
+                }
+                for s in out["sources"]
             ],
             "cited": sorted({s["title"] for s in out["sources"] if s["cited"]}),
             "latency_ms": out.get("latency_ms"),

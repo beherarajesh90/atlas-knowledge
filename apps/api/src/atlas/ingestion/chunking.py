@@ -80,6 +80,16 @@ def opening_of(body: str, characters: int) -> str:
     return " ".join(body.split())[:characters]
 
 
+def indexed_body(body: str, ordinal: int, opening: str) -> str:
+    """A passage as search reads it. The first passage already is the opening."""
+    return f"{opening}\n{body}" if opening and ordinal else body
+
+
+def embed_input(section: str | None, body: str) -> str:
+    """Headings go into the embedded text so a passage keeps its context in vector space."""
+    return f"{section}\n{body}" if section else body
+
+
 def chunk_sections(sections: list[Section]) -> list[Chunk]:
     chunks: list[Chunk] = []
     for sec in sections:

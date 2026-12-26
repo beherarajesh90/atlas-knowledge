@@ -42,6 +42,8 @@ class Source:
     text: str
     score: float
     similarity: float | None
+    # What the model was shown, when that is more than the passage: its opening and neighbours.
+    context: str | None = None
 
 
 _TAGS = re.compile(r"</?\s*(passages?|question)\b[^>]*>", re.IGNORECASE)
@@ -57,7 +59,7 @@ def evidence_block(sources: list[Source]) -> str:
     for s in sources:
         where = " > ".join(x for x in [_clean(s.title), _clean(s.section or "")] if x)
         page = f", page {s.page}" if s.page else ""
-        parts.append(f"[{s.n}] {where}{page}\n{_clean(s.text).strip()}")
+        parts.append(f"[{s.n}] {where}{page}\n{_clean(s.context or s.text).strip()}")
     return "<passages>\n" + "\n\n".join(parts) + "\n</passages>"
 
 

@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from atlas.config import get_settings
 from atlas.db.session import request_session
-from atlas.ingestion.chunking import chunk_id, chunk_sections, opening_of
+from atlas.ingestion.chunking import chunk_id, chunk_sections, embed_input, indexed_body, opening_of
 from atlas.ingestion.describe import describe_pictures
 from atlas.ingestion.index import IndexedChunk
 from atlas.ingestion.outbox import document_principals, notify_index
@@ -227,17 +227,9 @@ async def _run(
         deadline=deadline,
     )
     chunks = chunk_sections(parsed.sections)
-    # Headings go into the embedded text so a passage keeps its context in vector space.
-    opening = (
-        opening_of(chunks[0].text, settings.index_opening_chars)
-        if chunks and settings.index_opening_chars
-        else ""
-    )
-    indexed_text = [f"{opening}\n{c.text}" if opening and c.ordinal else c.text for c in chunks]
-    inputs = [
-        f"{c.section}\n{body}" if c.section else body
-        for c, body in zip(chunks, indexed_text, strict=True)
-    ]
+    opening = opening_of(chunks[0].text, settings.index_opening_chars) if chunks else ""
+    indexed_text = [indexed_body(c.text, c.ordinal, opening) for c in chunks]
+    inputs = [embed_input(c.section, body) for c, body in zip(chunks, indexed_text, strict=True)]
     vectors: list[list[float]] = []
     for i in range(0, len(inputs), EMBED_BATCH):
         await _renew(engine, tenant_id, job_id, attempt)

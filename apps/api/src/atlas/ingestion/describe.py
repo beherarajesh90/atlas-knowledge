@@ -13,9 +13,9 @@ import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from atlas.config import Settings
+from atlas.config import Settings, get_settings
 from atlas.db.session import request_session
-from atlas.ingestion.chunking import chunk_id
+from atlas.ingestion.chunking import chunk_id, indexed_body, opening_of
 from atlas.ingestion.index import IndexedChunk
 from atlas.ingestion.outbox import document_principals, notify_index
 from atlas.ingestion.parser_client import ParserUnavailable, extract_pictures
@@ -228,7 +228,21 @@ async def _store(
     if not written:
         await _add_notes(engine, tenant_id, version_id, notes, None)
         return
-    vectors = await rt.embedder.embed_documents([t for _, t in written])
+    characters = (rt.settings or get_settings()).index_opening_chars
+    async with request_session(engine, tenant_id=tenant_id) as db:
+        first = (
+            await db.execute(
+                text(
+                    "SELECT text FROM chunks WHERE version_id = :v AND ordinal = 0"
+                    " AND tenant_id = app_tenant()"
+                ),
+                {"v": version_id},
+            )
+        ).scalar_one_or_none()
+    opening = opening_of(first or "", characters)
+    # A description never is ordinal 0 when there is an opening to take from ordinal 0.
+    search_text = [indexed_body(body, 1, opening) for _, body in written]
+    vectors = await rt.embedder.embed_documents(search_text)
     async with request_session(engine, tenant_id=tenant_id) as db:
         current = (
             await db.execute(
@@ -252,7 +266,9 @@ async def _store(
         ).scalar_one()
         principals = await document_principals(db, document_id)
         indexed: list[IndexedChunk] = []
-        for offset, ((page, body), vec) in enumerate(zip(written, vectors, strict=True)):
+        for offset, ((page, body), read, vec) in enumerate(
+            zip(written, search_text, vectors, strict=True)
+        ):
             ordinal = int(start) + offset
             cid = chunk_id(version_id, ordinal, body)
             await db.execute(
@@ -270,7 +286,7 @@ async def _store(
                     document_id=document_id,
                     version_id=version_id,
                     ordinal=ordinal,
-                    text=body,
+                    text=read,
                     section=None,
                     principals=principals,
                     embedding=vec,
