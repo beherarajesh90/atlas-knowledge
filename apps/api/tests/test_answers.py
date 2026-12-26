@@ -12,7 +12,7 @@ from atlas.auth.deps import RequestContext
 from atlas.config import get_settings
 from atlas.db.session import request_session
 from atlas.ingestion.pipeline import relay_outbox
-from atlas.rag.llm import FakeLLM
+from atlas.rag.llm import FakeLLM, Usage
 from atlas.rag.prompt import ABSTAIN_TEXT, WITHHELD_TEXT
 from atlas.rag.service import prepare_and_stream
 from helpers import add_member, make_workspace
@@ -596,6 +596,53 @@ async def test_cancelling_the_serving_task_records_a_cancelled_answer(engine, ru
     await asyncio.sleep(0.3)  # the save runs in a task the cancellation cannot interrupt
     convo = (await org["kim"].call("GET", f"/conversations/{prep.conversation_id}", t)).json()
     assert convo["messages"][-1]["status"] == "cancelled"
+
+
+async def test_a_follow_up_is_searched_as_the_question_the_model_rewrote(  # type: ignore[no-untyped-def]
+    engine, runtime, org
+) -> None:
+    """Only the caller's earlier question is sent, and the rewrite's tokens are counted."""
+    t = org["tenant"]
+    await doc_ready(engine, runtime, org)
+    searched: list[str] = []
+    asked: list[str] = []
+
+    class Model(FakeLLM):
+        async def stream(self, messages):  # type: ignore[no-untyped-def]
+            if "You rewrite" in messages[0].content:
+                asked.append(messages[-1].content)
+                yield "How many days of annual leave are there?"
+                yield Usage(1000, 10)
+                return
+            async for item in super().stream(messages):
+                yield item
+
+    class Recording:
+        async def rerank(self, query, hits):  # type: ignore[no-untyped-def]
+            searched.append(query)
+            return hits
+
+    runtime.llm, runtime.reranker = Model(), Recording()
+    settings = get_settings()
+    settings.rewrite_follow_ups = True
+    try:
+        first = (await ask(org["kim"], t)).json()
+        assert asked == []
+        second = await ask(
+            org["kim"], t, question="And then?", conversation_id=first["conversation_id"]
+        )
+        assert second.status_code == 200, second.text
+    finally:
+        settings.rewrite_follow_ups = False
+    assert searched[-1] == "How many days of annual leave are there?"
+    assert QUESTION in asked[0] and "25 days" not in asked[0]
+    async with request_session(engine, tenant_id=t) as db:
+        counts = (
+            (await db.execute(text("SELECT prompt_tokens FROM usage_events ORDER BY created_at")))
+            .scalars()
+            .all()
+        )
+    assert counts[-1] >= 1000 > counts[0]
 
 
 async def test_a_reranker_can_reorder_what_the_model_sees(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]

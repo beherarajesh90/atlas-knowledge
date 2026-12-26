@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     # Results taken from search before passages are chosen; more when a reranker sorts them.
     search_hits: int = Field(12, ge=1, le=50)
     rerank_hits: int = Field(24, ge=1, le=50)
+    # Ask the answering model to turn a follow-up into a question that can be searched on its own.
+    rewrite_follow_ups: bool = False
+    rewrite_timeout_seconds: float = 10.0
     index_name: str = "atlas-chunks-v1"
     max_upload_bytes: int = 20 * 1024 * 1024
 

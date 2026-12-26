@@ -42,6 +42,9 @@ x-api-env: &api-env
   # "local" sorts search results with a small cross-encoder (about 80 MB, downloaded at the first
   # question) before passages are chosen. "none" keeps search's own order.
   ATLAS_RERANKER: ${ATLAS_RERANKER:-local}
+  # Before searching, ask the answering model to turn a follow-up into a standalone question. It
+  # is one more short model call per follow-up.
+  ATLAS_REWRITE_FOLLOW_UPS: ${ATLAS_REWRITE_FOLLOW_UPS:-true}
   ATLAS_LLM_PRICES: ${ATLAS_LLM_PRICES:-{}}
   # Adding documents from a web address. The server fetches the page, and refuses internal
   # addresses. ATLAS_URL_ALLOWED_HOSTS (comma separated) limits it to listed sites and their

@@ -130,14 +130,8 @@ async def _wait_for_slot(
     return int(math.ceil(float(row[1] or 1)))
 
 
-async def reserve(db: AsyncSession, limits: Limits) -> uuid.UUID:
-    """Check the limits and record the start of an answer. Raises 429 when over a limit."""
-    await db.execute(
-        text(
-            "SELECT pg_advisory_xact_lock(hashtextextended('usage:' || app_tenant()::text"
-            " || ':' || app_user()::text, 0))"
-        )
-    )
+async def check_limits(db: AsyncSession, limits: Limits) -> None:
+    """Raise 429 when over a limit, without recording anything."""
     wait = await _wait_for_slot(
         db,
         "tenant_id = app_tenant() AND user_id = app_user()",
@@ -158,6 +152,17 @@ async def reserve(db: AsyncSession, limits: Limits) -> uuid.UUID:
     )
     if wait is not None:
         raise rate_limited(wait, "This workspace reached its daily question limit.")
+
+
+async def reserve(db: AsyncSession, limits: Limits) -> uuid.UUID:
+    """Check the limits and record the start of an answer. Raises 429 when over a limit."""
+    await db.execute(
+        text(
+            "SELECT pg_advisory_xact_lock(hashtextextended('usage:' || app_tenant()::text"
+            " || ':' || app_user()::text, 0))"
+        )
+    )
+    await check_limits(db, limits)
     row = (
         await db.execute(
             text(

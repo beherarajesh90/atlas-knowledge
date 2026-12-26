@@ -40,9 +40,11 @@ from atlas.rag.prompt import (
     build_messages,
 )
 from atlas.rag.query import search_query
+from atlas.rag.rewrite import rewrite_query
 from atlas.usage import (
     Limits,
     Pricing,
+    check_limits,
     cost_of,
     estimate_tokens,
     finish,
@@ -71,6 +73,7 @@ class Prepared:
     model: str | None = None  # the workspace's chosen model, if it set one
     pricing: Pricing = field(default_factory=Pricing)
     prompt_chars: int = 0
+    rewrite: tuple[str, Usage] | None = None  # model and usage of the follow-up rewrite
 
 
 def _title(question: str) -> str:
@@ -101,6 +104,31 @@ def _relevant(sources: list[Source], threshold: float) -> bool:
     return max(s.similarity or 0.0 for s in sources) >= threshold
 
 
+async def _rewritten(
+    engine: AsyncEngine,
+    rt: Runtime,
+    settings: Settings,
+    ctx: RequestContext,
+    question: str,
+    conversation_id: uuid.UUID | None,
+) -> tuple[str | None, tuple[str, Usage] | None]:
+    """A follow-up as a standalone search query. Runs before the answering transaction, so no
+    database connection waits for a model. The limits are checked first, so someone over them
+    cannot make model calls; the transaction that follows is what counts the question."""
+    if not settings.rewrite_follow_ups or conversation_id is None:
+        return None, None
+    async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
+        limits = await load_limits(db)
+        await check_limits(db, limits)
+        previous = await load_messages(db, ctx, conversation_id)
+    earlier = [m.content for m in previous if m.role == "user"]
+    if not earlier:
+        return None, None
+    llm = rt.llm_for(limits.model)
+    query, usage = await rewrite_query(llm, question, earlier, settings.rewrite_timeout_seconds)
+    return query, None if usage is None else (llm.model, usage)
+
+
 async def prepare(
     engine: AsyncEngine,
     rt: Runtime,
@@ -111,6 +139,7 @@ async def prepare(
 ) -> Prepared:
     if not can_read_content_by_role(ctx.role):
         raise forbidden("Your role cannot ask questions about document content.")
+    rewritten, rewrite = await _rewritten(engine, rt, settings, ctx, question, conversation_id)
     async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
         # First thing: the limit check. A refusal rolls this transaction back, so a rejected
         # question leaves no conversation or message behind.
@@ -137,7 +166,7 @@ async def prepare(
             )
         # Retrieval always runs again with the caller's current permissions.
         last_question = next((m.content for m in reversed(previous) if m.role == "user"), None)
-        query = search_query(question, last_question)
+        query = rewritten or search_query(question, last_question)
         # The searched text, not the bare question: "and in India?" alone says too little.
         results = await search_chunks(db, rt, ctx, query, settings.hits_wanted)
         try:
@@ -182,6 +211,7 @@ async def prepare(
         inherited=inherited,
         early_abstain=not _relevant(sources, settings.answer_min_similarity),
         usage_id=usage_id,
+        rewrite=rewrite,
         model=limits.model,
         pricing=pricing_from(settings),
         prompt_chars=len(question)
@@ -299,6 +329,19 @@ async def _save_answer(
                 usage.cost,
             )
             cost, source = cost_of(prep.pricing, model, counted)
+            if prep.rewrite is not None:
+                rewrite_model, spent = prep.rewrite
+                extra_cost, extra_source = cost_of(prep.pricing, rewrite_model, spent)
+                counted = Usage(
+                    (counted.prompt_tokens or 0) + (spent.prompt_tokens or 0),
+                    (counted.completion_tokens or 0) + (spent.completion_tokens or 0),
+                    counted.cost,
+                )
+                if model == "none":  # declined before answering: the rewrite is all it cost
+                    cost, source = extra_cost, extra_source
+                elif cost is not None:
+                    cost = None if extra_cost is None else cost + extra_cost
+                    source = source if extra_cost is not None else extra_source
             await finish(
                 db,
                 prep.usage_id,
