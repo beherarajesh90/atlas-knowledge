@@ -45,6 +45,7 @@ x-api-env: &api-env
   # Before searching, ask the answering model to turn a follow-up into a standalone question. It
   # is one more short model call per follow-up.
   ATLAS_REWRITE_FOLLOW_UPS: ${ATLAS_REWRITE_FOLLOW_UPS:-true}
+  ATLAS_RERANK_HITS: ${ATLAS_RERANK_HITS:-24}
   ATLAS_ANSWER_MAX_PASSAGES: ${ATLAS_ANSWER_MAX_PASSAGES:-8}
   ATLAS_ANSWER_MAX_PER_DOCUMENT: ${ATLAS_ANSWER_MAX_PER_DOCUMENT:-5}
   ATLAS_ANSWER_CONTEXT_TOKENS: ${ATLAS_ANSWER_CONTEXT_TOKENS:-2800}

@@ -453,9 +453,9 @@ async def _two_turn_setup(engine, runtime, org, monkeypatch):  # type: ignore[no
     first = (await ask(org["emma"], t)).json()
     assert first["status"] == "complete" and "25 days" in first["text"]
 
-    import atlas.rag.service as service
+    import atlas.rag.retrieve as retrieval
 
-    original = service.search_chunks
+    original = retrieval.search_chunks
 
     async def only_expenses(db, rt, ctx, query, limit):  # type: ignore[no-untyped-def]
         return [
@@ -464,7 +464,7 @@ async def _two_turn_setup(engine, runtime, org, monkeypatch):  # type: ignore[no
             if h.document_title != "Leave policy"
         ]
 
-    monkeypatch.setattr(service, "search_chunks", only_expenses)
+    monkeypatch.setattr(retrieval, "search_chunks", only_expenses)
 
     def restate(messages):  # type: ignore[no-untyped-def]
         earlier = next((m.content for m in messages if m.role == "assistant"), "")
@@ -697,3 +697,33 @@ async def test_surroundings_come_from_the_same_document_and_workspace_only(  # t
     async with request_session(engine, tenant_id=elsewhere) as db:
         assert (await with_neighbours(db, [hit], 10_000)) == [hit]
         assert (await with_openings(db, [hit], 40)) == [hit]
+
+
+@pytest.mark.parametrize(
+    "change",
+    ["UPDATE tenant_memberships SET role = 'auditor'", "DELETE FROM tenant_memberships"],
+    ids=["made an auditor", "removed"],
+)
+async def test_losing_your_place_while_the_model_is_writing_withholds_the_answer(  # type: ignore[no-untyped-def]
+    engine, runtime, org, db_admin_dsn, change
+) -> None:
+    """The role is read when the request starts, and writing can take minutes. The document
+    stays shared with the whole workspace, so only the membership check can stop the answer."""
+    t = org["tenant"]
+    body = await doc_ready(engine, runtime, org)
+    grant = {"principal_type": "workspace", "principal_id": None, "permission": "read"}
+    await org["kim"].call(
+        "PUT", f"/documents/{body['document_id']}/acl", t, json={"grants": [grant]}
+    )
+    await relay_outbox(engine, runtime)
+    emma = await org["emma"].user_id()
+
+    def lose_place(messages):  # type: ignore[no-untyped-def]
+        with psycopg.connect(db_admin_dsn, autocommit=True) as conn:
+            conn.execute(f"{change} WHERE user_id = %s", [emma])  # noqa: S608
+        return "Staff get 25 days of annual leave [1]."
+
+    runtime.llm = FakeLLM(reply=lose_place)
+    answer = (await ask(org["emma"], t)).json()
+    assert answer["status"] == "withheld" and answer["text"] == WITHHELD_TEXT
+    assert answer["sources"] == []

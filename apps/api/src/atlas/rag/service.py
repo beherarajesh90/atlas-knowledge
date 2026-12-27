@@ -19,16 +19,15 @@ import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from atlas.api.v1.search import search_chunks
 from atlas.auth.deps import RequestContext
 from atlas.authz import documents as acl_sql
+from atlas.authz.membership import may_read_content
 from atlas.authz.policy import can_read_content_by_role
 from atlas.config import Settings
 from atlas.db.session import request_session
 from atlas.errors import forbidden, not_found
 from atlas.ingestion.runtime import Runtime
 from atlas.rag.citations import check
-from atlas.rag.context import group_by_document, select_passages
 from atlas.rag.history import history_for_model, load_messages
 from atlas.rag.llm import LLM, LLMError, Usage
 from atlas.rag.prompt import (
@@ -40,8 +39,8 @@ from atlas.rag.prompt import (
     build_messages,
 )
 from atlas.rag.query import search_query
+from atlas.rag.retrieve import retrieve
 from atlas.rag.rewrite import rewrite_query
-from atlas.rag.surroundings import with_neighbours, with_openings
 from atlas.usage import (
     Limits,
     Pricing,
@@ -170,50 +169,7 @@ async def prepare(
         # Retrieval always runs again with the caller's current permissions.
         last_question = next((m.content for m in reversed(previous) if m.role == "user"), None)
         query = rewritten or search_query(question, last_question)
-        # The searched text, not the bare question: "and in India?" alone says too little.
-        results = await search_chunks(db, rt, ctx, query, settings.hits_wanted)
-        # When search indexes the opening line, the reranker has to read it too.
-        read = results
-        if settings.index_opening_chars:
-            read = await with_openings(db, results, settings.index_opening_chars)
-        try:
-            hits = await asyncio.wait_for(
-                rt.reranker.rerank(query, read), settings.rerank_timeout_seconds
-            )
-            # The order is the reranker's; the text stays the passage's own.
-            own = {h.chunk_id: h for h in results}
-            hits = [own[h.chunk_id] for h in hits]
-        except Exception as exc:  # a model that cannot load must not stop answers
-            log.warning("rerank_failed", error=type(exc).__name__)
-            hits = results[: settings.search_hits]
-        chosen = select_passages(
-            hits,
-            settings.answer_context_tokens,
-            max_passages=settings.answer_max_passages,
-            per_document=settings.answer_max_per_document,
-        )
-        if settings.answer_group_by_document:
-            chosen = group_by_document(chosen)
-        passage = {h.chunk_id: h.text for h in chosen}
-        if settings.answer_with_neighbours:
-            chosen = await with_neighbours(db, chosen, 2 * settings.answer_context_tokens)
-        if settings.answer_opening_chars:
-            chosen = await with_openings(db, chosen, settings.answer_opening_chars)
-        sources = [
-            Source(
-                n=i + 1,
-                chunk_id=str(h.chunk_id),
-                document_id=str(h.document_id),
-                title=h.document_title,
-                section=h.section,
-                page=h.page,
-                text=passage[h.chunk_id],
-                score=h.score,
-                similarity=h.similarity,
-                context=h.text if h.text != passage[h.chunk_id] else None,
-            )
-            for i, h in enumerate(chosen)
-        ]
+        sources = await retrieve(db, rt, ctx, query, settings)
         user_message_id = uuid.uuid4()
         await db.execute(
             text(
@@ -247,6 +203,8 @@ async def prepare(
 
 
 async def _still_readable(db: AsyncSession, prep: "Prepared") -> bool:
+    if not await may_read_content(db):
+        return False
     ids = sorted(
         {uuid.UUID(s.document_id) for s in prep.sources} | {doc for doc, _ in prep.inherited}
     )
@@ -465,6 +423,8 @@ async def answer_events(
                 if isinstance(item, Usage):
                     usage = item
                     continue
+                if not isinstance(item, str):
+                    continue  # no tools are offered here
                 parts.append(item)
                 if held:
                     so_far = "".join(parts).lstrip()

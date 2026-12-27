@@ -1,6 +1,6 @@
 """Language model providers behind one small interface.
 
-A provider streams text and ends with a `Usage`. Three backends:
+A provider streams text, and any tools it wants to use, and ends with a `Usage`. Three backends:
 
 - `FakeLLM` is deterministic and scriptable, so tests and CI need no model.
 - `OllamaLLM` uses Ollama's native chat API. Thinking is switched off per request (Qwen3 models
@@ -16,9 +16,9 @@ stops iterating, so a client that disconnects does not leave the model working.
 import asyncio
 import json
 import time
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 import httpx
 
@@ -26,9 +26,29 @@ from atlas.config import Settings
 
 
 @dataclass(frozen=True)
+class ToolCall:
+    """The model asking for a tool. `arguments` is the JSON text it wrote, not yet trusted."""
+
+    id: str
+    name: str
+    arguments: str
+
+
+@dataclass(frozen=True)
 class ChatMessage:
-    role: str  # "system", "user" or "assistant"
+    role: str  # "system", "user", "assistant" or "tool"
     content: str
+    tool_calls: tuple[ToolCall, ...] = ()  # what an assistant turn asked for
+    tool_call_id: str = ""  # on a "tool" turn: the call it answers
+    tool_name: str = ""
+
+
+# A tool as the model is told about it: name, description and a JSON schema of its parameters.
+ToolSpec = dict[str, Any]
+
+
+def _functions(tools: Sequence[ToolSpec]) -> list[dict[str, Any]]:
+    return [{"type": "function", "function": t} for t in tools]
 
 
 @dataclass
@@ -50,7 +70,9 @@ class LLMError(Exception):
 class LLM(Protocol):
     model: str
 
-    def stream(self, messages: list[ChatMessage]) -> AsyncIterator[str | Usage]: ...
+    def stream(
+        self, messages: list[ChatMessage], tools: Sequence[ToolSpec] = ()
+    ) -> AsyncIterator[str | ToolCall | Usage]: ...
 
 
 async def collect(llm: LLM, messages: list[ChatMessage]) -> tuple[str, Usage]:
@@ -59,7 +81,7 @@ async def collect(llm: LLM, messages: list[ChatMessage]) -> tuple[str, Usage]:
     async for item in llm.stream(messages):
         if isinstance(item, Usage):
             usage = item
-        else:
+        elif isinstance(item, str):
             text.append(item)
     return "".join(text), usage
 
@@ -69,7 +91,7 @@ class FakeLLM:
 
     def __init__(
         self,
-        reply: Callable[[list[ChatMessage]], str] | None = None,
+        reply: Callable[[list[ChatMessage]], str | list[ToolCall]] | None = None,
         *,
         chunk: int = 12,
         delay: float = 0.0,
@@ -82,10 +104,19 @@ class FakeLLM:
         self._delay = delay
         self._fail_after = fail_after
         self.calls: list[list[ChatMessage]] = []
+        self.tools: list[list[ToolSpec]] = []  # what was offered on each call
 
-    async def stream(self, messages: list[ChatMessage]) -> AsyncIterator[str | Usage]:
-        self.calls.append(messages)
-        text = self._reply(messages)
+    async def stream(
+        self, messages: list[ChatMessage], tools: Sequence[ToolSpec] = ()
+    ) -> AsyncIterator[str | ToolCall | Usage]:
+        self.calls.append(list(messages))
+        self.tools.append(list(tools))
+        reply = self._reply(messages)
+        calls, text = (reply, "") if isinstance(reply, list) else ([], reply)
+        for call in calls:
+            if self._delay:
+                await asyncio.sleep(self._delay)
+            yield call
         sent = 0
         for i in range(0, len(text), self._chunk):
             if self._delay:
@@ -154,6 +185,15 @@ async def _lines(
         await response.aclose()
 
 
+def _object(arguments: str) -> dict[str, Any]:
+    """Arguments as an object, for providers that want one. Broken ones become empty."""
+    try:
+        value = json.loads(arguments)
+    except ValueError:
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
 class OllamaLLM:
     def __init__(
         self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None
@@ -169,15 +209,32 @@ class OllamaLLM:
         }
         self._keep_alive = settings.llm_keep_alive
 
-    async def stream(self, messages: list[ChatMessage]) -> AsyncIterator[str | Usage]:
+    @staticmethod
+    def _message(m: ChatMessage) -> dict[str, Any]:
+        out: dict[str, Any] = {"role": m.role, "content": m.content}
+        if m.tool_calls:
+            out["tool_calls"] = [
+                {"function": {"name": c.name, "arguments": _object(c.arguments)}}
+                for c in m.tool_calls
+            ]
+        if m.tool_name:
+            out["tool_name"] = m.tool_name
+        return out
+
+    async def stream(
+        self, messages: list[ChatMessage], tools: Sequence[ToolSpec] = ()
+    ) -> AsyncIterator[str | ToolCall | Usage]:
         body = {
             "model": self.model,
-            "messages": [{"role": m.role, "content": m.content} for m in messages],
+            "messages": [self._message(m) for m in messages],
             "stream": True,
             "think": False,
             "keep_alive": self._keep_alive,
             "options": self._options,
         }
+        if tools:
+            body["tools"] = _functions(tools)
+        asked = 0
         timeout = httpx.Timeout(
             connect=self._t.connect, read=self._t.first_token, write=10.0, pool=5.0
         )
@@ -193,9 +250,18 @@ class OllamaLLM:
                     raise LLMError("llm_failed", "The model sent an unreadable reply.") from exc
                 if item.get("error"):
                     raise LLMError("llm_failed", "The model reported an error.")
-                piece = (item.get("message") or {}).get("content")
+                message = item.get("message") or {}
+                piece = message.get("content")
                 if piece:
                     yield piece
+                for call in message.get("tool_calls") or []:
+                    function = call.get("function") or {}
+                    asked += 1
+                    yield ToolCall(
+                        f"call_{asked}",
+                        str(function.get("name") or ""),
+                        json.dumps(function.get("arguments") or {}),
+                    )
                 if item.get("done"):
                     yield Usage(item.get("prompt_eval_count"), item.get("eval_count"))
                     return
@@ -212,15 +278,36 @@ class OpenAICompatLLM:
         self._t = _Timeouts(settings)
         self._max_tokens = settings.llm_max_tokens
 
-    async def stream(self, messages: list[ChatMessage]) -> AsyncIterator[str | Usage]:
+    @staticmethod
+    def _message(m: ChatMessage) -> dict[str, Any]:
+        out: dict[str, Any] = {"role": m.role, "content": m.content}
+        if m.tool_calls:
+            out["tool_calls"] = [
+                {
+                    "id": c.id,
+                    "type": "function",
+                    "function": {"name": c.name, "arguments": c.arguments},
+                }
+                for c in m.tool_calls
+            ]
+        if m.tool_call_id:
+            out["tool_call_id"] = m.tool_call_id
+        return out
+
+    async def stream(
+        self, messages: list[ChatMessage], tools: Sequence[ToolSpec] = ()
+    ) -> AsyncIterator[str | ToolCall | Usage]:
         body = {
             "model": self.model,
-            "messages": [{"role": m.role, "content": m.content} for m in messages],
+            "messages": [self._message(m) for m in messages],
             "stream": True,
             "stream_options": {"include_usage": True},
             "temperature": 0,
             "max_tokens": self._max_tokens,
         }
+        if tools:
+            body["tools"] = _functions(tools)
+        calls: dict[int, dict[str, str]] = {}  # by index: each arrives in pieces
         headers = {"Authorization": f"Bearer {self._key}"} if self._key else {}
         timeout = httpx.Timeout(
             connect=self._t.connect, read=self._t.first_token, write=10.0, pool=5.0
@@ -246,9 +333,18 @@ class OpenAICompatLLM:
                 if item.get("error"):
                     raise LLMError("llm_failed", "The model reported an error.")
                 for choice in item.get("choices") or []:
-                    piece = (choice.get("delta") or {}).get("content")
+                    delta = choice.get("delta") or {}
+                    piece = delta.get("content")
                     if piece:
                         yield piece
+                    for part in delta.get("tool_calls") or []:
+                        call = calls.setdefault(
+                            int(part.get("index") or 0), {"id": "", "name": "", "arguments": ""}
+                        )
+                        function = part.get("function") or {}
+                        call["id"] = call["id"] or str(part.get("id") or "")
+                        call["name"] += str(function.get("name") or "")
+                        call["arguments"] += str(function.get("arguments") or "")
                 if item.get("usage"):
                     u = item["usage"]
                     cost = u.get("cost")
@@ -257,6 +353,8 @@ class OpenAICompatLLM:
                         u.get("completion_tokens"),
                         float(cost) if isinstance(cost, int | float) else None,
                     )
+        for index, call in sorted(calls.items()):
+            yield ToolCall(call["id"] or f"call_{index + 1}", call["name"], call["arguments"])
         yield usage
 
 
