@@ -725,5 +725,5 @@ async def test_losing_your_place_while_the_model_is_writing_withholds_the_answer
 
     runtime.llm = FakeLLM(reply=lose_place)
     answer = (await ask(org["emma"], t)).json()
-    assert answer["status"] == "withheld" and answer["text"] == WITHHELD_TEXT
-    assert answer["sources"] == []
+    assert answer["withheld"] is True and answer["status"] == "cancelled", answer
+    assert answer["text"] == WITHHELD_TEXT and answer["sources"] == []
