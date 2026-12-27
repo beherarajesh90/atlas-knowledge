@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from atlas import __version__, health
-from atlas.api.v1 import router as v1_router
+from atlas.api.v1.router import router as v1_router
 from atlas.config import get_settings
 from atlas.db.session import make_engine
 from atlas.errors import install_error_handlers

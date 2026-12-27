@@ -1,24 +1,5 @@
-from fastapi import APIRouter
+"""Version 1 of the HTTP API.
 
-from atlas.api.v1 import (
-    admin,
-    answers,
-    audit,
-    directory,
-    documents,
-    groups,
-    identity,
-    ingest,
-    search,
-)
-
-router = APIRouter(prefix="/api/v1")
-router.include_router(identity.router)
-router.include_router(groups.router)
-router.include_router(documents.router)
-router.include_router(directory.router)
-router.include_router(audit.router)
-router.include_router(ingest.router)
-router.include_router(search.router)
-router.include_router(answers.router)
-router.include_router(admin.router)
+The routers are gathered in `router.py`, not here: other code imports single modules from this
+package (search, for one), and gathering them here would load every endpoint along with them.
+"""

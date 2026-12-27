@@ -14,6 +14,12 @@ import pytest
         "atlas.ingestion.pipeline",
         "atlas.worker",
         "atlas.maintenance",
+        "atlas.rag.research",
+        "atlas.rag.tools",
+        "atlas.rag.retrieve",
+        "atlas.rag.service",
+        "atlas.rag.surroundings",
+        "atlas.evaluation.answer_run",
     ],
 )
 def test_each_entry_point_imports_on_its_own(module: str) -> None:
