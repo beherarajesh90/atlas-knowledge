@@ -141,6 +141,8 @@ async def test_someone_who_loses_their_place_can_use_no_tool(  # type: ignore[no
         ("3 * 47 + 4 * 12", "189"),
         ("(1,200 - 300) / 4", "225"),
         ("-7 + 2.5", "-4.5"),
+        ("max(25, 350, 83)", "350"),
+        ("min(2673, 5574, 9898) + 1", "2674"),
         ("10 / 3", "3.333333"),
     ],
 )
@@ -158,6 +160,12 @@ def test_the_calculator_does_arithmetic(expression: str, result: str) -> None:
         "1 if 2 else 3",
         "[1, 2]",
         "1, 2",
+        "max(25,350)",  # two numbers, or twenty-five thousand three hundred and fifty
+        "max()",
+        "max(*[1, 2])",
+        "max(1, key=2)",
+        "pow(2, 3)",
+        "max.__class__(1)",
         "1 / 0",
         "10000000000 * 10000000000",
         "1+" * 300 + "1",

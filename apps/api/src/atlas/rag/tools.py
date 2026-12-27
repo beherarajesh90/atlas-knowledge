@@ -126,6 +126,7 @@ _OPERATORS: dict[type[ast.operator], Callable[[float, float], float]] = {
     ast.Mult: operator.mul,
     ast.Div: operator.truediv,
 }
+_FUNCTIONS: dict[str, Callable[[list[float]], float]] = {"min": min, "max": max}
 MAX_EXPRESSION = 200
 MAX_VALUE = 1e15
 
@@ -140,8 +141,16 @@ def _value(node: ast.expr) -> float:
         if isinstance(node.op, ast.Div) and right == 0:
             raise ValueError("division by zero")
         result = _OPERATORS[type(node.op)](_value(node.left), right)
+    elif (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id in _FUNCTIONS
+        and node.args
+        and not node.keywords
+    ):
+        result = _FUNCTIONS[node.func.id]([_value(a) for a in node.args])
     else:
-        raise ValueError("only numbers, + - * / and brackets")
+        raise ValueError("only numbers, + - * /, brackets, min and max")
     if not abs(result) <= MAX_VALUE:
         raise ValueError("the number is too large")
     return result
@@ -151,7 +160,14 @@ def calculate(expression: str) -> str:
     """Arithmetic only. The expression is read as a syntax tree and never executed."""
     if len(expression) > MAX_EXPRESSION:
         raise ValueError("the expression is too long")
-    plain = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", expression)  # 1,200
+    thousands = r"(?<=\d),(?=\d{3}(?!\d))"  # 1,200
+    if re.search(r"\b(min|max)\s*\(", expression):
+        # Inside min and max a comma separates numbers, so 25,350 could mean two things.
+        if re.search(thousands, expression):
+            raise ValueError("put a space after each comma and write numbers without separators")
+        plain = expression
+    else:
+        plain = re.sub(thousands, "", expression)
     try:
         tree = ast.parse(plain.strip(), mode="eval")
     except (SyntaxError, ValueError, RecursionError) as exc:
