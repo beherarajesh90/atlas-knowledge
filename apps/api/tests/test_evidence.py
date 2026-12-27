@@ -76,4 +76,3 @@ def test_an_answer_from_several_documents_has_to_cite_all_of_them() -> None:
     assert not score(case, answer("team"))["passed"]
     # Sets without the field are scored as they always were.
     assert score({**case, "must_cite": []}, answer("team"))["passed"]
-
