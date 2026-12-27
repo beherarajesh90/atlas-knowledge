@@ -56,6 +56,8 @@ class Source:
     similarity: float | None
     # What the model was shown, when that is more than the passage: its opening and neighbours.
     context: str | None = None
+    # What `page` means for the file the passage is from.
+    locator: str = "section"
 
 
 _TAGS = re.compile(r"</?\s*(passages?|question|notes)\b[^>]*>", re.IGNORECASE)

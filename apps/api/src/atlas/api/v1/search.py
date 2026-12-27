@@ -12,6 +12,7 @@ from atlas.auth.deps import DB, RequestContext, get_context
 from atlas.authz import documents as acl_sql
 from atlas.authz.policy import can_read_content_by_role
 from atlas.errors import forbidden
+from atlas.ingestion.parsers import locator_label
 from atlas.ingestion.runtime import Runtime
 
 router = APIRouter(tags=["search"])
@@ -38,6 +39,8 @@ class Hit(BaseModel):
     similarity: float | None = None
     # "ocr" when the passage was recognised from an image and may contain mistakes.
     extraction: str | None = None
+    # What `page` means for this file: page, slide, sheet, table, email, file or section.
+    locator: str = "section"
 
 
 class SearchOut(BaseModel):
@@ -88,9 +91,10 @@ async def search_chunks(
     rows = (
         await db.execute(
             text(
-                "SELECT c.id, c.document_id, d.title, c.section, c.page, c.text, c.extraction"
-                " FROM chunks c JOIN documents d ON d.id = c.document_id"
+                "SELECT c.id, c.document_id, d.title, c.section, c.page, c.text, c.extraction,"
+                " v.mime_type FROM chunks c JOIN documents d ON d.id = c.document_id"
                 " AND d.tenant_id = c.tenant_id"
+                " JOIN document_versions v ON v.id = c.version_id"
                 " WHERE c.id = ANY(:ids) AND c.tenant_id = app_tenant() AND d.status = 'active'"
                 f" AND d.current_version_id = c.version_id AND {acl_sql.CAN_READ}"
             ),
@@ -113,6 +117,7 @@ async def search_chunks(
                     score=round(score, 5),
                     similarity=round(similarity[cid], 4) if cid in similarity else None,
                     extraction=r[6],
+                    locator=locator_label(r[7]),
                 )
             )
         if len(hits) == limit:

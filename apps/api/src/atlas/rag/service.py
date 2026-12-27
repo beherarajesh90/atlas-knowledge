@@ -139,6 +139,7 @@ def source_event(s: Source) -> dict[str, Any]:
         "title": s.title,
         "section": s.section,
         "page": s.page,
+        "locator": s.locator,
         "text": s.text,
         "context": s.context,
         "similarity": s.similarity,

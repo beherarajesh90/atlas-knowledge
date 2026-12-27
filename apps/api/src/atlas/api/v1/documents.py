@@ -231,6 +231,7 @@ async def get_document(
 
 
 class PassageOut(BaseModel):
+    chunk_id: uuid.UUID
     ordinal: int
     section: str | None
     page: int | None
@@ -239,8 +240,10 @@ class PassageOut(BaseModel):
 
 
 class ExtractedTextOut(BaseModel):
+    version_id: uuid.UUID
     version_number: int
     filename: str
+    mime_type: str
     # What `page` means for this file: page, slide, sheet, table, email, file or section.
     locator: str
     total: int
@@ -289,7 +292,7 @@ async def extracted_text(
     rows = (
         await db.execute(
             text(
-                "SELECT ordinal, section, page, text, extraction FROM chunks"
+                "SELECT ordinal, section, page, text, extraction, id FROM chunks"
                 " WHERE version_id = :v AND tenant_id = app_tenant()"
                 " ORDER BY ordinal OFFSET :o LIMIT :n"
             ),
@@ -297,13 +300,17 @@ async def extracted_text(
         )
     ).all()
     return ExtractedTextOut(
+        version_id=head[0],
         version_number=head[1],
         filename=head[2],
+        mime_type=head[3],
         locator=locator_label(head[3]),
         total=total,
         notes=(head[4] or "").splitlines(),
         passages=[
-            PassageOut(ordinal=r[0], section=r[1], page=r[2], text=r[3], extraction=r[4])
+            PassageOut(
+                chunk_id=r[5], ordinal=r[0], section=r[1], page=r[2], text=r[3], extraction=r[4]
+            )
             for r in rows
         ],
     )

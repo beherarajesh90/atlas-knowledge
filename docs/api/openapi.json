@@ -885,6 +885,10 @@
             "title": "Locator",
             "type": "string"
           },
+          "mime_type": {
+            "title": "Mime Type",
+            "type": "string"
+          },
           "notes": {
             "default": [],
             "items": {
@@ -904,14 +908,21 @@
             "title": "Total",
             "type": "integer"
           },
+          "version_id": {
+            "format": "uuid",
+            "title": "Version Id",
+            "type": "string"
+          },
           "version_number": {
             "title": "Version Number",
             "type": "integer"
           }
         },
         "required": [
+          "version_id",
           "version_number",
           "filename",
+          "mime_type",
           "locator",
           "total",
           "passages"
@@ -1301,6 +1312,11 @@
             ],
             "title": "Extraction"
           },
+          "locator": {
+            "default": "section",
+            "title": "Locator",
+            "type": "string"
+          },
           "page": {
             "anyOf": [
               {
@@ -1653,6 +1669,37 @@
           "sources"
         ],
         "title": "MessageOut",
+        "type": "object"
+      },
+      "NeighbourOut": {
+        "description": "A passage next to a cited one, which the model may have been given with it.",
+        "properties": {
+          "ordinal": {
+            "title": "Ordinal",
+            "type": "integer"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ordinal",
+          "page",
+          "text"
+        ],
+        "title": "NeighbourOut",
         "type": "object"
       },
       "OptionsOut": {
@@ -2135,6 +2182,11 @@
           "document_id": {
             "format": "uuid",
             "title": "Document Id",
+            "type": "string"
+          },
+          "locator": {
+            "default": "section",
+            "title": "Locator",
             "type": "string"
           },
           "n": {
@@ -2740,6 +2792,26 @@
             ],
             "title": "Filename"
           },
+          "locator": {
+            "title": "Locator",
+            "type": "string"
+          },
+          "mime_type": {
+            "title": "Mime Type",
+            "type": "string"
+          },
+          "neighbours": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NeighbourOut"
+            },
+            "title": "Neighbours",
+            "type": "array"
+          },
+          "ordinal": {
+            "title": "Ordinal",
+            "type": "integer"
+          },
           "page": {
             "anyOf": [
               {
@@ -2765,6 +2837,11 @@
           "text": {
             "title": "Text",
             "type": "string"
+          },
+          "version_id": {
+            "format": "uuid",
+            "title": "Version Id",
+            "type": "string"
           }
         },
         "required": [
@@ -2774,13 +2851,22 @@
           "filename",
           "section",
           "page",
-          "text"
+          "text",
+          "version_id",
+          "ordinal",
+          "mime_type",
+          "locator"
         ],
         "title": "PassageOut",
         "type": "object"
       },
       "atlas__api__v1__documents__PassageOut": {
         "properties": {
+          "chunk_id": {
+            "format": "uuid",
+            "title": "Chunk Id",
+            "type": "string"
+          },
           "extraction": {
             "anyOf": [
               {
@@ -2824,6 +2910,7 @@
           }
         },
         "required": [
+          "chunk_id",
           "ordinal",
           "section",
           "page",
@@ -4645,6 +4732,79 @@
         "summary": "Effective Access",
         "tags": [
           "documents"
+        ]
+      }
+    },
+    "/api/v1/documents/{document_id}/file": {
+      "get": {
+        "description": "The file as it was uploaded, for the viewer to draw or for saving.",
+        "operationId": "original_file_api_v1_documents__document_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Original File",
+        "tags": [
+          "viewer"
         ]
       }
     },

@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from atlas.auth.deps import RequestContext
 from atlas.authz import documents as acl_sql
 from atlas.authz.policy import can_read_content_by_role
+from atlas.ingestion.parsers import locator_label
 from atlas.rag.llm import ChatMessage
 from atlas.rag.prompt import WITHHELD_TEXT
 
@@ -37,6 +38,7 @@ class SourceView:
     section: str | None
     page: int | None
     text: str | None  # None when the passage was replaced by a newer version of the file
+    locator: str = "section"  # what `page` means for the file
 
 
 @dataclass
@@ -79,9 +81,11 @@ async def load_messages(
             text(
                 "SELECT s.message_id, s.rank, s.document_id, s.chunk_id, s.cited, s.similarity,"
                 " d.title, c.section, c.page, c.text,"
-                f" COALESCE(d.status = 'active' AND {acl_sql.CAN_READ}, false) AS ok, s.inherited"
-                " FROM answer_sources s"
+                f" COALESCE(d.status = 'active' AND {acl_sql.CAN_READ}, false) AS ok, s.inherited,"
+                " v.mime_type FROM answer_sources s"
                 " LEFT JOIN documents d ON d.id = s.document_id AND d.tenant_id = s.tenant_id"
+                " LEFT JOIN document_versions v ON v.id = d.current_version_id"
+                " AND v.tenant_id = d.tenant_id"
                 " LEFT JOIN chunks c ON c.id = s.chunk_id AND c.tenant_id = s.tenant_id"
                 " AND c.document_id = s.document_id AND c.version_id = d.current_version_id"
                 " WHERE s.message_id = ANY(:ids) ORDER BY s.message_id, s.rank"
@@ -92,7 +96,9 @@ async def load_messages(
     content_ok = can_read_content_by_role(ctx.role)
     by_message: dict[uuid.UUID, list[tuple[SourceView, bool, bool]]] = {}
     for r in source_rows:
-        view = SourceView(r[1], r[2], r[3], r[4], r[5], r[6] or "", r[7], r[8], r[9])
+        view = SourceView(
+            r[1], r[2], r[3], r[4], r[5], r[6] or "", r[7], r[8], r[9], locator_label(r[12] or "")
+        )
         by_message.setdefault(r[0], []).append((view, bool(r[10]), bool(r[11])))
     for m in messages:
         if m.role != "assistant":

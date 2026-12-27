@@ -99,6 +99,7 @@ class Toolbox:
                 text=r[4],
                 score=passage.score,
                 similarity=passage.similarity,
+                locator=passage.locator,
             )
             for r in (before, after)
             if r is not None

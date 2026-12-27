@@ -22,9 +22,11 @@ from atlas.authz import documents as acl_sql
 from atlas.authz.policy import can_read_content_by_role
 from atlas.config import Settings, get_settings
 from atlas.errors import ProblemError, not_found
+from atlas.ingestion.parsers import locator_label
 from atlas.ingestion.runtime import Runtime
 from atlas.rag.history import load_messages
 from atlas.rag.service import Event, prepare_and_stream, research_allowance
+from atlas.rag.surroundings import is_table
 
 log = structlog.get_logger()
 router = APIRouter(tags=["answers"])
@@ -61,6 +63,8 @@ class SourceOut(BaseModel):
     cited: bool = False
     # What the model read for this source, when more than `text`. Not kept with the history.
     context: str | None = None
+    # What `page` means for this file: page, slide, sheet, table, email, file or section.
+    locator: str = "section"
 
 
 class AnswerOut(BaseModel):
@@ -321,6 +325,7 @@ async def get_conversation(
                         text=s.text,
                         similarity=s.similarity,
                         cited=s.cited,
+                        locator=s.locator,
                     )
                     for s in m.sources
                 ],
@@ -407,6 +412,14 @@ async def clear_feedback(message_id: uuid.UUID, db: AsyncSession = DB) -> None:
     )
 
 
+class NeighbourOut(BaseModel):
+    """A passage next to a cited one, which the model may have been given with it."""
+
+    ordinal: int
+    page: int | None
+    text: str
+
+
 class PassageOut(BaseModel):
     chunk_id: uuid.UUID
     document_id: uuid.UUID
@@ -416,6 +429,32 @@ class PassageOut(BaseModel):
     page: int | None
     text: str
     extraction: str | None = None
+    version_id: uuid.UUID
+    ordinal: int
+    mime_type: str
+    # What `page` means for this file: page, slide, sheet, table, email, file or section.
+    locator: str
+    neighbours: list[NeighbourOut] = []
+
+
+async def _neighbours(
+    db: AsyncSession, version_id: uuid.UUID, ordinal: int, section: str | None, body: str
+) -> list[NeighbourOut]:
+    """The passages `surroundings.widen` may have added to this one. Answers do not record which
+    did fit, so the viewer says "may"."""
+    if not get_settings().answer_with_neighbours or is_table(body):
+        return []
+    rows = (
+        await db.execute(
+            text(
+                "SELECT ordinal, page, text FROM chunks WHERE version_id = :v"
+                " AND tenant_id = app_tenant() AND ordinal IN (:before, :after)"
+                " AND section IS NOT DISTINCT FROM CAST(:s AS text) ORDER BY ordinal"
+            ),
+            {"v": version_id, "before": ordinal - 1, "after": ordinal + 1, "s": section},
+        )
+    ).all()
+    return [NeighbourOut(ordinal=r[0], page=r[1], text=r[2]) for r in rows if not is_table(r[2])]
 
 
 @router.get("/sources/{chunk_id}", response_model=PassageOut)
@@ -429,12 +468,12 @@ async def open_source(
         await db.execute(
             text(
                 "SELECT c.id, c.document_id, d.title, v.filename, c.section, c.page, c.text,"
-                " c.extraction"
+                " c.extraction, v.id, c.ordinal, v.mime_type"
                 " FROM chunks c JOIN documents d ON d.id = c.document_id"
                 " AND d.tenant_id = c.tenant_id"
                 " JOIN document_versions v ON v.id = c.version_id"
-                " WHERE c.id = :c AND c.tenant_id = app_tenant() AND d.status = 'active'"
-                f" AND d.current_version_id = c.version_id AND {acl_sql.CAN_READ}"
+                " WHERE c.id = :c AND c.tenant_id = app_tenant()"
+                f" AND {acl_sql.SHOWN_NOW}"
             ),
             {"c": chunk_id},
         )
@@ -450,4 +489,9 @@ async def open_source(
         page=row[5],
         text=row[6],
         extraction=row[7],
+        version_id=row[8],
+        ordinal=row[9],
+        mime_type=row[10],
+        locator=locator_label(row[10]),
+        neighbours=await _neighbours(db, row[8], row[9], row[4], row[6]),
     )

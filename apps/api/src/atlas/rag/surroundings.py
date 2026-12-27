@@ -30,7 +30,7 @@ def join(first: str, second: str) -> str:
     return f"{first}\n{second}"
 
 
-def _is_table(body: str) -> bool:
+def is_table(body: str) -> bool:
     lines = body.splitlines()
     return sum(" | " in line for line in lines) * 2 > len(lines)
 
@@ -51,10 +51,10 @@ def widen(
             continue
         version, ordinal, section, _ = places[hit.chunk_id]
         own = {ordinal}
-        around = () if _is_table(places[hit.chunk_id][3]) else (ordinal - 1, ordinal + 1)
+        around = () if is_table(places[hit.chunk_id][3]) else (ordinal - 1, ordinal + 1)
         for other in around:
             near = by_place.get((version, other))
-            if near is None or near[0] != section or _is_table(near[1]):
+            if near is None or near[0] != section or is_table(near[1]):
                 continue
             cost = len(near[1]) / CHARS_PER_TOKEN
             if used + cost <= budget:

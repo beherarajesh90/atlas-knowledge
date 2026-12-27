@@ -6,6 +6,10 @@ from typing import Any, Protocol
 from atlas.config import Settings
 
 
+class ObjectMissing(KeyError):
+    """Nothing is stored under this key."""
+
+
 class ObjectStore(Protocol):
     async def put(self, key: str, data: bytes, content_type: str) -> None: ...
     async def get(self, key: str) -> bytes: ...
@@ -22,6 +26,8 @@ class MemoryStore:
         self.objects[key] = data
 
     async def get(self, key: str) -> bytes:
+        if key not in self.objects:
+            raise ObjectMissing(key)
         return self.objects[key]
 
     async def delete(self, key: str) -> None:
@@ -75,7 +81,11 @@ class S3Store:
 
     async def get(self, key: str) -> bytes:
         def run() -> bytes:
-            obj = self._c().get_object(Bucket=self._settings.storage_bucket, Key=key)
+            client = self._c()
+            try:
+                obj = client.get_object(Bucket=self._settings.storage_bucket, Key=key)
+            except client.exceptions.NoSuchKey as exc:
+                raise ObjectMissing(key) from exc
             return bytes(obj["Body"].read())
 
         return await asyncio.to_thread(run)

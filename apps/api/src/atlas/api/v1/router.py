@@ -12,6 +12,7 @@ from atlas.api.v1 import (
     identity,
     ingest,
     search,
+    viewer,
 )
 
 router = APIRouter(prefix="/api/v1")
@@ -24,3 +25,4 @@ router.include_router(ingest.router)
 router.include_router(search.router)
 router.include_router(answers.router)
 router.include_router(admin.router)
+router.include_router(viewer.router)

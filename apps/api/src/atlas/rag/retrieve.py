@@ -64,6 +64,7 @@ async def retrieve(
             score=h.score,
             similarity=h.similarity,
             context=h.text if h.text != passage[h.chunk_id] else None,
+            locator=h.locator,
         )
         for i, h in enumerate(chosen)
     ]

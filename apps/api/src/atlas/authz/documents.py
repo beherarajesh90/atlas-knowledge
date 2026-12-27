@@ -15,6 +15,10 @@ CAN_READ = f"""(d.owner_id = app_user() OR EXISTS (
   SELECT 1 FROM document_acl a
   WHERE a.document_id = d.id AND a.permission IN ('read', 'manage') AND {_PRINCIPAL_MATCH}))"""
 
+# The version of a document that may be shown now, to someone who may read it. Also uses
+# v = document_versions.
+SHOWN_NOW = f"d.status = 'active' AND d.current_version_id = v.id AND {CAN_READ}"
+
 CAN_MANAGE = f"""(d.owner_id = app_user() OR EXISTS (
   SELECT 1 FROM document_acl a
   WHERE a.document_id = d.id AND a.permission = 'manage' AND {_PRINCIPAL_MATCH}))"""
