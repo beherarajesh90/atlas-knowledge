@@ -5,3 +5,6 @@
 evals/datasets/formats-v1/corpus/** -text
 evals/datasets/v4/corpus/** -text
 evals/datasets/v5/corpus/** -text
+
+# A PDF holds byte offsets into itself, even when every byte is plain text.
+*.pdf binary
