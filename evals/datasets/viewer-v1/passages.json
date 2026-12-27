@@ -1,0 +1,779 @@
+{
+ "formats-v1/corpus/contract-scan.pdf": [],
+ "formats-v1/corpus/password-policy.pdf": [
+  {
+   "page": 1,
+   "text": "Password policy\nPasswords must be rotated every 180 days.\nReuse of the last five passwords is not allowed."
+  }
+ ],
+ "formats-v1/corpus/quarterly-report.pdf": [
+  {
+   "page": 1,
+   "text": "Quarterly report\nRevenue grew 12 percent this quarter."
+  }
+ ],
+ "v4/corpus/procurement-rental-access-control.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Access control rental schedule 2025 - Internal use only\nAccess control rental schedule\nThis schedule lists what can be rented, the monthly price and the warranty.\nOrders go through the procurement desk and need a cost centre."
+  },
+  {
+   "page": 1,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nAC-9375 seal kit 135.34 25 3\nAC-5625 controller 94.66 9 41\nAC-1329 filter 135.13 54 31\nAC-6217 valve 278.52 18 19\nAC-9556 panel 255.36 59 41\nAC-1569 battery pack 385.54 33 31\nAC-6194 mount 282.87 59 26\nAC-4115 bracket 308.59 48 14\nAC-2610 sensor 340.11 27 21\nAC-4570 charger 359.61 27 12\nAC-6603 beacon 79.82 55 8\nAC-3004 scanner 243.78 34 9\nAC-4456 cable set 283.72 8 34\nAC-8473 filter 143.70 30 25\nAC-9606 panel 156.44 26 31\nAC-4677 cable set 171.86 32 9\nAC-8869 controller 91.90 33 24\nAC-3850 panel 380.50 28 34\nAC-6147 pump 135.38 8 4\nAC-6593 charger 272.98 28 44\nAC-9602 scanner 92.46 22 5\nAC-7108 harness 287.83 33 14\nAC-5748 battery pack 155.47 10 11\nAC-7701 charger 295.17 43 34\nAC-9335 reader 247.35 19 10\nAC-1123 controller 237.36 59 27\nAC-1318 reader 238.22 19 14\nAC-5963 battery pack 319.28 26 30\nAC-6250 sensor 371.15 30 3\nAC-8450 harness 19.76 31 4\nAC-2144 beacon 303.78 32 19\nAC-8076 mount 15.63 48 37\nAC-3432 pump 268.60 50 23\nAC-8953 sensor 278.94 10 40\nAC-8408 beacon 301.79 30 40\nAC-8813 controller 181.85 41 19"
+  },
+  {
+   "page": 1,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nAC-8835 filter 29.71 9 37\nAC-1111 battery pack 248.22 39 9"
+  },
+  {
+   "page": 2,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nAC-7713 mount 258.77 13 34\nAC-4155 scanner 72.49 50 27\nAC-4673 battery pack 139.57 41 15\nAC-6577 scanner 258.76 48 23\nAC-5099 scanner 24.10 31 31\nAC-3046 bracket 197.25 57 13\nAC-1843 scanner 355.54 15 9\nAC-1136 bracket 186.70 7 20\nAC-6032 beacon 164.62 58 3\nAC-5563 reader 176.22 47 22\nAC-6589 mount 237.39 20 41\nAC-1696 mount 81.75 57 39\nAC-3107 mount 27.68 44 40\nAC-2024 sensor 92.95 28 2\nAC-4512 controller 66.67 7 38\nAC-3692 seal kit 376.93 29 23\nAC-2948 seal kit 255.21 50 16\nAC-5636 reader 260.10 36 11\nAC-4343 scanner 31.77 37 38\nAC-2821 sensor 269.70 35 41\nAC-5730 panel 48.63 8 15\nAC-1613 battery pack 55.28 28 24\nAC-3350 sensor 178.27 40 2\nAC-2981 reader 50.10 37 11\nAC-6815 seal kit 301.60 56 36\nAC-4637 mount 95.83 18 44\nAC-9184 pump 151.22 12 15\nAC-2650 harness 214.63 9 14\nAC-7095 battery pack 95.93 24 41\nAC-4940 filter 203.90 27 24\nAC-1268 panel 312.54 12 40\nAC-3877 harness 146.32 49 30\nAC-3261 filter 185.59 19 5\nAC-6189 cable set 351.68 24 32\nAC-4428 pump 293.93 49 22\nAC-8710 beacon 187.60 10 9\nAC-6007 harness 183.61 21 29"
+  },
+  {
+   "page": 2,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nAC-4680 battery pack 61.43 44 8\nAC-4218 cable set 51.33 38 23\nAC-3604 panel 308.60 25 22\nAC-8073 battery pack 109.28 29 37\nAC-9471 reader 48.46 30 20\nAC-9199 battery pack 91.67 42 39\nAC-1472 reader 123.69 9 35"
+  },
+  {
+   "page": 3,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nAC-8303 harness 61.14 34 21\nAC-6630 charger 144.91 20 43\nAC-3347 cable set 313.65 9 13\nAC-4653 charger 169.36 22 28\nAC-9544 seal kit 141.15 43 7\nAC-4906 mount 92.73 44 37\nAC-7171 cable set 299.98 44 37\nAC-7768 controller 112.64 48 33"
+  },
+  {
+   "page": 3,
+   "text": "Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.\nPage 3"
+  }
+ ],
+ "v4/corpus/procurement-rental-cleaning-supplies.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Cleaning supplies rental schedule 2025 - Internal use only\nCleaning supplies rental schedule\nThis schedule lists what can be rented, the monthly price and the warranty.\nOrders go through the procurement desk and need a cost centre."
+  },
+  {
+   "page": 1,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nCL-3720 reader 335.13 58 37\nCL-8696 cable set 358.15 45 28\nCL-6100 panel 99.22 30 16\nCL-5358 mount 151.89 55 5\nCL-2325 panel 236.67 35 2\nCL-1917 filter 176.81 30 16\nCL-2478 reader 165.64 43 28\nCL-4728 controller 366.40 40 38\nCL-4850 valve 328.84 20 24\nCL-2141 harness 172.27 11 33\nCL-1894 panel 187.47 11 15\nCL-8104 reader 62.91 25 4\nCL-9900 seal kit 140.18 51 37\nCL-2784 pump 255.74 52 18\nCL-2126 harness 97.20 46 33\nCL-8291 harness 383.74 9 4\nCL-4798 valve 157.17 9 11\nCL-1978 cable set 248.35 59 22\nCL-3452 beacon 26.42 24 23\nCL-5274 panel 243.33 34 39\nCL-1056 controller 187.93 57 15\nCL-3543 harness 273.47 44 41\nCL-3794 filter 310.15 18 5\nCL-6740 mount 44.18 32 33\nCL-4889 sensor 247.38 34 40\nCL-6983 mount 234.17 44 11\nCL-2498 pump 263.98 13 26\nCL-2649 cable set 6.48 12 22\nCL-4361 harness 272.15 33 33\nCL-2893 valve 94.98 6 32\nCL-2774 reader 83.45 15 5\nCL-3381 battery pack 141.24 13 37\nCL-7195 harness 107.77 23 40\nCL-3172 bracket 193.38 41 38\nCL-8741 filter 105.74 17 39\nCL-6005 beacon 72.19 57 42\nCL-4509 charger 339.64 53 8"
+  },
+  {
+   "page": 1,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nCL-5291 scanner 212.14 28 7"
+  },
+  {
+   "page": 2,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nCL-9124 controller 396.40 22 6\nCL-8561 sensor 40.58 22 4\nCL-1381 harness 172.40 35 24\nCL-6927 mount 68.96 10 15\nCL-5093 reader 192.97 48 2\nCL-9275 scanner 112.26 33 20\nCL-5954 beacon 7.74 13 36\nCL-8185 pump 361.54 22 31\nCL-9731 seal kit 265.82 8 30\nCL-2062 filter 108.13 58 20\nCL-7681 bracket 396.18 59 3\nCL-8259 harness 362.53 34 42\nCL-7367 beacon 146.45 51 37\nCL-7020 filter 257.30 34 10\nCL-2908 beacon 329.10 41 39\nCL-8466 charger 185.73 29 44\nCL-5297 beacon 308.20 17 29\nCL-7433 bracket 195.20 9 30\nCL-6364 panel 230.21 53 12\nCL-3642 reader 76.93 30 18\nCL-2123 reader 272.18 35 2\nCL-3859 bracket 368.41 12 5\nCL-8982 panel 369.56 58 21\nCL-2880 harness 132.54 40 26\nCL-5909 valve 333.96 46 10\nCL-1077 valve 233.74 10 37\nCL-5142 cable set 156.66 49 43\nCL-7720 scanner 359.47 48 39\nCL-8593 reader 256.96 19 26\nCL-3203 panel 243.38 38 3\nCL-6119 bracket 277.69 27 16\nCL-9169 beacon 78.38 15 9\nCL-7602 charger 386.76 13 32\nCL-9291 pump 393.22 16 24\nCL-3249 valve 251.88 54 4\nCL-5848 beacon 48.20 23 33\nCL-2034 bracket 321.55 8 42"
+  },
+  {
+   "page": 2,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nCL-5378 scanner 231.49 51 8\nCL-6540 controller 364.88 14 20\nCL-9658 filter 222.77 58 11\nCL-5837 bracket 292.14 57 39\nCL-7707 beacon 312.71 33 10\nCL-8350 filter 382.14 53 37\nCL-6064 controller 331.31 57 28"
+  },
+  {
+   "page": 3,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nCL-1732 mount 197.20 25 42\nCL-9347 beacon 148.45 9 26\nCL-9763 pump 250.70 59 8\nCL-4919 charger 392.83 52 32\nCL-5382 mount 153.22 36 21\nCL-9045 beacon 397.27 52 27\nCL-4374 battery pack 39.76 24 24\nCL-5690 cable set 389.86 16 44"
+  },
+  {
+   "page": 3,
+   "text": "Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.\nPage 3"
+  }
+ ],
+ "v4/corpus/procurement-rental-cold-chain.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Cold chain rental schedule 2025 - Internal use only\nCold chain rental schedule\nThis schedule lists what can be rented, the monthly price and the warranty.\nOrders go through the procurement desk and need a cost centre."
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nCO-9610 | filter | 379.30 | 26 | 32\nCO-5034 | bracket | 330.13 | 43 | 18\nCO-7320 | filter | 376.63 | 37 | 23\nCO-4050 | sensor | 226.76 | 36 | 41\nCO-1725 | seal kit | 295.23 | 22 | 38\nCO-9633 | mount | 60.78 | 56 | 13\nCO-6363 | pump | 89.85 | 25 | 10\nCO-9360 | valve | 377.22 | 48 | 5\nCO-4018 | seal kit | 13.40 | 50 | 15\nCO-9021 | battery pack | 227.39 | 32 | 24\nCO-2045 | controller | 101.55 | 15 | 36\nCO-9813 | charger | 20.63 | 40 | 15\nCO-1656 | beacon | 354.20 | 21 | 42\nCO-4107 | harness | 261.60 | 50 | 37\nCO-7053 | scanner | 200.95 | 37 | 18\nCO-3958 | scanner | 271.86 | 48 | 12\nCO-5531 | valve | 47.81 | 7 | 35\nCO-8937 | panel | 59.46 | 49 | 16\nCO-2430 | panel | 201.21 | 36 | 42\nCO-8191 | sensor | 23.28 | 35 | 17\nCO-1274 | charger | 332.29 | 14 | 4\nCO-6085 | harness | 88.37 | 27 | 20\nCO-2739 | seal kit | 358.57 | 47 | 4\nCO-5988 | battery pack | 135.43 | 58 | 16\nCO-7368 | panel | 342.84 | 36 | 21\nCO-2094 | charger | 86.95 | 11 | 23\nCO-9921 | harness | 316.41 | 38 | 29\nCO-6222 | seal kit | 362.71 | 52 | 28"
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nCO-8186 | scanner | 11.62 | 20 | 43\nCO-7098 | seal kit | 15.98 | 31 | 27\nCO-9388 | filter | 210.54 | 41 | 19\nCO-3934 | harness | 219.51 | 44 | 34\nCO-2392 | filter | 78.80 | 47 | 7\nCO-2176 | pump | 342.94 | 19 | 38\nCO-7072 | cable set | 314.21 | 35 | 28\nCO-7375 | mount | 389.37 | 47 | 39\nCO-6747 | sensor | 289.12 | 17 | 13\nCO-3627 | cable set | 140.12 | 51 | 21"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nCO-8491 | bracket | 165.79 | 49 | 8\nCO-3834 | panel | 28.33 | 12 | 21\nCO-5329 | scanner | 154.72 | 45 | 23\nCO-3607 | seal kit | 301.48 | 15 | 38\nCO-2464 | charger | 142.83 | 52 | 42\nCO-2069 | reader | 77.49 | 19 | 3\nCO-1236 | charger | 244.77 | 15 | 32\nCO-6167 | controller | 220.57 | 26 | 22\nCO-6048 | sensor | 89.20 | 46 | 44\nCO-6128 | seal kit | 390.32 | 24 | 30\nCO-6297 | cable set | 288.95 | 17 | 31\nCO-1257 | sensor | 51.96 | 27 | 8\nCO-4193 | filter | 157.38 | 10 | 39\nCO-1860 | harness | 353.89 | 25 | 23\nCO-7943 | scanner | 364.96 | 28 | 20\nCO-2939 | seal kit | 388.55 | 15 | 39\nCO-3445 | valve | 334.61 | 6 | 10\nCO-5512 | filter | 269.48 | 13 | 4\nCO-9620 | charger | 31.67 | 44 | 27\nCO-5485 | panel | 108.63 | 14 | 5\nCO-6666 | valve | 304.25 | 52 | 23\nCO-3755 | filter | 241.14 | 41 | 35\nCO-8739 | battery pack | 47.37 | 20 | 39\nCO-9685 | battery pack | 244.15 | 10 | 24\nCO-7621 | seal kit | 235.39 | 59 | 24\nCO-8927 | sensor | 132.23 | 17 | 31\nCO-5136 | filter | 37.25 | 22 | 2\nCO-9721 | beacon | 202.46 | 18 | 25"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nCO-5462 | valve | 336.23 | 27 | 9\nCO-3643 | valve | 258.93 | 39 | 17\nCO-5029 | pump | 23.45 | 17 | 22\nCO-1417 | pump | 318.78 | 39 | 11\nCO-5519 | harness | 189.27 | 25 | 17\nCO-9560 | seal kit | 191.22 | 27 | 37\nCO-1868 | seal kit | 290.50 | 37 | 15\nCO-4166 | battery pack | 184.43 | 42 | 40\nCO-6266 | battery pack | 100.63 | 6 | 17\nCO-5610 | panel | 265.68 | 21 | 19\nCO-5646 | beacon | 375.24 | 30 | 26\nCO-5108 | sensor | 237.32 | 15 | 40\nCO-5788 | panel | 384.79 | 6 | 8\nCO-5433 | charger | 115.24 | 32 | 11\nCO-5684 | valve | 47.96 | 18 | 26\nCO-2515 | sensor | 167.30 | 46 | 17"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nCO-2103 | bracket | 331.38 | 43 | 27\nCO-5330 | filter | 174.27 | 43 | 18\nCO-6003 | scanner | 235.21 | 46 | 29\nCO-3557 | harness | 249.58 | 34 | 9\nCO-7635 | reader | 349.91 | 17 | 35\nCO-9966 | reader | 100.75 | 29 | 24\nCO-1200 | charger | 238.40 | 19 | 28\nCO-7123 | panel | 289.86 | 18 | 32"
+  },
+  {
+   "page": 3,
+   "text": "Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.\nPage 3"
+  }
+ ],
+ "v4/corpus/procurement-rental-forklift-parts.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Forklift parts rental schedule 2025 - Internal use only\nForklift parts rental schedule\nThis schedule lists what can be rented, the monthly price and the warranty.\nOrders go through the procurement desk and need a cost centre."
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nFO-9886 | filter | 67.32 | 49 | 7\nFO-4482 | pump | 114.29 | 21 | 2\nFO-5126 | controller | 245.14 | 10 | 23\nFO-8830 | cable set | 132.35 | 8 | 40\nFO-4580 | harness | 374.23 | 28 | 44\nFO-5775 | sensor | 8.56 | 51 | 35\nFO-2374 | sensor | 356.85 | 26 | 28\nFO-6699 | reader | 63.88 | 53 | 30\nFO-9346 | bracket | 70.34 | 38 | 31\nFO-7813 | panel | 88.94 | 33 | 34\nFO-9145 | filter | 381.95 | 43 | 15\nFO-6733 | beacon | 266.66 | 12 | 40\nFO-8300 | sensor | 117.10 | 41 | 27\nFO-8857 | cable set | 161.79 | 12 | 37\nFO-6678 | filter | 149.83 | 21 | 31\nFO-7329 | scanner | 272.66 | 11 | 29\nFO-5980 | mount | 365.70 | 10 | 43\nFO-3427 | mount | 50.32 | 56 | 42\nFO-2563 | bracket | 83.19 | 26 | 18\nFO-1373 | mount | 256.61 | 55 | 10\nFO-8322 | sensor | 304.75 | 38 | 41\nFO-3483 | beacon | 188.63 | 38 | 30\nFO-5745 | sensor | 330.81 | 42 | 28\nFO-8102 | mount | 51.47 | 10 | 18\nFO-8784 | beacon | 139.37 | 29 | 26\nFO-8498 | filter | 238.55 | 36 | 16\nFO-3513 | filter | 86.68 | 16 | 32\nFO-8911 | valve | 379.39 | 48 | 16"
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nFO-6224 | charger | 151.77 | 52 | 25\nFO-4778 | panel | 296.32 | 41 | 38\nFO-2455 | beacon | 197.59 | 33 | 40\nFO-6673 | valve | 39.71 | 40 | 7\nFO-2350 | reader | 55.58 | 36 | 22\nFO-2829 | bracket | 205.59 | 38 | 28\nFO-9856 | bracket | 175.75 | 13 | 36\nFO-5746 | harness | 174.95 | 52 | 40\nFO-5719 | filter | 92.48 | 58 | 41\nFO-5269 | bracket | 327.88 | 18 | 29"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nFO-4929 | bracket | 331.77 | 22 | 11\nFO-6463 | battery pack | 80.90 | 25 | 26\nFO-4500 | valve | 211.37 | 19 | 4\nFO-1096 | controller | 120.82 | 14 | 25\nFO-9441 | pump | 259.97 | 53 | 11\nFO-9639 | scanner | 117.62 | 57 | 32\nFO-8553 | pump | 144.30 | 12 | 38\nFO-7971 | charger | 141.53 | 28 | 13\nFO-2134 | mount | 68.59 | 16 | 24\nFO-9249 | controller | 111.10 | 29 | 40\nFO-8630 | charger | 7.67 | 30 | 34\nFO-4758 | valve | 266.65 | 32 | 19\nFO-2622 | beacon | 393.69 | 30 | 7\nFO-8026 | pump | 133.23 | 9 | 17\nFO-3534 | mount | 252.81 | 50 | 12\nFO-7655 | panel | 88.62 | 26 | 3\nFO-3138 | pump | 350.95 | 53 | 30\nFO-2537 | reader | 372.35 | 30 | 27\nFO-1289 | scanner | 272.68 | 7 | 40\nFO-8231 | pump | 90.33 | 10 | 27\nFO-5041 | seal kit | 326.72 | 24 | 27\nFO-4189 | battery pack | 205.79 | 34 | 34\nFO-7689 | valve | 196.34 | 48 | 42\nFO-6595 | cable set | 22.37 | 39 | 2\nFO-7529 | pump | 185.34 | 52 | 32\nFO-4858 | scanner | 280.31 | 15 | 27\nFO-7808 | seal kit | 59.38 | 31 | 11\nFO-8552 | sensor | 113.60 | 46 | 13"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nFO-5754 | harness | 186.11 | 27 | 29\nFO-5539 | scanner | 100.78 | 56 | 5\nFO-7499 | battery pack | 247.96 | 37 | 41\nFO-1553 | panel | 250.34 | 36 | 18\nFO-8101 | battery pack | 89.71 | 21 | 20\nFO-5968 | filter | 231.78 | 11 | 32\nFO-4287 | seal kit | 58.78 | 13 | 12\nFO-6655 | panel | 22.49 | 37 | 35\nFO-4036 | charger | 170.34 | 16 | 3\nFO-3803 | valve | 384.62 | 43 | 42\nFO-1556 | cable set | 144.83 | 40 | 22\nFO-6361 | valve | 36.96 | 34 | 19\nFO-7584 | harness | 368.83 | 25 | 30\nFO-1937 | sensor | 23.15 | 53 | 5\nFO-8701 | pump | 162.79 | 40 | 32\nFO-1813 | mount | 227.33 | 11 | 36"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nFO-9861 | valve | 311.72 | 22 | 5\nFO-8692 | beacon | 130.82 | 26 | 10\nFO-5571 | battery pack | 127.33 | 31 | 30\nFO-3751 | mount | 185.68 | 8 | 36\nFO-9755 | panel | 289.20 | 43 | 4\nFO-8276 | beacon | 169.50 | 37 | 2\nFO-3275 | panel | 248.68 | 17 | 4\nFO-8321 | panel | 19.67 | 38 | 37"
+  },
+  {
+   "page": 3,
+   "text": "Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.\nPage 3"
+  }
+ ],
+ "v4/corpus/procurement-rental-lighting.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Lighting rental schedule 2025 - Internal use only\nLighting rental schedule\nThis schedule lists what can be rented, the monthly price and the warranty.\nOrders go through the procurement desk and need a cost centre."
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nLI-8397 | controller | 339.56 | 11 | 7\nLI-2977 | cable set | 185.11 | 32 | 42\nLI-9498 | seal kit | 80.55 | 12 | 25\nLI-6170 | harness | 99.34 | 17 | 33\nLI-1049 | seal kit | 374.73 | 34 | 18\nLI-9686 | seal kit | 298.22 | 6 | 24\nLI-2904 | valve | 266.21 | 34 | 15\nLI-4381 | controller | 97.86 | 54 | 11\nLI-7884 | harness | 371.65 | 12 | 25\nLI-7463 | cable set | 81.62 | 46 | 29\nLI-8324 | bracket | 381.70 | 20 | 14\nLI-4813 | filter | 266.10 | 47 | 25\nLI-3280 | seal kit | 67.53 | 51 | 20\nLI-9656 | controller | 253.96 | 59 | 11\nLI-9568 | pump | 49.41 | 9 | 31\nLI-8378 | mount | 187.92 | 7 | 31\nLI-9503 | sensor | 79.50 | 45 | 25\nLI-1394 | seal kit | 258.53 | 8 | 34\nLI-1783 | sensor | 194.16 | 46 | 43\nLI-9377 | valve | 222.42 | 13 | 22\nLI-5629 | charger | 157.62 | 26 | 38\nLI-1476 | reader | 202.32 | 12 | 10\nLI-4285 | mount | 83.93 | 45 | 6\nLI-7240 | controller | 368.83 | 16 | 19\nLI-3777 | seal kit | 383.79 | 8 | 39\nLI-5543 | valve | 141.39 | 30 | 14\nLI-4194 | beacon | 293.74 | 16 | 10\nLI-6917 | sensor | 310.31 | 55 | 13"
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nLI-8997 | reader | 30.15 | 36 | 8\nLI-1089 | mount | 372.60 | 45 | 17\nLI-7752 | pump | 57.65 | 20 | 35\nLI-7323 | filter | 381.21 | 27 | 31\nLI-4724 | beacon | 109.52 | 29 | 18\nLI-4967 | reader | 71.87 | 52 | 6\nLI-8241 | pump | 201.72 | 42 | 39\nLI-2382 | harness | 345.22 | 39 | 3\nLI-8410 | sensor | 83.91 | 52 | 22\nLI-9421 | filter | 368.97 | 20 | 16"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nLI-5889 | controller | 175.85 | 59 | 33\nLI-5846 | seal kit | 181.63 | 43 | 43\nLI-1885 | beacon | 335.98 | 43 | 9\nLI-5473 | mount | 55.43 | 46 | 42\nLI-2117 | controller | 111.15 | 22 | 10\nLI-6378 | pump | 47.23 | 15 | 10\nLI-1680 | seal kit | 239.32 | 12 | 33\nLI-9054 | harness | 215.11 | 47 | 16\nLI-6823 | mount | 392.33 | 7 | 23\nLI-7346 | reader | 71.76 | 54 | 24\nLI-4849 | controller | 132.96 | 11 | 11\nLI-3338 | panel | 192.14 | 51 | 44\nLI-3476 | pump | 394.46 | 33 | 5\nLI-3847 | panel | 46.98 | 17 | 14\nLI-7004 | scanner | 277.93 | 35 | 12\nLI-8194 | seal kit | 261.68 | 13 | 14\nLI-8389 | charger | 311.54 | 49 | 11\nLI-9750 | filter | 6.83 | 36 | 20\nLI-4289 | harness | 257.94 | 31 | 35\nLI-9139 | bracket | 258.64 | 13 | 14\nLI-9603 | scanner | 227.96 | 29 | 28\nLI-9155 | sensor | 136.89 | 25 | 24\nLI-4007 | battery pack | 28.87 | 20 | 30\nLI-6859 | cable set | 288.50 | 18 | 15\nLI-8527 | panel | 335.39 | 26 | 9\nLI-4495 | mount | 314.61 | 49 | 16\nLI-2300 | panel | 324.25 | 51 | 16\nLI-5940 | mount | 228.19 | 20 | 26"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nLI-6742 | pump | 206.98 | 51 | 36\nLI-2777 | valve | 296.24 | 10 | 4\nLI-7876 | cable set | 396.67 | 37 | 36\nLI-8661 | beacon | 105.31 | 10 | 20\nLI-2101 | controller | 278.28 | 58 | 11\nLI-1496 | bracket | 139.32 | 59 | 28\nLI-4357 | mount | 238.53 | 58 | 5\nLI-9107 | filter | 306.95 | 8 | 34\nLI-8746 | pump | 66.66 | 51 | 10\nLI-8220 | seal kit | 306.39 | 38 | 21\nLI-1629 | sensor | 21.81 | 42 | 18\nLI-6141 | panel | 354.73 | 18 | 31\nLI-3380 | beacon | 197.86 | 30 | 39\nLI-7652 | controller | 237.79 | 38 | 3\nLI-7798 | controller | 191.76 | 29 | 38\nLI-4581 | battery pack | 250.89 | 18 | 13"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nLI-7279 | sensor | 235.37 | 22 | 13\nLI-5985 | charger | 67.37 | 19 | 30\nLI-7143 | reader | 131.77 | 49 | 28\nLI-5774 | reader | 205.91 | 11 | 42\nLI-1585 | valve | 101.37 | 59 | 11\nLI-5221 | cable set | 227.59 | 8 | 7\nLI-6994 | pump | 149.43 | 29 | 34\nLI-4346 | battery pack | 34.40 | 45 | 30"
+  },
+  {
+   "page": 3,
+   "text": "Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.\nPage 3"
+  }
+ ],
+ "v4/corpus/procurement-rental-loading-dock.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Loading dock rental schedule 2025 - Internal use only\nLoading dock rental schedule\nThis schedule lists what can be rented, the monthly price and the warranty.\nOrders go through the procurement desk and need a cost centre."
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nLO-3800 | reader | 78.20 | 49 | 2\nLO-8898 | bracket | 114.65 | 26 | 12\nLO-4208 | reader | 82.42 | 40 | 30\nLO-2114 | harness | 287.17 | 39 | 39\nLO-2054 | reader | 122.82 | 14 | 4\nLO-3437 | filter | 134.20 | 16 | 33\nLO-5399 | cable set | 305.38 | 10 | 34\nLO-3508 | pump | 296.33 | 28 | 43\nLO-4515 | pump | 395.56 | 38 | 43\nLO-8351 | mount | 185.28 | 50 | 13\nLO-2675 | cable set | 165.61 | 46 | 11\nLO-5250 | sensor | 36.40 | 35 | 28\nLO-5699 | sensor | 363.26 | 46 | 18\nLO-9553 | charger | 51.45 | 46 | 13\nLO-4619 | cable set | 90.13 | 7 | 6\nLO-1512 | bracket | 336.96 | 12 | 36\nLO-8610 | bracket | 385.55 | 45 | 30\nLO-3823 | bracket | 21.29 | 52 | 24\nLO-6445 | controller | 337.28 | 55 | 9\nLO-8274 | filter | 134.85 | 36 | 5\nLO-5966 | beacon | 278.38 | 29 | 30\nLO-7790 | beacon | 318.67 | 31 | 34\nLO-2788 | valve | 107.63 | 54 | 15\nLO-7972 | harness | 307.19 | 15 | 14\nLO-9463 | beacon | 46.10 | 18 | 4\nLO-4678 | scanner | 284.53 | 54 | 26\nLO-9964 | mount | 12.60 | 24 | 28\nLO-5451 | harness | 291.37 | 19 | 16"
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nLO-1158 | filter | 335.56 | 10 | 22\nLO-1218 | scanner | 348.54 | 22 | 8\nLO-9858 | mount | 96.94 | 33 | 43\nLO-6752 | panel | 243.65 | 40 | 38\nLO-1297 | seal kit | 38.60 | 22 | 8\nLO-5232 | cable set | 199.49 | 14 | 38\nLO-8603 | controller | 23.96 | 37 | 36\nLO-6490 | controller | 178.16 | 39 | 6\nLO-9428 | panel | 258.26 | 46 | 32\nLO-6303 | seal kit | 355.44 | 47 | 36"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nLO-4116 | charger | 385.70 | 23 | 40\nLO-4099 | scanner | 159.79 | 9 | 30\nLO-6486 | harness | 188.48 | 39 | 9\nLO-2327 | harness | 380.42 | 23 | 14\nLO-6812 | controller | 379.15 | 32 | 31\nLO-4935 | sensor | 161.27 | 48 | 10\nLO-4143 | valve | 110.64 | 34 | 42\nLO-1930 | beacon | 263.37 | 38 | 38\nLO-3103 | sensor | 290.38 | 8 | 21\nLO-4085 | mount | 175.31 | 17 | 7\nLO-7405 | pump | 399.42 | 49 | 19\nLO-5363 | charger | 269.23 | 57 | 20\nLO-6277 | reader | 45.67 | 35 | 18\nLO-4524 | beacon | 144.20 | 31 | 27\nLO-6971 | cable set | 59.36 | 38 | 39\nLO-3772 | seal kit | 380.23 | 33 | 14\nLO-7511 | scanner | 256.82 | 50 | 12\nLO-9470 | controller | 392.55 | 53 | 24\nLO-2372 | beacon | 354.91 | 17 | 43\nLO-5767 | valve | 185.51 | 55 | 39\nLO-8265 | sensor | 298.12 | 24 | 13\nLO-9036 | bracket | 328.46 | 24 | 13\nLO-5574 | valve | 303.28 | 19 | 29\nLO-7178 | panel | 47.12 | 38 | 8\nLO-1752 | sensor | 308.43 | 47 | 42\nLO-7064 | battery pack | 328.50 | 14 | 36\nLO-2801 | panel | 62.95 | 17 | 25\nLO-8221 | reader | 348.16 | 32 | 32"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nLO-7804 | controller | 267.39 | 25 | 24\nLO-9688 | charger | 236.93 | 59 | 42\nLO-1031 | mount | 359.31 | 12 | 4\nLO-7563 | panel | 331.34 | 8 | 18\nLO-9969 | seal kit | 350.43 | 34 | 30\nLO-1800 | mount | 223.25 | 56 | 5\nLO-2715 | scanner | 369.85 | 27 | 24\nLO-5806 | sensor | 242.91 | 29 | 34\nLO-2081 | seal kit | 29.88 | 20 | 11\nLO-3159 | charger | 382.63 | 58 | 29\nLO-2302 | charger | 80.59 | 8 | 40\nLO-5098 | battery pack | 116.61 | 20 | 33\nLO-4157 | cable set | 182.59 | 59 | 16\nLO-4575 | seal kit | 321.24 | 57 | 22\nLO-4432 | pump | 233.60 | 9 | 11\nLO-8070 | controller | 264.51 | 57 | 43"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nLO-8762 | mount | 157.67 | 22 | 31\nLO-8311 | pump | 241.40 | 46 | 16\nLO-2764 | mount | 371.77 | 35 | 41\nLO-5307 | reader | 21.35 | 39 | 30\nLO-2808 | battery pack | 65.53 | 33 | 6\nLO-5594 | filter | 154.88 | 28 | 5\nLO-4729 | seal kit | 207.63 | 19 | 26\nLO-3336 | pump | 292.48 | 54 | 6"
+  },
+  {
+   "page": 3,
+   "text": "Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.\nPage 3"
+  }
+ ],
+ "v4/corpus/procurement-rental-network-hardware.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Network hardware rental schedule 2025 - Internal use only\nNetwork hardware rental schedule\nThis schedule lists what can be rented, the monthly price and the warranty.\nOrders go through the procurement desk and need a cost centre."
+  },
+  {
+   "page": 1,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nNE-5064 panel 90.27 29 9\nNE-9390 filter 161.39 14 28\nNE-1784 seal kit 283.77 57 3\nNE-9582 controller 208.51 48 3\nNE-9708 beacon 25.34 45 6\nNE-5296 sensor 208.76 14 5\nNE-8243 seal kit 217.80 45 11\nNE-2996 harness 27.69 37 31\nNE-7816 controller 129.77 33 20\nNE-6923 harness 127.14 31 24\nNE-4364 pump 322.40 56 12\nNE-2918 bracket 388.75 56 40\nNE-9248 charger 240.22 6 10\nNE-3892 filter 124.43 49 18\nNE-6563 charger 208.38 39 6\nNE-6025 controller 297.56 41 30\nNE-6544 battery pack 23.14 57 28\nNE-8635 sensor 394.69 9 22\nNE-5666 battery pack 145.28 53 34\nNE-1424 sensor 215.67 28 13\nNE-4065 pump 347.75 51 18\nNE-5824 cable set 140.94 31 37\nNE-8024 seal kit 181.63 36 2\nNE-1936 seal kit 311.51 11 2\nNE-1833 seal kit 387.62 47 37\nNE-7124 battery pack 137.49 27 26\nNE-6326 valve 90.41 21 39\nNE-6997 cable set 352.92 54 16\nNE-2330 harness 217.61 11 31\nNE-2665 battery pack 293.58 29 11\nNE-7641 bracket 239.49 55 3\nNE-5728 controller 135.86 37 24\nNE-7230 beacon 103.92 29 30\nNE-4338 battery pack 13.29 18 10\nNE-1579 cable set 111.69 20 4"
+  },
+  {
+   "page": 1,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nNE-1938 beacon 326.12 40 36\nNE-8268 harness 202.64 49 12\nNE-6826 sensor 196.62 29 7"
+  },
+  {
+   "page": 2,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nNE-2897 mount 148.46 47 34\nNE-4030 seal kit 288.72 12 34\nNE-6572 charger 233.91 53 22\nNE-5976 mount 386.86 45 25\nNE-1718 pump 256.23 44 3\nNE-6688 battery pack 280.54 43 35\nNE-2591 harness 175.54 57 37\nNE-7835 pump 372.29 11 6\nNE-7370 battery pack 255.44 51 3\nNE-1566 charger 133.43 42 43\nNE-3149 seal kit 320.23 44 40\nNE-2324 controller 246.32 13 9\nNE-9745 filter 369.14 18 40\nNE-5174 sensor 16.43 10 11\nNE-4022 mount 292.77 51 10\nNE-2763 charger 341.56 9 23\nNE-1681 pump 110.21 49 41\nNE-5693 pump 167.72 39 12\nNE-6299 mount 131.74 24 27\nNE-9660 filter 390.76 8 22\nNE-1683 battery pack 378.85 25 35\nNE-1889 mount 138.26 17 23\nNE-9234 bracket 359.69 51 32\nNE-3905 battery pack 85.18 25 9\nNE-2283 filter 5.10 23 22\nNE-2270 reader 272.16 35 25\nNE-6538 pump 62.90 23 3\nNE-5870 controller 24.76 57 27\nNE-3680 bracket 168.38 25 40\nNE-6567 filter 247.87 24 4\nNE-4760 bracket 388.76 13 7\nNE-2804 reader 271.28 36 20\nNE-7829 pump 182.29 33 44\nNE-3798 pump 42.63 9 42\nNE-9848 filter 121.84 47 6\nNE-9590 reader 324.24 35 6\nNE-6418 valve 236.13 6 23"
+  },
+  {
+   "page": 2,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nNE-3732 panel 302.35 26 25\nNE-5040 mount 397.18 46 33\nNE-7867 scanner 335.63 38 38\nNE-1690 controller 88.42 52 4\nNE-1686 charger 26.25 7 33\nNE-3404 harness 229.25 14 36\nNE-2409 charger 352.37 10 38"
+  },
+  {
+   "page": 3,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nNE-9844 charger 78.50 41 39\nNE-9647 reader 313.20 44 10\nNE-8518 panel 84.53 20 17\nNE-8117 bracket 328.33 28 11\nNE-9910 charger 237.88 28 10\nNE-9158 seal kit 118.75 13 10\nNE-7341 scanner 285.40 59 41\nNE-1697 harness 47.40 12 12"
+  },
+  {
+   "page": 3,
+   "text": "Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.\nPage 3"
+  }
+ ],
+ "v4/corpus/procurement-rental-office-furniture.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Office furniture rental schedule 2025 - Internal use only\nOffice furniture rental schedule\nThis schedule lists what can be rented, the monthly price and the warranty.\nOrders go through the procurement desk and need a cost centre."
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nOF-3804 | filter | 58.20 | 54 | 29\nOF-2890 | seal kit | 321.82 | 31 | 17\nOF-7115 | beacon | 235.73 | 43 | 14\nOF-7202 | beacon | 38.38 | 53 | 41\nOF-9596 | reader | 106.63 | 56 | 41\nOF-4484 | pump | 240.64 | 58 | 40\nOF-8761 | seal kit | 288.14 | 56 | 9\nOF-8550 | filter | 256.13 | 27 | 38\nOF-3308 | reader | 340.29 | 7 | 13\nOF-1135 | bracket | 80.44 | 22 | 31\nOF-1489 | beacon | 63.24 | 22 | 35\nOF-2581 | battery pack | 146.26 | 51 | 2\nOF-6433 | filter | 216.33 | 36 | 31\nOF-6288 | bracket | 279.93 | 18 | 9\nOF-3851 | bracket | 32.84 | 50 | 26\nOF-3554 | sensor | 342.56 | 42 | 16\nOF-9014 | harness | 119.59 | 42 | 39\nOF-7278 | beacon | 191.77 | 53 | 13\nOF-4651 | sensor | 48.59 | 25 | 26\nOF-7206 | valve | 227.97 | 6 | 42\nOF-8649 | harness | 245.76 | 52 | 11\nOF-7551 | seal kit | 147.30 | 41 | 2\nOF-1952 | panel | 122.15 | 17 | 2\nOF-5516 | controller | 159.32 | 10 | 13\nOF-9150 | harness | 312.53 | 22 | 2\nOF-6380 | battery pack | 388.26 | 36 | 34\nOF-2951 | panel | 217.43 | 28 | 20\nOF-3702 | scanner | 380.92 | 48 | 44"
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nOF-9216 | harness | 212.73 | 46 | 43\nOF-9434 | mount | 68.43 | 26 | 30\nOF-8514 | seal kit | 91.44 | 15 | 31\nOF-8394 | harness | 136.29 | 31 | 24\nOF-2336 | filter | 370.57 | 13 | 18\nOF-2253 | bracket | 236.48 | 56 | 8\nOF-8182 | filter | 325.49 | 50 | 33\nOF-8528 | charger | 383.12 | 39 | 36\nOF-4595 | bracket | 281.54 | 16 | 9\nOF-4410 | seal kit | 182.43 | 21 | 6"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nOF-2701 | beacon | 210.95 | 12 | 11\nOF-7978 | harness | 200.73 | 16 | 7\nOF-4400 | reader | 253.40 | 28 | 22\nOF-1199 | battery pack | 32.87 | 53 | 9\nOF-2984 | cable set | 320.69 | 53 | 40\nOF-1073 | reader | 290.10 | 44 | 3\nOF-7688 | charger | 144.80 | 56 | 38\nOF-8732 | seal kit | 43.40 | 23 | 5\nOF-5401 | seal kit | 184.21 | 17 | 6\nOF-5679 | filter | 275.40 | 19 | 37\nOF-2896 | seal kit | 292.81 | 16 | 3\nOF-3945 | panel | 166.11 | 22 | 27\nOF-5005 | filter | 190.34 | 55 | 35\nOF-1896 | filter | 127.53 | 10 | 11\nOF-2457 | bracket | 29.78 | 34 | 29\nOF-6476 | scanner | 37.96 | 20 | 23\nOF-2680 | panel | 385.29 | 8 | 33\nOF-3699 | pump | 344.47 | 57 | 18\nOF-3219 | seal kit | 16.24 | 54 | 43\nOF-6375 | sensor | 24.12 | 13 | 33\nOF-6115 | pump | 206.12 | 14 | 3\nOF-9608 | cable set | 363.28 | 9 | 27\nOF-3975 | bracket | 337.59 | 32 | 38\nOF-7149 | charger | 159.44 | 18 | 11\nOF-4775 | harness | 379.13 | 47 | 23\nOF-5704 | battery pack | 372.78 | 56 | 23\nOF-8871 | bracket | 81.66 | 36 | 24\nOF-8908 | sensor | 43.71 | 23 | 13"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nOF-5639 | scanner | 112.12 | 24 | 3\nOF-7186 | bracket | 75.35 | 35 | 20\nOF-7010 | cable set | 76.94 | 25 | 18\nOF-5107 | charger | 151.70 | 32 | 20\nOF-5718 | panel | 122.16 | 43 | 32\nOF-7158 | controller | 297.11 | 48 | 12\nOF-6795 | battery pack | 359.23 | 55 | 26\nOF-8234 | beacon | 217.82 | 28 | 44\nOF-9081 | reader | 155.81 | 8 | 36\nOF-2299 | valve | 56.90 | 39 | 28\nOF-7347 | valve | 393.84 | 32 | 4\nOF-1351 | valve | 18.91 | 15 | 30\nOF-8633 | cable set | 196.76 | 47 | 12\nOF-2060 | scanner | 85.39 | 13 | 37\nOF-5199 | harness | 198.96 | 29 | 11\nOF-2426 | filter | 15.51 | 53 | 10"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nOF-1296 | bracket | 60.19 | 30 | 15\nOF-1027 | seal kit | 35.75 | 11 | 7\nOF-1861 | cable set | 193.11 | 13 | 10\nOF-9933 | scanner | 130.25 | 25 | 15\nOF-1840 | beacon | 183.56 | 19 | 21\nOF-4747 | controller | 350.66 | 48 | 24\nOF-3054 | battery pack | 194.77 | 40 | 33\nOF-1337 | cable set | 178.81 | 18 | 30"
+  },
+  {
+   "page": 3,
+   "text": "Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.\nPage 3"
+  }
+ ],
+ "v4/corpus/procurement-rental-packaging.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Packaging rental schedule 2025 - Internal use only\nPackaging rental schedule\nThis schedule lists what can be rented, the monthly price and the warranty.\nOrders go through the procurement desk and need a cost centre."
+  },
+  {
+   "page": 1,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nPA-8063 sensor 60.40 7 32\nPA-2876 harness 95.23 12 39\nPA-4903 valve 175.87 11 2\nPA-8897 pump 182.29 44 35\nPA-9272 reader 165.90 35 36\nPA-1345 panel 367.52 55 39\nPA-2480 bracket 275.11 30 9\nPA-4165 bracket 265.25 40 35\nPA-6043 bracket 328.94 6 24\nPA-1832 reader 318.77 44 9\nPA-1949 scanner 245.35 9 37\nPA-6847 bracket 127.71 7 11\nPA-9534 battery pack 292.91 37 4\nPA-1519 charger 33.87 11 36\nPA-6961 sensor 339.21 7 2\nPA-8576 filter 109.17 44 22\nPA-6517 filter 116.42 53 44\nPA-5101 charger 209.37 39 40\nPA-6298 valve 185.89 51 9\nPA-7085 charger 323.15 24 2\nPA-4725 scanner 258.16 52 41\nPA-2147 filter 346.12 16 20\nPA-4358 reader 27.62 12 41\nPA-1399 scanner 26.90 57 3\nPA-1162 pump 218.43 42 31\nPA-8100 valve 171.27 52 20\nPA-9941 pump 58.65 38 16\nPA-7580 controller 152.72 48 31\nPA-1248 mount 303.93 13 31\nPA-2377 controller 8.86 34 17\nPA-8511 reader 286.87 10 39\nPA-3081 reader 13.96 49 13\nPA-1099 bracket 287.39 46 41\nPA-9724 charger 334.49 38 34\nPA-9355 battery pack 230.59 12 28\nPA-3590 charger 130.27 52 22\nPA-9058 mount 12.37 56 8"
+  },
+  {
+   "page": 1,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nPA-7485 mount 299.92 51 30"
+  },
+  {
+   "page": 2,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nPA-9753 seal kit 192.77 51 8\nPA-2716 pump 364.55 10 26\nPA-2510 reader 260.47 32 26\nPA-3162 harness 273.71 33 13\nPA-8647 reader 242.31 31 28\nPA-4121 seal kit 174.58 6 41\nPA-4419 controller 307.22 18 14\nPA-4023 cable set 55.54 33 29\nPA-2746 sensor 332.63 21 20\nPA-7357 harness 122.66 24 37\nPA-3214 battery pack 381.37 15 18\nPA-3578 controller 349.46 12 43\nPA-1776 pump 207.15 47 33\nPA-2512 pump 56.96 35 21\nPA-3904 scanner 121.32 59 25\nPA-1527 beacon 275.51 13 28\nPA-2973 mount 81.94 25 34\nPA-6451 harness 175.19 18 14\nPA-2277 scanner 137.26 14 38\nPA-5350 beacon 341.90 52 9\nPA-5254 battery pack 212.71 25 18\nPA-1897 charger 278.86 9 18\nPA-4046 panel 366.81 28 22\nPA-5526 cable set 108.83 26 44\nPA-8374 scanner 114.98 34 18\nPA-3041 bracket 320.35 42 43\nPA-8621 pump 268.22 52 12\nPA-8299 mount 109.71 21 4\nPA-4866 mount 291.15 38 42\nPA-5801 valve 221.52 19 21\nPA-8290 cable set 126.21 30 23\nPA-1020 reader 269.95 13 26\nPA-2111 controller 365.91 23 2\nPA-1609 filter 244.66 15 6\nPA-8160 mount 46.19 41 35\nPA-8778 mount 167.98 7 15"
+  },
+  {
+   "page": 2,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nPA-9539 charger 390.46 25 18\nPA-7823 bracket 307.95 13 17\nPA-6504 battery pack 139.46 19 31\nPA-4204 bracket 81.11 21 20\nPA-5283 battery pack 67.13 39 3\nPA-1346 beacon 237.10 12 23\nPA-9890 beacon 69.80 59 23\nPA-5332 charger 399.42 36 15"
+  },
+  {
+   "page": 3,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nPA-1147 sensor 133.35 14 2\nPA-8406 harness 145.45 20 35\nPA-5249 harness 268.34 58 38\nPA-4041 bracket 30.80 51 17\nPA-4590 filter 307.37 56 44\nPA-8328 panel 293.85 6 37\nPA-3719 battery pack 64.33 25 24\nPA-9276 controller 112.83 19 6"
+  },
+  {
+   "page": 3,
+   "text": "Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.\nPage 3"
+  }
+ ],
+ "v4/corpus/procurement-rental-protective-clothing.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Protective clothing rental schedule 2025 - Internal use only\nProtective clothing rental schedule\nThis schedule lists what can be rented, the monthly price and the warranty.\nOrders go through the procurement desk and need a cost centre."
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nPR-4719 | bracket | 397.98 | 11 | 8\nPR-4631 | battery pack | 117.73 | 41 | 27\nPR-9897 | valve | 136.60 | 58 | 19\nPR-2018 | panel | 329.12 | 35 | 27\nPR-4179 | mount | 85.74 | 47 | 41\nPR-8029 | sensor | 79.10 | 21 | 13\nPR-3971 | filter | 229.78 | 42 | 38\nPR-9146 | cable set | 106.58 | 47 | 17\nPR-8379 | harness | 343.92 | 33 | 27\nPR-7140 | beacon | 170.96 | 10 | 17\nPR-5170 | harness | 130.83 | 35 | 7\nPR-9811 | sensor | 36.71 | 35 | 34\nPR-2385 | pump | 178.46 | 29 | 33\nPR-3660 | seal kit | 340.54 | 45 | 22\nPR-3631 | scanner | 318.63 | 49 | 41\nPR-3899 | controller | 98.30 | 44 | 6\nPR-8651 | cable set | 368.95 | 59 | 6\nPR-5388 | filter | 279.73 | 26 | 4\nPR-9008 | valve | 305.81 | 14 | 28\nPR-4591 | charger | 102.20 | 20 | 15\nPR-7671 | panel | 15.60 | 55 | 29\nPR-7229 | cable set | 56.90 | 56 | 7\nPR-3021 | panel | 256.27 | 13 | 6\nPR-5160 | panel | 46.40 | 42 | 11\nPR-9650 | charger | 251.32 | 20 | 13\nPR-5475 | sensor | 292.20 | 14 | 30\nPR-6594 | valve | 335.35 | 41 | 33\nPR-6336 | cable set | 112.30 | 37 | 36"
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nPR-9420 | reader | 90.41 | 55 | 19\nPR-9545 | pump | 327.45 | 40 | 38\nPR-4104 | cable set | 301.59 | 9 | 38\nPR-5957 | panel | 126.95 | 16 | 41\nPR-2762 | reader | 147.95 | 20 | 4\nPR-1597 | bracket | 251.65 | 59 | 7\nPR-8667 | panel | 128.35 | 6 | 30\nPR-2843 | pump | 238.79 | 29 | 25\nPR-6425 | seal kit | 133.58 | 17 | 21\nPR-7404 | pump | 84.33 | 41 | 40"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nPR-4457 | panel | 169.92 | 55 | 5\nPR-4576 | scanner | 317.86 | 58 | 18\nPR-6468 | reader | 241.26 | 8 | 7\nPR-5803 | pump | 198.55 | 14 | 18\nPR-6884 | cable set | 391.85 | 20 | 33\nPR-6079 | scanner | 68.90 | 33 | 5\nPR-4915 | battery pack | 240.39 | 31 | 8\nPR-5442 | scanner | 330.16 | 6 | 43\nPR-1396 | valve | 313.95 | 48 | 15\nPR-5770 | harness | 240.31 | 56 | 16\nPR-7436 | mount | 66.58 | 36 | 38\nPR-2364 | filter | 271.53 | 6 | 14\nPR-5891 | battery pack | 52.24 | 30 | 29\nPR-5680 | sensor | 53.12 | 18 | 2\nPR-6409 | cable set | 264.53 | 17 | 42\nPR-4359 | battery pack | 58.25 | 38 | 40\nPR-7999 | scanner | 361.14 | 12 | 30\nPR-9780 | valve | 27.59 | 31 | 11\nPR-3726 | valve | 301.98 | 20 | 10\nPR-3327 | seal kit | 287.12 | 29 | 11\nPR-5587 | cable set | 90.10 | 13 | 22\nPR-7969 | sensor | 144.27 | 7 | 42\nPR-8826 | beacon | 225.82 | 29 | 31\nPR-3455 | seal kit | 91.67 | 57 | 7\nPR-3952 | cable set | 204.75 | 37 | 6\nPR-5131 | sensor | 48.16 | 13 | 29\nPR-5953 | sensor | 112.29 | 25 | 8\nPR-1763 | panel | 386.18 | 36 | 35"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nPR-7882 | filter | 200.54 | 18 | 10\nPR-2717 | battery pack | 211.18 | 33 | 36\nPR-1460 | sensor | 267.16 | 7 | 37\nPR-3924 | pump | 20.83 | 35 | 24\nPR-7984 | harness | 49.53 | 44 | 42\nPR-3305 | cable set | 17.26 | 32 | 20\nPR-2215 | filter | 331.59 | 34 | 18\nPR-1440 | sensor | 78.35 | 11 | 38\nPR-5898 | sensor | 67.75 | 28 | 3\nPR-7611 | seal kit | 212.84 | 25 | 29\nPR-4203 | reader | 61.12 | 36 | 39\nPR-4075 | cable set | 123.48 | 25 | 34\nPR-8455 | battery pack | 119.56 | 21 | 20\nPR-4502 | seal kit | 359.63 | 13 | 30\nPR-5333 | panel | 23.57 | 28 | 11\nPR-4032 | mount | 44.33 | 14 | 30"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly rental EUR | Warranty months | Lead time days\nPR-6359 | filter | 327.56 | 25 | 24\nPR-1425 | beacon | 81.31 | 12 | 11\nPR-6371 | battery pack | 376.77 | 31 | 9\nPR-3738 | beacon | 169.49 | 59 | 29\nPR-9717 | valve | 318.39 | 24 | 5\nPR-1063 | valve | 78.92 | 15 | 20\nPR-7690 | cable set | 274.61 | 39 | 5\nPR-7175 | battery pack | 343.24 | 40 | 43"
+  },
+  {
+   "page": 3,
+   "text": "Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.\nPage 3"
+  }
+ ],
+ "v4/corpus/procurement-rental-vehicle-telematics.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Vehicle telematics rental schedule 2025 - Internal use only\nVehicle telematics rental schedule\nThis schedule lists what can be rented, the monthly price and the warranty.\nOrders go through the procurement desk and need a cost centre."
+  },
+  {
+   "page": 1,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nVE-5023 bracket 312.80 32 34\nVE-7859 harness 314.56 26 15\nVE-6731 beacon 329.74 6 25\nVE-9085 panel 207.79 50 34\nVE-4090 valve 331.55 33 8\nVE-7216 sensor 281.54 21 23\nVE-3366 panel 63.81 43 10\nVE-9746 seal kit 97.10 35 44\nVE-3493 harness 260.32 25 13\nVE-2726 harness 319.75 53 17\nVE-4583 sensor 251.63 37 15\nVE-5113 sensor 281.28 34 28\nVE-7009 battery pack 180.71 9 15\nVE-1465 bracket 399.47 36 13\nVE-7416 sensor 95.31 54 43\nVE-4506 reader 169.96 35 6\nVE-7022 pump 366.88 36 40\nVE-1005 charger 207.37 28 22\nVE-2314 reader 172.50 57 41\nVE-1634 bracket 41.70 38 38\nVE-7822 seal kit 256.11 39 31\nVE-4441 sensor 374.88 43 19\nVE-8579 beacon 189.98 20 12\nVE-6648 sensor 322.48 42 37\nVE-4671 scanner 307.39 57 13\nVE-5521 controller 50.87 9 36\nVE-3996 battery pack 13.37 39 13\nVE-8680 seal kit 162.44 42 13\nVE-7428 sensor 146.74 22 24\nVE-7219 controller 51.14 42 29\nVE-4175 beacon 279.15 23 19\nVE-7925 charger 253.29 44 14\nVE-5904 filter 253.76 35 44\nVE-8037 charger 89.37 25 38\nVE-1178 cable set 79.74 33 20\nVE-4682 cable set 269.33 42 8"
+  },
+  {
+   "page": 1,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nVE-4396 sensor 181.59 38 14\nVE-8088 seal kit 139.70 50 29"
+  },
+  {
+   "page": 2,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nVE-6746 controller 59.81 54 25\nVE-7273 harness 212.32 8 26\nVE-9333 scanner 323.65 49 10\nVE-7152 harness 182.33 46 14\nVE-4684 seal kit 128.71 31 2\nVE-8225 valve 7.57 59 14\nVE-4773 cable set 44.26 52 13\nVE-1955 pump 200.54 13 18\nVE-7223 valve 208.58 52 32\nVE-8538 scanner 339.84 47 31\nVE-9432 panel 135.53 22 23\nVE-6668 cable set 31.47 51 42\nVE-2273 seal kit 45.24 38 11\nVE-3519 controller 32.78 56 40\nVE-3856 scanner 115.33 17 22\nVE-3167 seal kit 9.18 54 35\nVE-2528 mount 170.16 41 12\nVE-4888 controller 300.90 53 22\nVE-6341 charger 156.76 8 4\nVE-6498 reader 204.34 34 32\nVE-8198 sensor 381.44 44 28\nVE-9683 cable set 103.80 46 31\nVE-9799 cable set 99.60 32 28\nVE-7725 reader 289.63 10 30\nVE-4909 mount 258.98 7 11\nVE-6790 mount 14.63 43 8\nVE-3079 scanner 27.17 44 20\nVE-8409 bracket 38.43 29 26\nVE-1354 seal kit 19.91 10 38\nVE-7860 reader 118.68 56 12\nVE-9791 scanner 348.12 6 14\nVE-5347 reader 65.37 39 29\nVE-4544 filter 35.76 52 33\nVE-5809 cable set 240.93 39 30\nVE-7174 harness 154.30 49 17\nVE-1374 sensor 391.60 45 23"
+  },
+  {
+   "page": 2,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nVE-6083 charger 260.14 53 4\nVE-7724 valve 323.11 36 31\nVE-4824 cable set 332.24 18 2\nVE-8091 beacon 59.78 57 14\nVE-7719 valve 364.51 27 14\nVE-5667 pump 319.77 44 42\nVE-1226 bracket 69.59 38 42\nVE-2292 battery pack 314.17 50 41"
+  },
+  {
+   "page": 3,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nVE-4300 cable set 117.13 41 10\nVE-3125 filter 330.19 21 6\nVE-4437 sensor 322.14 44 17\nVE-7402 bracket 113.90 7 16\nVE-7675 filter 11.27 42 43\nVE-3901 mount 6.96 40 32\nVE-8177 reader 90.66 12 28\nVE-3867 mount 172.54 59 18"
+  },
+  {
+   "page": 3,
+   "text": "Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.\nPage 3"
+  }
+ ],
+ "v4/corpus/procurement-rental-warehouse-safety.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Warehouse safety rental schedule 2025 - Internal use only\nWarehouse safety rental schedule\nThis schedule lists what can be rented, the monthly price and the warranty.\nOrders go through the procurement desk and need a cost centre."
+  },
+  {
+   "page": 1,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nWA-4828 reader 66.20 26 36\nWA-7121 mount 389.14 40 31\nWA-7793 sensor 145.30 22 38\nWA-8375 pump 170.62 37 18\nWA-7879 battery pack 287.20 40 34\nWA-4623 pump 266.26 47 38\nWA-1620 filter 344.94 29 23\nWA-4320 filter 28.36 45 26\nWA-2005 battery pack 328.13 28 26\nWA-5853 battery pack 352.93 9 23\nWA-7050 beacon 78.48 26 16\nWA-1347 charger 243.21 34 15\nWA-3835 harness 41.10 29 14\nWA-9111 battery pack 164.54 41 15\nWA-7898 cable set 238.41 55 36\nWA-2443 mount 131.93 58 14\nWA-9354 reader 63.71 23 22\nWA-8737 battery pack 95.98 53 16\nWA-1782 controller 286.79 50 31\nWA-2960 panel 188.76 31 44\nWA-7630 reader 123.34 41 30\nWA-8492 pump 58.88 34 12\nWA-2349 mount 144.80 49 40\nWA-2502 reader 375.71 53 21\nWA-1266 harness 205.36 56 2\nWA-2423 valve 285.17 12 44\nWA-5494 beacon 119.68 7 21\nWA-8407 charger 295.98 53 3\nWA-8061 filter 369.10 36 2\nWA-7356 controller 116.79 55 3\nWA-5430 filter 102.27 43 21\nWA-1557 pump 224.94 49 18\nWA-3507 valve 291.74 34 37\nWA-2415 scanner 365.67 44 40\nWA-9804 scanner 364.96 9 28\nWA-7632 harness 246.22 12 38"
+  },
+  {
+   "page": 1,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nWA-7306 seal kit 25.55 6 8\nWA-6807 sensor 382.19 9 31"
+  },
+  {
+   "page": 2,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nWA-8708 panel 323.73 20 13\nWA-4272 bracket 29.72 39 30\nWA-7071 sensor 147.41 9 4\nWA-2424 seal kit 253.54 53 3\nWA-9516 seal kit 71.52 32 34\nWA-9372 mount 301.45 8 25\nWA-3605 harness 80.96 35 24\nWA-5739 harness 142.80 10 7\nWA-4385 cable set 314.35 21 4\nWA-4016 beacon 75.88 49 30\nWA-5417 bracket 95.79 55 5\nWA-5426 panel 355.43 57 17\nWA-8952 charger 338.65 46 6\nWA-9066 cable set 77.50 36 2\nWA-2446 charger 153.25 43 37\nWA-5008 harness 149.31 44 5\nWA-9580 valve 171.23 52 28\nWA-4663 valve 390.88 38 40\nWA-3625 cable set 346.54 45 17\nWA-1426 filter 346.78 42 5\nWA-2341 pump 59.67 32 16\nWA-2436 sensor 125.34 36 9\nWA-5402 harness 191.77 36 30\nWA-6342 seal kit 330.24 46 15\nWA-5039 controller 363.63 16 38\nWA-3860 reader 330.45 46 17\nWA-3110 cable set 197.97 20 38\nWA-3424 panel 92.20 7 4\nWA-3805 harness 141.46 16 24\nWA-6753 mount 73.48 24 5\nWA-1120 mount 293.16 12 35\nWA-9093 battery pack 68.26 46 33\nWA-2329 reader 220.79 18 30\nWA-2342 reader 179.75 7 27\nWA-2194 sensor 98.49 6 22\nWA-2831 bracket 188.66 54 43\nWA-6776 seal kit 290.95 38 16"
+  },
+  {
+   "page": 2,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nWA-3417 bracket 338.48 25 39\nWA-2486 bracket 119.77 16 8\nWA-4282 battery pack 159.80 25 38\nWA-5588 valve 210.75 51 29\nWA-6976 seal kit 58.49 11 7\nWA-4979 controller 56.40 33 4\nWA-2241 charger 68.57 37 17"
+  },
+  {
+   "page": 3,
+   "text": "Code Item Rent EUR/month Warranty (months) Lead (days)\nWA-3388 controller 361.27 21 10\nWA-5899 filter 333.37 31 38\nWA-2365 beacon 359.24 45 16\nWA-3640 filter 52.29 43 29\nWA-2116 panel 36.12 16 2\nWA-4053 sensor 242.61 51 40\nWA-8497 valve 362.91 9 31\nWA-4966 cable set 238.93 33 27"
+  },
+  {
+   "page": 3,
+   "text": "Prices exclude tax. Questions to the procurement desk. Do not copy outside Northwind.\nPage 3"
+  }
+ ],
+ "v5/corpus/procurement-prices-cold-store.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Cold store price list 2026 - Internal use only\nCold store price list\nNew joiners are walked through this during their first days."
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nCO-6472 | seal kit | 127.27 | 47\nCO-2283 | harness | 87.70 | 12\nCO-7030 | battery pack | 360.29 | 13\nCO-5864 | battery pack | 129.72 | 26\nCO-7990 | beacon | 199.58 | 19\nCO-6940 | controller | 311.65 | 35\nCO-3673 | panel | 49.93 | 35\nCO-8785 | harness | 123.63 | 24\nCO-5661 | harness | 395.44 | 18\nCO-1543 | pump | 231.98 | 26\nCO-6261 | cable set | 82.35 | 46\nCO-3849 | pump | 171.31 | 24\nCO-7012 | seal kit | 238.11 | 46\nCO-7970 | bracket | 310.22 | 52\nCO-4163 | beacon | 84.71 | 41\nCO-7525 | controller | 268.38 | 59\nCO-1278 | panel | 18.45 | 42\nCO-6497 | reader | 12.28 | 29\nCO-6950 | filter | 114.93 | 17\nCO-4904 | panel | 105.29 | 37\nCO-6634 | mount | 170.72 | 58\nCO-3142 | mount | 303.78 | 18\nCO-5437 | valve | 251.97 | 30\nCO-6609 | scanner | 16.55 | 38\nCO-6311 | battery pack | 297.65 | 16\nCO-3204 | mount | 221.87 | 51\nCO-9096 | reader | 218.45 | 38\nCO-2894 | controller | 278.23 | 34\nCO-7900 | controller | 276.79 | 33\nCO-2966 | seal kit | 324.69 | 59\nCO-9389 | bracket | 265.16 | 55\nCO-1436 | scanner | 74.95 | 16\nCO-8598 | panel | 42.65 | 57"
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nCO-6713 | sensor | 285.33 | 49\nCO-4737 | panel | 380.19 | 13\nCO-7144 | filter | 399.43 | 21\nCO-4404 | sensor | 153.20 | 56\nCO-9027 | charger | 306.71 | 57\nCO-6987 | harness | 280.23 | 52"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nCO-7076 | reader | 43.35 | 33\nCO-7669 | sensor | 220.93 | 51\nCO-4982 | reader | 249.13 | 27\nCO-6531 | valve | 239.73 | 42\nCO-5662 | cable set | 340.19 | 14\nCO-6791 | beacon | 42.43 | 10\nCO-2828 | valve | 218.95 | 36\nCO-1739 | beacon | 217.10 | 26\nCO-8432 | pump | 273.32 | 31\nCO-5604 | reader | 48.71 | 53\nCO-9032 | filter | 63.34 | 46\nCO-9978 | pump | 70.50 | 28\nCO-9031 | seal kit | 49.96 | 44\nCO-1293 | seal kit | 98.98 | 40\nCO-6690 | mount | 146.19 | 20\nCO-3085 | harness | 302.22 | 25\nCO-2342 | bracket | 249.69 | 32\nCO-6032 | sensor | 15.44 | 8\nCO-5155 | pump | 64.34 | 35\nCO-9282 | battery pack | 328.94 | 55\nCO-4529 | charger | 328.23 | 38\nCO-1941 | controller | 249.66 | 22\nCO-1512 | scanner | 335.69 | 18\nCO-5179 | harness | 77.34 | 40\nCO-3706 | bracket | 290.12 | 58\nCO-1715 | beacon | 72.69 | 43\nCO-9786 | pump | 68.40 | 9\nCO-6364 | pump | 282.54 | 41\nCO-5652 | valve | 345.87 | 13\nCO-7067 | panel | 143.65 | 6\nCO-3687 | mount | 177.40 | 46\nCO-9255 | pump | 320.44 | 34\nCO-1989 | harness | 64.10 | 20\nCO-8836 | sensor | 55.22 | 55"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nCO-4965 | sensor | 209.88 | 41\nCO-6643 | pump | 146.38 | 39\nCO-8945 | filter | 126.75 | 16\nCO-1845 | battery pack | 127.56 | 56\nCO-7771 | filter | 214.49 | 34\nCO-7464 | bracket | 22.27 | 50\nCO-4987 | sensor | 388.90 | 45\nCO-1266 | mount | 378.30 | 18\nCO-8923 | cable set | 135.65 | 43\nCO-5760 | sensor | 325.84 | 28"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nCO-8472 | sensor | 307.64 | 35\nCO-6483 | sensor | 392.24 | 31\nCO-1691 | reader | 283.15 | 49\nCO-4149 | panel | 197.19 | 29\nCO-8414 | controller | 68.76 | 36\nCO-6830 | battery pack | 363.40 | 22\nCO-8135 | scanner | 83.35 | 19\nCO-9169 | mount | 22.49 | 20\nCO-9115 | valve | 160.40 | 31\nCO-8695 | controller | 130.89 | 8\nCO-1726 | sensor | 92.44 | 18\nCO-8323 | cable set | 87.30 | 32\nCO-8439 | controller | 308.55 | 22\nCO-3039 | valve | 150.38 | 23\nCO-8903 | seal kit | 118.52 | 55\nCO-8089 | controller | 205.90 | 58\nCO-9963 | harness | 327.12 | 49\nCO-5982 | panel | 271.59 | 40\nCO-1769 | cable set | 294.97 | 59\nCO-4825 | cable set | 108.95 | 24\nCO-1232 | reader | 23.63 | 33\nCO-3621 | scanner | 127.70 | 22\nCO-1144 | controller | 207.79 | 55\nCO-7671 | controller | 390.95 | 44\nCO-7052 | seal kit | 158.24 | 12\nCO-1242 | panel | 175.91 | 30\nCO-7982 | sensor | 286.34 | 13\nCO-1267 | valve | 8.91 | 57\nCO-3523 | panel | 71.30 | 36\nCO-4406 | controller | 361.84 | 25\nCO-3731 | charger | 85.65 | 48\nCO-6013 | panel | 279.52 | 46"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nCO-4853 | battery pack | 230.17 | 48\nCO-1435 | scanner | 177.55 | 38\nCO-7942 | controller | 365.42 | 48\nCO-9268 | beacon | 181.84 | 36\nCO-7805 | panel | 341.33 | 23\nCO-6752 | harness | 159.44 | 19\nCO-5014 | panel | 158.96 | 40\nCO-7778 | harness | 307.70 | 11\nCO-1105 | valve | 351.25 | 14\nCO-2986 | reader | 118.32 | 7\nCO-8488 | controller | 38.10 | 29\nCO-7606 | scanner | 229.36 | 22"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nCO-7046 | pump | 9.64 | 56\nCO-1060 | controller | 126.48 | 44\nCO-6102 | seal kit | 391.89 | 15\nCO-2843 | mount | 276.27 | 7\nCO-2059 | panel | 376.46 | 20\nCO-4935 | pump | 349.83 | 49\nCO-4089 | bracket | 118.85 | 51\nCO-4730 | filter | 97.70 | 6\nCO-8684 | bracket | 285.39 | 41\nCO-7852 | reader | 15.82 | 29\nCO-6889 | pump | 132.94 | 43\nCO-9633 | filter | 17.25 | 19\nCO-2123 | controller | 190.37 | 18\nCO-5951 | battery pack | 319.22 | 54\nCO-2013 | harness | 275.36 | 11\nCO-3866 | bracket | 185.61 | 42\nCO-3630 | bracket | 220.31 | 32\nCO-6657 | controller | 206.65 | 35\nCO-9607 | pump | 334.30 | 52\nCO-5145 | bracket | 181.41 | 12\nCO-5189 | valve | 300.68 | 41\nCO-1516 | battery pack | 79.37 | 26\nCO-4007 | mount | 395.73 | 13\nCO-1240 | reader | 182.38 | 40\nCO-6421 | mount | 67.43 | 28\nCO-6387 | mount | 54.15 | 32\nCO-5928 | charger | 384.21 | 40\nCO-7618 | seal kit | 110.39 | 36\nCO-5485 | panel | 177.51 | 12\nCO-4816 | cable set | 74.95 | 58\nCO-9713 | reader | 206.72 | 43\nCO-2878 | controller | 100.22 | 51\nCO-6036 | seal kit | 140.36 | 50"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nCO-1453 | charger | 123.51 | 20\nCO-7317 | sensor | 68.58 | 50\nCO-4661 | reader | 236.21 | 32\nCO-5373 | harness | 137.28 | 31\nCO-9180 | sensor | 257.55 | 58\nCO-5851 | controller | 178.35 | 48\nCO-9200 | mount | 322.43 | 26\nCO-5952 | reader | 111.12 | 29\nCO-9726 | seal kit | 100.70 | 48\nCO-2657 | sensor | 333.57 | 12"
+  },
+  {
+   "page": 4,
+   "text": "Prices exclude tax. Questions to the procurement desk.\nPage 4"
+  }
+ ],
+ "v5/corpus/procurement-prices-fleet-charging.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Fleet charging price list 2026 - Internal use only\nFleet charging price list\nChanges are announced on the intranet before they take effect."
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nFL-1300 | harness | 42.35 | 52\nFL-9213 | reader | 391.95 | 20\nFL-5872 | scanner | 392.37 | 7\nFL-5475 | cable set | 392.19 | 35\nFL-5563 | valve | 339.80 | 26\nFL-3702 | pump | 156.56 | 59\nFL-7324 | valve | 192.52 | 16\nFL-5467 | panel | 11.22 | 11\nFL-4445 | mount | 165.93 | 19\nFL-9141 | controller | 262.26 | 56\nFL-8856 | controller | 398.61 | 40\nFL-9260 | valve | 329.61 | 35\nFL-4069 | charger | 78.22 | 16\nFL-7607 | seal kit | 13.46 | 48\nFL-2601 | scanner | 210.44 | 15\nFL-5555 | seal kit | 244.79 | 31\nFL-5024 | controller | 249.47 | 37\nFL-6781 | pump | 150.76 | 29\nFL-4623 | valve | 289.44 | 50\nFL-5729 | seal kit | 303.80 | 44\nFL-9380 | beacon | 316.13 | 38\nFL-6828 | panel | 120.97 | 38\nFL-8798 | valve | 108.95 | 15\nFL-6377 | controller | 308.14 | 21\nFL-8140 | cable set | 122.25 | 28\nFL-6661 | sensor | 36.10 | 49\nFL-5713 | battery pack | 165.28 | 16\nFL-8549 | beacon | 21.65 | 46\nFL-2025 | bracket | 282.94 | 30\nFL-7578 | controller | 107.11 | 12\nFL-3049 | scanner | 325.21 | 27\nFL-9267 | reader | 210.79 | 27\nFL-7668 | pump | 367.47 | 37"
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nFL-8904 | bracket | 132.21 | 49\nFL-1158 | pump | 240.57 | 23\nFL-4491 | filter | 150.63 | 14\nFL-2300 | pump | 155.27 | 55\nFL-8024 | pump | 242.53 | 23\nFL-9069 | harness | 306.86 | 54"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nFL-6360 | sensor | 382.14 | 21\nFL-7577 | reader | 177.56 | 6\nFL-6982 | scanner | 14.50 | 30\nFL-1748 | beacon | 84.49 | 58\nFL-1189 | battery pack | 225.75 | 25\nFL-6251 | sensor | 313.18 | 46\nFL-9779 | battery pack | 98.83 | 11\nFL-6753 | panel | 306.26 | 19\nFL-9012 | pump | 299.72 | 23\nFL-4757 | filter | 38.79 | 12\nFL-3514 | cable set | 303.46 | 39\nFL-4885 | seal kit | 375.19 | 18\nFL-9775 | mount | 133.78 | 6\nFL-1046 | reader | 151.34 | 42\nFL-3018 | charger | 258.45 | 41\nFL-4520 | cable set | 80.50 | 26\nFL-2614 | beacon | 277.87 | 48\nFL-6113 | battery pack | 296.16 | 45\nFL-1167 | filter | 374.27 | 33\nFL-7481 | battery pack | 114.86 | 37\nFL-6007 | valve | 41.83 | 20\nFL-5942 | bracket | 375.23 | 59\nFL-8436 | cable set | 363.87 | 8\nFL-6375 | scanner | 188.23 | 21\nFL-1713 | panel | 263.24 | 16\nFL-4027 | reader | 181.90 | 19\nFL-3565 | charger | 327.71 | 18\nFL-6139 | harness | 106.86 | 9\nFL-1901 | charger | 124.98 | 13\nFL-8578 | reader | 341.79 | 46\nFL-5231 | valve | 390.37 | 39\nFL-3489 | panel | 281.30 | 19\nFL-2796 | filter | 91.38 | 15"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nFL-4556 | controller | 368.86 | 44\nFL-4234 | battery pack | 60.19 | 57\nFL-9898 | filter | 58.88 | 42\nFL-4289 | controller | 25.68 | 32\nFL-5363 | sensor | 51.35 | 17\nFL-4934 | cable set | 64.92 | 43\nFL-3512 | harness | 104.76 | 52\nFL-5436 | cable set | 5.83 | 15\nFL-2014 | filter | 140.76 | 46\nFL-4290 | filter | 114.12 | 42\nFL-9082 | bracket | 317.97 | 31"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nFL-7891 | controller | 268.12 | 14\nFL-8225 | sensor | 116.34 | 48\nFL-5431 | controller | 238.28 | 41\nFL-9318 | bracket | 363.11 | 27\nFL-5789 | valve | 184.18 | 32\nFL-9414 | seal kit | 254.91 | 48\nFL-6926 | panel | 354.19 | 54\nFL-8790 | charger | 245.18 | 14\nFL-2396 | harness | 192.19 | 56\nFL-3073 | sensor | 90.85 | 9\nFL-7932 | reader | 329.95 | 59\nFL-4568 | beacon | 186.82 | 26\nFL-8873 | valve | 150.48 | 32\nFL-4969 | scanner | 69.59 | 32\nFL-6128 | bracket | 170.22 | 58\nFL-9678 | filter | 35.91 | 41\nFL-5882 | panel | 351.96 | 9\nFL-7651 | beacon | 28.55 | 44\nFL-3371 | reader | 241.37 | 33\nFL-2424 | reader | 117.40 | 41\nFL-7920 | mount | 41.38 | 52\nFL-1802 | seal kit | 334.16 | 41\nFL-2051 | controller | 24.51 | 43\nFL-4940 | bracket | 362.78 | 55\nFL-8779 | scanner | 109.26 | 12\nFL-1295 | controller | 288.52 | 26\nFL-5677 | controller | 37.74 | 41\nFL-2268 | battery pack | 121.76 | 58\nFL-4039 | valve | 337.30 | 23\nFL-5687 | bracket | 290.88 | 27\nFL-4706 | controller | 382.60 | 34\nFL-6011 | seal kit | 216.72 | 6\nFL-2010 | sensor | 277.43 | 42"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nFL-7257 | filter | 88.57 | 42\nFL-9366 | pump | 255.38 | 39\nFL-4593 | beacon | 189.37 | 16\nFL-9175 | beacon | 298.30 | 13\nFL-8760 | harness | 186.39 | 56\nFL-4104 | pump | 355.32 | 14\nFL-2429 | scanner | 382.19 | 35\nFL-3547 | harness | 364.94 | 47\nFL-2977 | cable set | 222.16 | 54\nFL-2052 | valve | 221.58 | 12\nFL-9856 | battery pack | 233.97 | 47"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nFL-3757 | scanner | 331.72 | 55\nFL-5251 | filter | 166.56 | 33\nFL-1646 | scanner | 90.27 | 15\nFL-1249 | charger | 349.21 | 6\nFL-7977 | scanner | 211.54 | 23\nFL-8662 | controller | 351.16 | 59\nFL-4463 | bracket | 101.57 | 17\nFL-4973 | beacon | 98.69 | 30\nFL-3023 | panel | 267.92 | 21\nFL-6315 | bracket | 322.57 | 55\nFL-2782 | panel | 303.63 | 43\nFL-7284 | cable set | 382.20 | 57\nFL-3780 | battery pack | 163.45 | 13\nFL-8442 | bracket | 186.39 | 57\nFL-6488 | pump | 389.55 | 39\nFL-1094 | valve | 130.49 | 38\nFL-7956 | charger | 200.26 | 17\nFL-2409 | bracket | 159.31 | 57\nFL-7393 | sensor | 138.56 | 12\nFL-5479 | cable set | 380.32 | 55\nFL-3527 | valve | 97.12 | 11\nFL-9705 | valve | 264.82 | 43\nFL-9535 | reader | 69.51 | 12\nFL-2355 | panel | 38.89 | 19\nFL-3358 | mount | 205.33 | 24\nFL-7136 | mount | 34.73 | 54\nFL-8775 | controller | 232.41 | 54\nFL-5718 | charger | 163.19 | 32\nFL-3896 | reader | 135.33 | 36\nFL-5358 | cable set | 83.95 | 15\nFL-3397 | charger | 307.45 | 48\nFL-2096 | cable set | 293.81 | 13\nFL-9051 | charger | 328.94 | 8"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nFL-7985 | beacon | 243.94 | 11\nFL-7192 | cable set | 307.22 | 53\nFL-7593 | battery pack | 193.33 | 15\nFL-7113 | charger | 387.71 | 28\nFL-7349 | sensor | 358.76 | 41\nFL-4512 | reader | 363.48 | 42\nFL-7758 | seal kit | 209.22 | 20\nFL-2450 | filter | 323.61 | 19\nFL-8079 | scanner | 141.41 | 13\nFL-8143 | reader | 5.40 | 50"
+  },
+  {
+   "page": 4,
+   "text": "Prices exclude tax. Questions to the procurement desk.\nPage 4"
+  }
+ ],
+ "v5/corpus/procurement-prices-meeting-rooms.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Meeting rooms price list 2026 - Internal use only\nMeeting rooms price list\nThe service desk can help with forms and access problems. If two rules seem to apply, ask before you act."
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nME-8018 | seal kit | 113.74 | 52\nME-1351 | bracket | 331.51 | 18\nME-4743 | bracket | 75.58 | 18\nME-9803 | reader | 273.36 | 31\nME-6556 | pump | 146.32 | 29\nME-9539 | seal kit | 348.16 | 21\nME-1653 | cable set | 180.64 | 16\nME-9915 | valve | 336.69 | 48\nME-9913 | controller | 116.23 | 56\nME-7566 | reader | 43.84 | 34\nME-7403 | scanner | 353.87 | 17\nME-5224 | cable set | 70.71 | 46\nME-7867 | seal kit | 160.21 | 14\nME-1328 | charger | 250.76 | 18\nME-5987 | harness | 26.41 | 33\nME-9800 | bracket | 95.14 | 25\nME-8328 | seal kit | 9.97 | 57\nME-5331 | sensor | 252.49 | 21\nME-6309 | battery pack | 238.62 | 20\nME-1204 | sensor | 26.58 | 29\nME-7884 | mount | 170.83 | 29\nME-3376 | harness | 11.83 | 34\nME-5755 | bracket | 23.62 | 41\nME-3948 | charger | 193.92 | 24\nME-9056 | seal kit | 388.91 | 42\nME-8294 | sensor | 244.88 | 49\nME-2987 | bracket | 300.52 | 51\nME-5201 | panel | 101.23 | 39\nME-8072 | valve | 307.41 | 8\nME-6691 | battery pack | 296.47 | 59\nME-8784 | bracket | 378.30 | 25\nME-7242 | cable set | 141.94 | 24\nME-9434 | pump | 15.12 | 46"
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nME-8374 | cable set | 154.94 | 23\nME-5853 | charger | 249.40 | 22\nME-4913 | battery pack | 234.25 | 6\nME-7414 | valve | 58.11 | 32\nME-6970 | mount | 143.50 | 40\nME-9665 | seal kit | 180.75 | 25"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nME-4889 | sensor | 304.88 | 26\nME-2116 | panel | 346.89 | 44\nME-2340 | cable set | 107.51 | 48\nME-3524 | seal kit | 147.62 | 51\nME-7837 | seal kit | 125.54 | 27\nME-6168 | mount | 325.89 | 56\nME-6376 | panel | 332.12 | 49\nME-5593 | battery pack | 210.72 | 59\nME-7969 | beacon | 259.20 | 47\nME-4626 | reader | 254.31 | 32\nME-4800 | harness | 263.60 | 48\nME-9386 | pump | 220.27 | 48\nME-7193 | beacon | 104.58 | 45\nME-7116 | sensor | 305.60 | 48\nME-2034 | pump | 322.11 | 50\nME-7015 | charger | 374.79 | 37\nME-2198 | valve | 319.92 | 23\nME-4672 | bracket | 93.47 | 52\nME-7091 | controller | 174.18 | 28\nME-4610 | panel | 265.27 | 42\nME-9945 | bracket | 283.20 | 51\nME-8376 | controller | 186.87 | 50\nME-4519 | cable set | 307.15 | 18\nME-2550 | cable set | 259.48 | 19\nME-1109 | battery pack | 209.49 | 52\nME-2292 | filter | 108.20 | 6\nME-1759 | cable set | 16.67 | 10\nME-4386 | cable set | 295.15 | 10\nME-5069 | battery pack | 358.26 | 38\nME-3808 | beacon | 225.59 | 24\nME-9875 | bracket | 127.44 | 36\nME-9521 | sensor | 189.10 | 34"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nME-3199 | scanner | 177.51 | 42\nME-9187 | harness | 12.61 | 29\nME-1311 | sensor | 178.71 | 27\nME-2386 | scanner | 380.31 | 6\nME-4182 | filter | 141.65 | 53\nME-2717 | beacon | 179.64 | 6\nME-8438 | reader | 197.25 | 19\nME-8955 | controller | 130.15 | 14\nME-7871 | charger | 126.55 | 55\nME-4630 | sensor | 302.81 | 31\nME-3748 | mount | 173.56 | 16\nME-3628 | seal kit | 366.60 | 42"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nME-5008 | filter | 303.18 | 33\nME-3994 | panel | 181.59 | 45\nME-8049 | charger | 366.94 | 44\nME-7348 | harness | 21.77 | 32\nME-2242 | mount | 221.19 | 14\nME-5670 | reader | 228.16 | 9\nME-4162 | pump | 364.21 | 7\nME-2580 | battery pack | 243.32 | 56\nME-8329 | pump | 225.65 | 40\nME-8958 | beacon | 292.65 | 17\nME-4396 | reader | 165.86 | 38\nME-8363 | scanner | 262.69 | 45\nME-5743 | filter | 205.14 | 52\nME-5839 | pump | 134.82 | 11\nME-7789 | controller | 26.19 | 52\nME-5937 | cable set | 334.45 | 33\nME-2187 | controller | 266.93 | 7\nME-7656 | charger | 333.13 | 51\nME-4681 | valve | 386.93 | 56\nME-4070 | mount | 147.33 | 41\nME-7248 | bracket | 226.61 | 54\nME-6395 | beacon | 396.59 | 10\nME-5772 | reader | 57.41 | 24\nME-4912 | panel | 114.44 | 43\nME-4641 | cable set | 144.42 | 39\nME-6744 | beacon | 308.10 | 30\nME-9951 | reader | 180.40 | 15\nME-7755 | bracket | 347.56 | 17\nME-6802 | beacon | 47.38 | 45\nME-1685 | mount | 250.60 | 12\nME-1128 | reader | 331.92 | 49\nME-9238 | sensor | 326.81 | 7\nME-9516 | valve | 297.11 | 32"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nME-4689 | reader | 197.36 | 39\nME-6909 | harness | 131.43 | 25\nME-5883 | sensor | 264.49 | 15\nME-3115 | scanner | 134.84 | 21\nME-8961 | filter | 56.57 | 9\nME-8165 | sensor | 296.23 | 59\nME-3481 | valve | 225.21 | 20\nME-2011 | pump | 227.66 | 52\nME-5258 | battery pack | 341.68 | 34\nME-8291 | reader | 326.94 | 20\nME-7280 | filter | 315.16 | 43"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nME-3052 | valve | 13.44 | 8\nME-1254 | valve | 203.16 | 32\nME-1375 | charger | 252.36 | 33\nME-9326 | beacon | 190.82 | 49\nME-5553 | bracket | 381.52 | 51\nME-7109 | seal kit | 166.94 | 24\nME-2634 | seal kit | 150.78 | 47\nME-9981 | valve | 393.38 | 55\nME-5469 | controller | 209.84 | 40\nME-4794 | beacon | 235.70 | 7\nME-6555 | charger | 205.24 | 40\nME-6999 | panel | 399.64 | 55\nME-5968 | mount | 136.35 | 23\nME-8494 | panel | 380.17 | 40\nME-4862 | bracket | 176.28 | 42\nME-2084 | valve | 376.69 | 11\nME-5613 | mount | 176.67 | 21\nME-3093 | pump | 114.39 | 46\nME-1743 | filter | 189.95 | 6\nME-3814 | pump | 362.68 | 26\nME-7903 | mount | 173.17 | 47\nME-7001 | mount | 77.63 | 59\nME-8461 | reader | 198.91 | 46\nME-7210 | panel | 251.59 | 24\nME-9201 | scanner | 152.82 | 52\nME-5382 | cable set | 290.47 | 22\nME-4970 | cable set | 370.69 | 27\nME-9492 | charger | 199.26 | 47\nME-5203 | seal kit | 225.15 | 52\nME-7345 | panel | 258.90 | 14\nME-6983 | controller | 52.59 | 53\nME-4390 | valve | 288.44 | 31\nME-3988 | sensor | 170.52 | 53"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nME-4259 | charger | 310.31 | 36\nME-3152 | scanner | 80.56 | 11\nME-1356 | harness | 294.60 | 21\nME-8507 | controller | 331.55 | 26\nME-9011 | filter | 381.40 | 23\nME-8609 | bracket | 7.11 | 19\nME-8384 | seal kit | 71.75 | 35\nME-4894 | charger | 39.79 | 20\nME-8241 | battery pack | 152.70 | 54\nME-8979 | mount | 158.33 | 47"
+  },
+  {
+   "page": 4,
+   "text": "Prices exclude tax. Questions to the procurement desk.\nPage 4"
+  }
+ ],
+ "v5/corpus/procurement-prices-pallet-handling.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Pallet handling price list 2026 - Internal use only\nPallet handling price list\nNew joiners are walked through this during their first days."
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPA-4942 | panel | 283.23 | 16\nPA-8986 | scanner | 352.10 | 15\nPA-2810 | bracket | 43.16 | 42\nPA-7351 | harness | 289.61 | 44\nPA-7774 | seal kit | 387.51 | 57\nPA-3272 | controller | 160.60 | 14\nPA-9243 | scanner | 49.18 | 14\nPA-1977 | sensor | 50.89 | 10\nPA-9080 | bracket | 288.91 | 35\nPA-5009 | bracket | 226.96 | 21\nPA-3817 | battery pack | 334.92 | 55\nPA-1678 | valve | 120.45 | 59\nPA-6015 | reader | 92.56 | 43\nPA-2889 | cable set | 334.92 | 41\nPA-5639 | seal kit | 271.23 | 7\nPA-1207 | scanner | 343.26 | 28\nPA-9241 | panel | 149.93 | 8\nPA-4276 | mount | 272.55 | 36\nPA-6649 | cable set | 321.27 | 28\nPA-2784 | filter | 87.88 | 10\nPA-8898 | seal kit | 320.44 | 51\nPA-2364 | filter | 106.79 | 17\nPA-1352 | pump | 389.10 | 42\nPA-8468 | seal kit | 224.80 | 13\nPA-4598 | mount | 307.34 | 44\nPA-4968 | bracket | 199.51 | 46\nPA-1720 | panel | 138.13 | 39\nPA-8390 | scanner | 208.91 | 51\nPA-3905 | filter | 105.78 | 19\nPA-1486 | bracket | 382.36 | 52\nPA-4572 | panel | 54.25 | 51\nPA-7298 | seal kit | 247.50 | 57\nPA-3035 | filter | 376.18 | 59"
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPA-5151 | scanner | 292.70 | 7\nPA-6762 | seal kit | 343.54 | 17\nPA-6925 | controller | 232.80 | 41\nPA-8179 | charger | 110.60 | 20\nPA-5925 | bracket | 57.89 | 11\nPA-4996 | controller | 164.76 | 17"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPA-4357 | charger | 158.33 | 59\nPA-2532 | harness | 329.17 | 16\nPA-7846 | bracket | 175.26 | 53\nPA-6414 | controller | 370.38 | 20\nPA-1500 | charger | 77.51 | 6\nPA-6293 | sensor | 35.93 | 15\nPA-3187 | panel | 386.59 | 24\nPA-3935 | bracket | 317.77 | 29\nPA-6896 | panel | 227.70 | 28\nPA-7580 | mount | 238.24 | 12\nPA-6073 | beacon | 194.29 | 34\nPA-8639 | valve | 120.24 | 16\nPA-3155 | reader | 377.32 | 9\nPA-4993 | sensor | 231.67 | 37\nPA-1592 | beacon | 306.88 | 19\nPA-7858 | filter | 252.81 | 28\nPA-2997 | panel | 59.19 | 18\nPA-6900 | pump | 219.30 | 33\nPA-4169 | reader | 153.45 | 22\nPA-5129 | bracket | 167.93 | 41\nPA-9458 | beacon | 335.97 | 56\nPA-7213 | battery pack | 188.78 | 30\nPA-7289 | controller | 97.20 | 41\nPA-4190 | seal kit | 224.12 | 21\nPA-3652 | filter | 235.93 | 49\nPA-6064 | cable set | 386.58 | 30\nPA-9162 | battery pack | 377.43 | 34\nPA-5559 | scanner | 114.70 | 13\nPA-3259 | charger | 180.77 | 56\nPA-5965 | pump | 284.58 | 32\nPA-9996 | seal kit | 375.57 | 33\nPA-9904 | bracket | 173.35 | 15\nPA-1131 | reader | 8.60 | 44"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPA-6137 | scanner | 224.30 | 28\nPA-6954 | mount | 43.85 | 21\nPA-9755 | panel | 92.88 | 9\nPA-6765 | beacon | 314.56 | 10\nPA-8068 | mount | 129.57 | 11\nPA-3724 | battery pack | 98.60 | 55\nPA-9866 | filter | 320.24 | 33\nPA-2347 | sensor | 216.71 | 39\nPA-8654 | panel | 160.61 | 15\nPA-4339 | beacon | 102.88 | 53\nPA-7739 | panel | 335.17 | 22"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPA-4143 | reader | 7.30 | 16\nPA-8447 | filter | 304.89 | 24\nPA-6849 | cable set | 389.75 | 22\nPA-3337 | reader | 6.88 | 30\nPA-6274 | scanner | 239.92 | 54\nPA-2571 | sensor | 189.30 | 12\nPA-9204 | panel | 296.49 | 32\nPA-9368 | panel | 94.37 | 49\nPA-6932 | panel | 200.60 | 58\nPA-1308 | mount | 248.30 | 51\nPA-2631 | pump | 128.42 | 44\nPA-3180 | bracket | 87.98 | 10\nPA-9297 | beacon | 238.80 | 52\nPA-7050 | beacon | 246.25 | 40\nPA-9306 | bracket | 111.38 | 13\nPA-7712 | battery pack | 70.19 | 11\nPA-8045 | sensor | 165.12 | 15\nPA-2664 | battery pack | 303.62 | 44\nPA-4577 | bracket | 212.16 | 14\nPA-5860 | sensor | 210.45 | 41\nPA-6969 | mount | 41.31 | 44\nPA-3718 | bracket | 144.53 | 34\nPA-8399 | mount | 267.12 | 13\nPA-3815 | cable set | 146.70 | 48\nPA-3958 | bracket | 192.83 | 53\nPA-7934 | charger | 14.38 | 8\nPA-6702 | seal kit | 169.86 | 36\nPA-1548 | battery pack | 19.39 | 48\nPA-4829 | reader | 387.35 | 56\nPA-8033 | seal kit | 161.65 | 9\nPA-1191 | charger | 373.55 | 6\nPA-1479 | panel | 105.13 | 52\nPA-7923 | charger | 251.52 | 46"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPA-4142 | charger | 112.72 | 8\nPA-6792 | seal kit | 255.72 | 58\nPA-2888 | charger | 67.64 | 38\nPA-9529 | filter | 398.22 | 9\nPA-4731 | charger | 81.74 | 30\nPA-9617 | pump | 94.21 | 50\nPA-3476 | harness | 31.92 | 26\nPA-4764 | cable set | 390.50 | 29\nPA-8235 | battery pack | 244.53 | 22\nPA-4826 | charger | 156.78 | 23\nPA-4877 | valve | 218.94 | 56"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPA-4177 | harness | 125.33 | 20\nPA-3990 | filter | 117.70 | 21\nPA-9886 | cable set | 154.60 | 25\nPA-3653 | reader | 347.14 | 12\nPA-6527 | mount | 104.89 | 31\nPA-2388 | valve | 13.78 | 32\nPA-2122 | reader | 222.87 | 20\nPA-4958 | charger | 366.63 | 6\nPA-1912 | battery pack | 280.80 | 27\nPA-1248 | cable set | 338.57 | 34\nPA-4527 | reader | 87.26 | 39\nPA-5948 | reader | 29.27 | 59\nPA-7962 | cable set | 30.52 | 43\nPA-5254 | battery pack | 188.32 | 48\nPA-9212 | valve | 252.91 | 33\nPA-3026 | mount | 384.45 | 15\nPA-6997 | filter | 326.33 | 51\nPA-1106 | bracket | 220.48 | 51\nPA-2128 | filter | 75.78 | 6\nPA-1853 | charger | 49.81 | 10\nPA-9909 | cable set | 290.78 | 23\nPA-1917 | harness | 395.32 | 41\nPA-8214 | filter | 73.76 | 28\nPA-5210 | cable set | 23.52 | 24\nPA-3102 | reader | 399.90 | 37\nPA-7108 | valve | 85.23 | 13\nPA-6981 | valve | 290.50 | 31\nPA-8189 | panel | 66.26 | 42\nPA-1133 | charger | 139.72 | 48\nPA-4751 | beacon | 343.77 | 15\nPA-7177 | seal kit | 17.96 | 57\nPA-3744 | scanner | 322.30 | 10\nPA-7395 | scanner | 80.64 | 55"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPA-8377 | filter | 118.14 | 8\nPA-2837 | cable set | 268.55 | 22\nPA-2204 | controller | 15.15 | 38\nPA-5352 | mount | 32.59 | 8\nPA-8256 | controller | 35.19 | 59\nPA-3473 | mount | 237.22 | 19\nPA-6703 | panel | 31.19 | 46\nPA-2404 | harness | 112.24 | 44\nPA-9556 | scanner | 381.49 | 19\nPA-5685 | bracket | 108.25 | 39"
+  },
+  {
+   "page": 4,
+   "text": "Prices exclude tax. Questions to the procurement desk.\nPage 4"
+  }
+ ],
+ "v5/corpus/procurement-prices-protective-gear.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Protective gear price list 2026 - Internal use only\nProtective gear price list\nFeedback on this text is welcome at any time of the year. Local law comes first where it says something different."
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPR-1091 | harness | 273.22 | 54\nPR-9801 | mount | 261.72 | 15\nPR-3388 | controller | 357.59 | 9\nPR-9328 | seal kit | 36.77 | 47\nPR-6576 | reader | 355.77 | 14\nPR-8202 | filter | 293.11 | 12\nPR-7537 | bracket | 313.48 | 34\nPR-9047 | panel | 69.23 | 6\nPR-7686 | sensor | 109.43 | 48\nPR-4136 | seal kit | 358.87 | 15\nPR-8112 | controller | 226.57 | 11\nPR-2430 | beacon | 144.84 | 10\nPR-6554 | valve | 346.40 | 31\nPR-5139 | cable set | 22.67 | 55\nPR-2446 | filter | 122.83 | 14\nPR-9341 | beacon | 77.11 | 14\nPR-2551 | harness | 269.63 | 40\nPR-6164 | bracket | 49.66 | 32\nPR-9253 | controller | 386.30 | 24\nPR-7096 | reader | 57.46 | 35\nPR-2053 | reader | 230.22 | 12\nPR-4423 | controller | 334.11 | 32\nPR-9807 | reader | 262.42 | 15\nPR-6798 | pump | 302.68 | 24\nPR-3506 | charger | 380.19 | 33\nPR-6211 | scanner | 73.36 | 27\nPR-7132 | valve | 157.89 | 34\nPR-6654 | cable set | 345.67 | 43\nPR-3636 | reader | 56.68 | 46\nPR-1042 | pump | 339.38 | 54\nPR-3113 | pump | 333.67 | 24\nPR-7648 | sensor | 176.27 | 43\nPR-4266 | bracket | 195.26 | 26"
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPR-2237 | mount | 42.81 | 11\nPR-8204 | filter | 320.64 | 37\nPR-2413 | harness | 313.26 | 36\nPR-3312 | controller | 181.31 | 43\nPR-5707 | bracket | 42.36 | 47\nPR-8560 | charger | 344.16 | 6"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPR-7545 | beacon | 374.59 | 20\nPR-8716 | charger | 394.93 | 49\nPR-8167 | mount | 111.86 | 21\nPR-7586 | valve | 374.29 | 30\nPR-7374 | cable set | 322.52 | 34\nPR-1719 | harness | 135.63 | 38\nPR-5237 | reader | 24.30 | 53\nPR-9968 | cable set | 326.57 | 42\nPR-4381 | valve | 310.77 | 48\nPR-6206 | cable set | 148.11 | 18\nPR-8828 | pump | 33.33 | 45\nPR-9364 | cable set | 27.41 | 14\nPR-8155 | controller | 198.51 | 33\nPR-7008 | bracket | 264.94 | 26\nPR-2257 | sensor | 62.40 | 26\nPR-7461 | sensor | 6.26 | 28\nPR-8156 | sensor | 382.61 | 36\nPR-6057 | panel | 25.49 | 18\nPR-8234 | bracket | 136.52 | 29\nPR-6222 | filter | 241.78 | 57\nPR-8858 | reader | 252.87 | 34\nPR-2564 | pump | 289.16 | 7\nPR-8767 | charger | 240.80 | 50\nPR-5064 | charger | 84.31 | 35\nPR-8885 | cable set | 52.87 | 41\nPR-2731 | valve | 262.64 | 56\nPR-8973 | pump | 175.43 | 14\nPR-5781 | charger | 399.55 | 42\nPR-9014 | controller | 82.13 | 57\nPR-5229 | battery pack | 345.56 | 28\nPR-2635 | reader | 296.95 | 44\nPR-4450 | reader | 168.36 | 39\nPR-3891 | beacon | 260.74 | 52"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPR-7190 | pump | 41.27 | 57\nPR-2295 | pump | 377.54 | 41\nPR-4497 | beacon | 336.30 | 53\nPR-7716 | bracket | 70.85 | 41\nPR-9593 | charger | 193.29 | 15\nPR-8489 | mount | 304.25 | 59\nPR-3091 | battery pack | 97.75 | 53\nPR-4775 | panel | 398.88 | 54\nPR-9405 | filter | 234.98 | 53\nPR-4076 | seal kit | 366.34 | 48\nPR-6243 | charger | 317.80 | 13"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPR-8203 | bracket | 89.59 | 37\nPR-5537 | battery pack | 258.96 | 21\nPR-3553 | scanner | 339.36 | 16\nPR-8036 | cable set | 118.67 | 30\nPR-9558 | harness | 106.83 | 43\nPR-9714 | panel | 177.67 | 35\nPR-6868 | controller | 305.41 | 20\nPR-6583 | controller | 222.31 | 39\nPR-8006 | reader | 134.28 | 35\nPR-2537 | mount | 136.79 | 16\nPR-8680 | cable set | 357.22 | 46\nPR-9365 | panel | 89.23 | 48\nPR-6445 | harness | 170.49 | 49\nPR-8318 | pump | 389.65 | 21\nPR-3230 | reader | 196.60 | 31\nPR-4337 | seal kit | 358.11 | 55\nPR-5323 | seal kit | 367.94 | 21\nPR-3395 | valve | 74.96 | 37\nPR-8823 | filter | 125.44 | 54\nPR-5806 | controller | 356.77 | 22\nPR-7222 | cable set | 271.82 | 44\nPR-1557 | cable set | 117.30 | 28\nPR-7159 | seal kit | 29.14 | 59\nPR-1638 | reader | 142.69 | 29\nPR-9116 | bracket | 154.67 | 57\nPR-1493 | seal kit | 33.95 | 13\nPR-4189 | battery pack | 350.19 | 51\nPR-5413 | filter | 44.43 | 43\nPR-1029 | mount | 320.92 | 36\nPR-4724 | seal kit | 117.46 | 37\nPR-4922 | panel | 302.73 | 18\nPR-8995 | mount | 126.75 | 49"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPR-5329 | charger | 236.44 | 29\nPR-9264 | sensor | 82.43 | 57\nPR-5576 | charger | 249.80 | 9\nPR-8207 | seal kit | 393.92 | 15\nPR-1017 | valve | 283.90 | 40\nPR-3965 | charger | 28.98 | 37\nPR-5338 | sensor | 12.79 | 41\nPR-1488 | cable set | 63.79 | 25\nPR-1437 | cable set | 308.91 | 7\nPR-2157 | valve | 62.36 | 54\nPR-9662 | cable set | 190.96 | 40\nPR-5161 | scanner | 71.94 | 25"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPR-6694 | harness | 88.73 | 17\nPR-4573 | sensor | 127.39 | 51\nPR-3786 | battery pack | 162.31 | 35\nPR-3332 | beacon | 81.36 | 12\nPR-7425 | valve | 338.21 | 34\nPR-4452 | scanner | 321.70 | 31\nPR-5889 | scanner | 184.19 | 11\nPR-9037 | harness | 174.73 | 47\nPR-6170 | reader | 53.68 | 55\nPR-3909 | panel | 352.11 | 9\nPR-7095 | bracket | 43.20 | 8\nPR-9277 | scanner | 393.12 | 14\nPR-2996 | seal kit | 337.71 | 39\nPR-5301 | pump | 389.46 | 17\nPR-8812 | seal kit | 258.67 | 21\nPR-4900 | valve | 50.81 | 37\nPR-5841 | filter | 122.89 | 49\nPR-1213 | valve | 106.20 | 29\nPR-5066 | controller | 307.57 | 19\nPR-8733 | cable set | 285.28 | 44\nPR-8047 | panel | 393.21 | 52\nPR-6764 | scanner | 103.82 | 56\nPR-5544 | seal kit | 199.87 | 24\nPR-8379 | reader | 38.31 | 13\nPR-4742 | controller | 87.35 | 33\nPR-1983 | sensor | 64.10 | 27\nPR-5495 | valve | 35.86 | 33\nPR-6505 | harness | 166.64 | 44\nPR-4564 | reader | 64.34 | 52\nPR-4544 | valve | 374.77 | 16\nPR-3816 | seal kit | 240.78 | 11\nPR-7976 | controller | 62.70 | 51\nPR-5222 | sensor | 143.29 | 42"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nPR-5433 | controller | 281.34 | 37\nPR-4812 | panel | 179.75 | 44\nPR-9791 | charger | 55.50 | 29\nPR-5441 | pump | 140.10 | 48\nPR-2762 | cable set | 56.24 | 18\nPR-2186 | pump | 225.19 | 9\nPR-7338 | controller | 26.54 | 47\nPR-8565 | controller | 32.18 | 44\nPR-8897 | panel | 363.81 | 37\nPR-6815 | sensor | 192.45 | 9"
+  },
+  {
+   "page": 4,
+   "text": "Prices exclude tax. Questions to the procurement desk.\nPage 4"
+  }
+ ],
+ "v5/corpus/procurement-prices-scaffolding.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Scaffolding price list 2026 - Internal use only\nScaffolding price list\nRequests are logged so that they can be followed up later. Changes are announced on the intranet before they take effect."
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSC-6040 | reader | 238.36 | 21\nSC-9126 | sensor | 213.26 | 17\nSC-2331 | mount | 184.89 | 47\nSC-5416 | battery pack | 373.18 | 31\nSC-4919 | harness | 253.73 | 32\nSC-4601 | sensor | 96.68 | 39\nSC-1324 | battery pack | 54.91 | 10\nSC-7386 | filter | 178.95 | 30\nSC-8875 | sensor | 216.41 | 7\nSC-2679 | filter | 213.38 | 13\nSC-7629 | valve | 182.18 | 14\nSC-8360 | harness | 240.77 | 50\nSC-1632 | filter | 18.35 | 35\nSC-5956 | panel | 253.16 | 53\nSC-3611 | panel | 209.30 | 54\nSC-9890 | bracket | 227.42 | 14\nSC-8647 | cable set | 33.67 | 31\nSC-7723 | controller | 145.67 | 31\nSC-8940 | seal kit | 244.30 | 44\nSC-1658 | harness | 63.50 | 14\nSC-6162 | reader | 301.77 | 12\nSC-2147 | cable set | 345.46 | 55\nSC-7369 | pump | 252.41 | 15\nSC-1852 | cable set | 171.50 | 27\nSC-4534 | battery pack | 242.74 | 42\nSC-4283 | seal kit | 241.77 | 33\nSC-4501 | valve | 394.35 | 43\nSC-6990 | controller | 313.84 | 12\nSC-3992 | cable set | 27.63 | 14\nSC-3619 | beacon | 44.94 | 43\nSC-2427 | scanner | 156.51 | 30\nSC-8430 | bracket | 341.81 | 56\nSC-4995 | panel | 292.44 | 9"
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSC-5552 | charger | 144.39 | 6\nSC-9789 | seal kit | 311.68 | 24\nSC-6335 | controller | 273.11 | 43\nSC-8530 | scanner | 211.89 | 59\nSC-3005 | scanner | 215.68 | 23\nSC-9118 | seal kit | 320.89 | 50"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSC-1427 | scanner | 38.45 | 19\nSC-9317 | controller | 26.13 | 59\nSC-8463 | pump | 389.89 | 16\nSC-9533 | valve | 396.84 | 8\nSC-6688 | charger | 187.39 | 55\nSC-2545 | reader | 43.44 | 58\nSC-9591 | pump | 45.33 | 46\nSC-8943 | valve | 327.70 | 38\nSC-1993 | charger | 106.10 | 35\nSC-1245 | cable set | 33.98 | 19\nSC-2248 | sensor | 37.24 | 15\nSC-5643 | cable set | 224.70 | 6\nSC-8901 | harness | 82.55 | 39\nSC-9041 | bracket | 145.81 | 47\nSC-1135 | reader | 108.98 | 19\nSC-5453 | controller | 318.54 | 56\nSC-9018 | panel | 52.93 | 12\nSC-5491 | panel | 111.94 | 39\nSC-7438 | sensor | 171.77 | 23\nSC-1288 | controller | 159.52 | 8\nSC-3193 | mount | 370.13 | 7\nSC-1400 | bracket | 151.70 | 22\nSC-3096 | controller | 351.23 | 44\nSC-4209 | battery pack | 296.55 | 42\nSC-3130 | battery pack | 337.37 | 30\nSC-8824 | sensor | 50.72 | 36\nSC-5272 | sensor | 89.98 | 31\nSC-9993 | filter | 353.91 | 19\nSC-8188 | battery pack | 346.38 | 55\nSC-6322 | harness | 88.65 | 33\nSC-5793 | reader | 347.62 | 33\nSC-7513 | harness | 179.77 | 45\nSC-1834 | sensor | 59.38 | 48"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSC-1394 | beacon | 369.11 | 43\nSC-8669 | scanner | 223.17 | 39\nSC-8808 | cable set | 123.16 | 29\nSC-3339 | filter | 274.93 | 25\nSC-6826 | filter | 129.77 | 15\nSC-8145 | bracket | 338.72 | 55\nSC-8536 | mount | 145.95 | 7\nSC-4438 | seal kit | 391.31 | 23\nSC-4054 | reader | 295.45 | 12\nSC-7804 | controller | 215.80 | 58\nSC-9435 | seal kit | 222.10 | 23"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSC-5442 | panel | 109.90 | 56\nSC-5600 | harness | 86.79 | 20\nSC-8371 | filter | 266.96 | 59\nSC-7905 | bracket | 225.51 | 56\nSC-6977 | valve | 143.83 | 46\nSC-9431 | filter | 113.27 | 38\nSC-9210 | filter | 152.76 | 15\nSC-4317 | charger | 220.13 | 55\nSC-3982 | controller | 78.33 | 22\nSC-1732 | harness | 96.97 | 38\nSC-5597 | cable set | 71.46 | 24\nSC-5926 | mount | 211.80 | 42\nSC-1933 | cable set | 377.71 | 38\nSC-3482 | battery pack | 26.45 | 34\nSC-4370 | battery pack | 132.93 | 59\nSC-3870 | valve | 373.52 | 54\nSC-1122 | panel | 266.20 | 29\nSC-4947 | scanner | 54.52 | 52\nSC-9683 | bracket | 192.50 | 26\nSC-6116 | sensor | 389.50 | 6\nSC-5156 | harness | 77.42 | 8\nSC-9728 | bracket | 356.41 | 46\nSC-5195 | pump | 61.38 | 12\nSC-8513 | panel | 362.54 | 54\nSC-6840 | filter | 103.81 | 30\nSC-7781 | battery pack | 168.73 | 7\nSC-9916 | panel | 233.55 | 32\nSC-7984 | scanner | 245.59 | 38\nSC-6624 | scanner | 11.73 | 40\nSC-2705 | cable set | 23.45 | 33\nSC-6159 | beacon | 197.23 | 58\nSC-9185 | valve | 106.98 | 47\nSC-9939 | seal kit | 68.15 | 34"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSC-3589 | filter | 300.30 | 36\nSC-5592 | battery pack | 84.64 | 38\nSC-6892 | panel | 236.65 | 37\nSC-1620 | charger | 50.87 | 44\nSC-2647 | harness | 120.96 | 58\nSC-5740 | harness | 260.47 | 43\nSC-4901 | harness | 153.57 | 52\nSC-4100 | controller | 218.56 | 18\nSC-2082 | scanner | 322.69 | 23\nSC-9275 | sensor | 39.65 | 34\nSC-9233 | panel | 49.89 | 15"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSC-4783 | sensor | 359.14 | 18\nSC-7417 | valve | 381.71 | 39\nSC-8541 | cable set | 297.43 | 22\nSC-2841 | mount | 101.62 | 40\nSC-1598 | sensor | 47.72 | 10\nSC-2275 | bracket | 28.44 | 57\nSC-7542 | filter | 268.47 | 57\nSC-9948 | charger | 58.24 | 49\nSC-7148 | battery pack | 65.19 | 48\nSC-5963 | harness | 305.60 | 16\nSC-7492 | harness | 103.60 | 40\nSC-9609 | filter | 201.55 | 34\nSC-8646 | harness | 170.98 | 41\nSC-4833 | reader | 226.70 | 25\nSC-6985 | battery pack | 164.21 | 53\nSC-8882 | mount | 156.28 | 59\nSC-6118 | filter | 218.97 | 13\nSC-1870 | pump | 234.72 | 28\nSC-7023 | cable set | 58.43 | 52\nSC-1957 | charger | 360.12 | 9\nSC-8209 | pump | 11.42 | 12\nSC-2497 | mount | 382.11 | 14\nSC-3149 | charger | 230.92 | 14\nSC-8117 | beacon | 154.67 | 15\nSC-5690 | harness | 345.46 | 35\nSC-5738 | battery pack | 361.52 | 45\nSC-4752 | cable set | 55.32 | 17\nSC-1000 | cable set | 309.41 | 56\nSC-4294 | scanner | 222.43 | 55\nSC-9488 | panel | 107.10 | 32\nSC-7205 | seal kit | 26.77 | 41\nSC-6368 | pump | 259.37 | 33\nSC-2763 | harness | 259.86 | 23"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSC-6067 | charger | 340.55 | 32\nSC-1377 | harness | 316.90 | 12\nSC-8187 | controller | 286.11 | 42\nSC-4012 | harness | 124.82 | 58\nSC-9603 | filter | 202.76 | 54\nSC-3820 | sensor | 166.34 | 26\nSC-6775 | scanner | 309.78 | 50\nSC-3318 | seal kit | 192.41 | 57\nSC-8841 | valve | 45.89 | 42\nSC-7053 | filter | 303.86 | 52"
+  },
+  {
+   "page": 4,
+   "text": "Prices exclude tax. Questions to the procurement desk.\nPage 4"
+  }
+ ],
+ "v5/corpus/procurement-prices-server-cabinets.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Server cabinets price list 2026 - Internal use only\nServer cabinets price list\nThe team that owns this text reviews it with staff representatives."
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSE-6589 | seal kit | 214.72 | 52\nSE-3766 | harness | 166.83 | 17\nSE-9711 | sensor | 161.41 | 24\nSE-7664 | filter | 129.94 | 46\nSE-3717 | charger | 299.14 | 47\nSE-6456 | valve | 392.42 | 38\nSE-6184 | cable set | 140.49 | 12\nSE-2816 | beacon | 390.88 | 28\nSE-1696 | sensor | 21.26 | 19\nSE-8752 | mount | 139.78 | 57\nSE-8015 | mount | 391.34 | 39\nSE-5818 | seal kit | 107.90 | 38\nSE-1348 | panel | 298.67 | 23\nSE-5057 | valve | 333.38 | 10\nSE-1626 | beacon | 390.81 | 54\nSE-1155 | pump | 349.77 | 14\nSE-3587 | mount | 120.49 | 57\nSE-7782 | mount | 252.97 | 28\nSE-3568 | cable set | 103.69 | 34\nSE-4385 | seal kit | 14.52 | 14\nSE-5122 | filter | 366.82 | 11\nSE-9744 | filter | 182.29 | 10\nSE-8389 | mount | 89.62 | 43\nSE-2394 | scanner | 185.89 | 56\nSE-1136 | seal kit | 45.86 | 40\nSE-8123 | sensor | 189.41 | 20\nSE-2101 | scanner | 23.48 | 41\nSE-5168 | panel | 73.57 | 48\nSE-6891 | seal kit | 261.90 | 19\nSE-7679 | battery pack | 149.46 | 34\nSE-8065 | reader | 163.10 | 11\nSE-5871 | valve | 164.71 | 57\nSE-1969 | sensor | 275.52 | 9"
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSE-4059 | bracket | 365.61 | 30\nSE-9960 | charger | 248.79 | 15\nSE-7458 | sensor | 390.34 | 9\nSE-6696 | harness | 202.94 | 8\nSE-8004 | scanner | 203.91 | 52\nSE-7622 | beacon | 23.24 | 7"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSE-3266 | cable set | 214.19 | 58\nSE-5909 | beacon | 299.75 | 58\nSE-1750 | mount | 18.49 | 31\nSE-5894 | harness | 355.16 | 16\nSE-1129 | charger | 366.53 | 56\nSE-2182 | harness | 203.90 | 50\nSE-7033 | sensor | 323.34 | 9\nSE-6735 | scanner | 41.58 | 12\nSE-2720 | seal kit | 341.10 | 47\nSE-7074 | panel | 318.22 | 8\nSE-1952 | bracket | 54.38 | 27\nSE-7526 | scanner | 383.64 | 10\nSE-7731 | bracket | 262.64 | 33\nSE-3117 | panel | 168.88 | 35\nSE-3365 | charger | 73.48 | 29\nSE-8133 | pump | 108.16 | 58\nSE-7122 | panel | 79.98 | 37\nSE-8240 | beacon | 104.59 | 52\nSE-3860 | cable set | 129.30 | 6\nSE-8634 | battery pack | 279.89 | 52\nSE-2648 | bracket | 230.38 | 38\nSE-5365 | beacon | 123.84 | 39\nSE-4838 | beacon | 177.46 | 46\nSE-3835 | filter | 106.25 | 25\nSE-1467 | beacon | 251.24 | 38\nSE-1716 | reader | 80.21 | 51\nSE-7264 | reader | 365.49 | 19\nSE-8890 | bracket | 293.66 | 52\nSE-1310 | pump | 290.34 | 59\nSE-1226 | beacon | 72.87 | 27\nSE-2735 | sensor | 31.36 | 12\nSE-8304 | beacon | 120.29 | 23\nSE-9536 | harness | 329.82 | 45"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSE-9689 | seal kit | 192.62 | 20\nSE-8485 | seal kit | 46.10 | 38\nSE-2968 | sensor | 252.61 | 46\nSE-9564 | scanner | 122.35 | 44\nSE-3746 | filter | 336.91 | 19\nSE-6700 | panel | 391.68 | 39\nSE-3464 | battery pack | 36.49 | 22\nSE-9795 | sensor | 322.49 | 35\nSE-9292 | controller | 157.27 | 50\nSE-4261 | cable set | 388.56 | 6\nSE-3979 | pump | 340.89 | 44"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSE-6074 | sensor | 362.26 | 35\nSE-8433 | seal kit | 378.58 | 27\nSE-9395 | valve | 182.95 | 22\nSE-4493 | harness | 42.47 | 43\nSE-1599 | charger | 197.76 | 51\nSE-9776 | panel | 224.26 | 14\nSE-6250 | beacon | 254.68 | 13\nSE-3934 | bracket | 169.27 | 43\nSE-6745 | beacon | 144.14 | 36\nSE-4092 | filter | 233.57 | 28\nSE-2730 | sensor | 219.94 | 41\nSE-9634 | reader | 52.56 | 44\nSE-1208 | sensor | 348.56 | 15\nSE-8170 | harness | 76.58 | 9\nSE-1262 | pump | 300.72 | 7\nSE-5417 | scanner | 217.78 | 31\nSE-4975 | cable set | 317.51 | 52\nSE-1562 | seal kit | 340.93 | 7\nSE-1313 | seal kit | 135.26 | 42\nSE-5498 | cable set | 384.88 | 48\nSE-4131 | beacon | 51.29 | 10\nSE-9237 | panel | 109.63 | 56\nSE-9841 | controller | 218.13 | 39\nSE-5452 | sensor | 217.37 | 57\nSE-1287 | harness | 196.63 | 30\nSE-4665 | reader | 357.24 | 45\nSE-4408 | cable set | 237.23 | 51\nSE-5659 | cable set | 55.58 | 16\nSE-3289 | cable set | 297.76 | 27\nSE-1514 | valve | 306.55 | 32\nSE-2994 | beacon | 139.48 | 49\nSE-1362 | panel | 347.86 | 58\nSE-7784 | harness | 60.47 | 42"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSE-3867 | charger | 233.90 | 9\nSE-7496 | filter | 170.82 | 50\nSE-7623 | panel | 115.37 | 32\nSE-8659 | harness | 300.29 | 57\nSE-5026 | harness | 322.95 | 43\nSE-5910 | filter | 390.64 | 27\nSE-4592 | controller | 58.13 | 49\nSE-2695 | seal kit | 200.71 | 32\nSE-4269 | scanner | 19.65 | 58\nSE-4208 | pump | 144.62 | 57\nSE-7172 | harness | 108.79 | 14"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSE-2947 | mount | 101.62 | 47\nSE-7761 | valve | 42.67 | 56\nSE-8166 | harness | 340.79 | 9\nSE-4718 | bracket | 330.11 | 32\nSE-2224 | sensor | 151.56 | 12\nSE-4765 | scanner | 135.48 | 7\nSE-8398 | charger | 263.70 | 44\nSE-7657 | controller | 24.15 | 34\nSE-5540 | mount | 98.45 | 29\nSE-6513 | pump | 391.53 | 27\nSE-2883 | panel | 127.96 | 10\nSE-2167 | valve | 32.51 | 35\nSE-6135 | pump | 308.33 | 51\nSE-5274 | reader | 348.21 | 7\nSE-9754 | battery pack | 187.39 | 47\nSE-4264 | battery pack | 100.95 | 53\nSE-2922 | harness | 150.53 | 20\nSE-6760 | seal kit | 321.82 | 9\nSE-8762 | harness | 160.58 | 57\nSE-7170 | scanner | 218.35 | 9\nSE-3257 | reader | 344.11 | 45\nSE-6084 | harness | 345.70 | 54\nSE-8891 | controller | 136.24 | 44\nSE-2879 | beacon | 18.88 | 25\nSE-1856 | controller | 264.36 | 25\nSE-9870 | pump | 77.94 | 24\nSE-4820 | sensor | 321.66 | 32\nSE-8723 | beacon | 177.17 | 22\nSE-6209 | cable set | 385.44 | 28\nSE-6104 | panel | 309.48 | 31\nSE-6542 | harness | 356.46 | 40\nSE-4051 | filter | 105.53 | 49\nSE-2874 | controller | 144.85 | 51"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSE-7229 | pump | 338.78 | 8\nSE-7738 | reader | 221.90 | 35\nSE-3850 | scanner | 206.12 | 9\nSE-9545 | controller | 135.86 | 53\nSE-5527 | charger | 359.50 | 31\nSE-8245 | beacon | 251.34 | 37\nSE-4270 | charger | 109.72 | 32\nSE-5134 | harness | 30.58 | 29\nSE-4502 | seal kit | 298.75 | 52\nSE-6465 | harness | 11.58 | 41"
+  },
+  {
+   "page": 4,
+   "text": "Prices exclude tax. Questions to the procurement desk.\nPage 4"
+  }
+ ],
+ "v5/corpus/procurement-prices-site-lighting.pdf": [
+  {
+   "page": 1,
+   "text": "Northwind Logistics - Site lighting price list 2026 - Internal use only\nSite lighting price list\nSpeak to your line manager if something here is unclear. The service desk can help with forms and access problems."
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSI-4796 | panel | 377.91 | 49\nSI-2115 | controller | 332.79 | 29\nSI-8231 | valve | 389.43 | 43\nSI-3132 | sensor | 74.23 | 28\nSI-3211 | bracket | 369.45 | 37\nSI-9676 | mount | 142.74 | 14\nSI-5708 | harness | 69.69 | 57\nSI-7544 | beacon | 183.42 | 9\nSI-2592 | sensor | 10.57 | 46\nSI-1297 | panel | 323.49 | 35\nSI-5353 | valve | 40.88 | 37\nSI-9376 | reader | 311.74 | 9\nSI-4688 | panel | 139.26 | 36\nSI-5986 | pump | 285.28 | 48\nSI-6090 | reader | 305.93 | 35\nSI-3927 | cable set | 229.16 | 42\nSI-1025 | cable set | 310.65 | 41\nSI-6382 | cable set | 121.75 | 33\nSI-4516 | bracket | 249.33 | 20\nSI-7740 | panel | 261.28 | 40\nSI-1041 | filter | 112.83 | 31\nSI-1909 | battery pack | 262.17 | 54\nSI-2740 | bracket | 99.95 | 34\nSI-3441 | controller | 57.62 | 19\nSI-5815 | beacon | 337.10 | 52\nSI-3528 | harness | 132.75 | 12\nSI-8515 | seal kit | 93.95 | 32\nSI-5119 | scanner | 312.33 | 55\nSI-6314 | pump | 399.75 | 40\nSI-6861 | battery pack | 5.30 | 19\nSI-7199 | scanner | 345.10 | 32\nSI-9522 | battery pack | 236.75 | 55\nSI-7561 | harness | 167.69 | 7"
+  },
+  {
+   "page": 1,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSI-4963 | bracket | 74.65 | 36\nSI-4435 | reader | 302.58 | 10\nSI-6938 | valve | 308.42 | 23\nSI-1900 | bracket | 364.47 | 48\nSI-7631 | scanner | 370.88 | 33\nSI-1270 | battery pack | 335.35 | 8"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSI-7699 | seal kit | 102.97 | 53\nSI-7979 | seal kit | 40.85 | 10\nSI-7040 | seal kit | 175.83 | 30\nSI-3666 | bracket | 10.55 | 41\nSI-9864 | sensor | 75.34 | 13\nSI-9403 | sensor | 314.71 | 57\nSI-3390 | battery pack | 342.15 | 55\nSI-5599 | valve | 341.66 | 35\nSI-8367 | panel | 101.40 | 30\nSI-5819 | filter | 264.10 | 28\nSI-9903 | sensor | 62.80 | 16\nSI-1481 | bracket | 200.91 | 21\nSI-9770 | bracket | 274.52 | 39\nSI-6613 | seal kit | 174.23 | 29\nSI-7913 | seal kit | 190.95 | 40\nSI-1828 | battery pack | 54.40 | 40\nSI-8300 | charger | 17.62 | 40\nSI-7819 | mount | 133.97 | 45\nSI-2196 | sensor | 104.39 | 39\nSI-6829 | controller | 385.25 | 20\nSI-5736 | valve | 103.14 | 39\nSI-5038 | battery pack | 395.46 | 16\nSI-2202 | scanner | 335.37 | 25\nSI-4215 | scanner | 219.58 | 23\nSI-5840 | charger | 323.26 | 13\nSI-5462 | panel | 84.72 | 11\nSI-8425 | scanner | 392.70 | 17\nSI-3235 | panel | 20.37 | 6\nSI-3294 | scanner | 374.31 | 47\nSI-1938 | battery pack | 178.91 | 36\nSI-6841 | seal kit | 162.62 | 25\nSI-3624 | mount | 25.60 | 58\nSI-2504 | sensor | 87.20 | 9"
+  },
+  {
+   "page": 2,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSI-4553 | scanner | 187.79 | 36\nSI-8310 | charger | 387.66 | 50\nSI-2435 | mount | 210.86 | 27\nSI-1327 | cable set | 49.72 | 11\nSI-6562 | sensor | 160.83 | 31\nSI-4821 | mount | 199.83 | 48\nSI-8114 | filter | 103.85 | 28\nSI-8935 | battery pack | 84.12 | 59\nSI-8312 | cable set | 284.82 | 21\nSI-4258 | seal kit | 205.32 | 59\nSI-9015 | valve | 59.60 | 33"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSI-6773 | cable set | 163.59 | 8\nSI-2822 | beacon | 388.35 | 20\nSI-6452 | valve | 173.70 | 41\nSI-7953 | charger | 258.97 | 33\nSI-2148 | bracket | 110.82 | 14\nSI-9415 | beacon | 188.29 | 13\nSI-6146 | filter | 322.66 | 14\nSI-6219 | charger | 386.77 | 33\nSI-7933 | bracket | 33.52 | 13\nSI-5511 | sensor | 28.12 | 53\nSI-7157 | mount | 257.69 | 50\nSI-7041 | bracket | 97.50 | 7\nSI-3349 | battery pack | 191.44 | 44\nSI-5106 | scanner | 248.57 | 8\nSI-1265 | mount | 236.97 | 14\nSI-9640 | filter | 272.63 | 33\nSI-6996 | controller | 316.75 | 7\nSI-3842 | panel | 385.57 | 30\nSI-4263 | bracket | 239.92 | 19\nSI-7107 | beacon | 323.65 | 24\nSI-5796 | battery pack | 92.64 | 46\nSI-8789 | cable set | 159.69 | 19\nSI-3878 | seal kit | 72.70 | 20\nSI-8726 | bracket | 263.57 | 12\nSI-7828 | bracket | 142.81 | 34\nSI-8787 | battery pack | 265.18 | 42\nSI-7660 | beacon | 76.66 | 39\nSI-2044 | battery pack | 142.36 | 56\nSI-1316 | cable set | 323.25 | 51\nSI-9837 | charger | 96.75 | 14\nSI-7571 | valve | 72.51 | 6\nSI-8370 | harness | 132.88 | 17\nSI-5967 | sensor | 165.25 | 58"
+  },
+  {
+   "page": 3,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSI-7121 | harness | 215.75 | 7\nSI-2041 | controller | 35.24 | 44\nSI-2807 | sensor | 352.22 | 48\nSI-8348 | cable set | 217.14 | 33\nSI-4303 | reader | 317.42 | 36\nSI-9984 | cable set | 239.18 | 39\nSI-5877 | reader | 351.95 | 29\nSI-3745 | scanner | 104.46 | 52\nSI-7854 | mount | 223.84 | 26\nSI-5549 | seal kit | 115.86 | 10\nSI-4180 | controller | 259.76 | 44"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSI-3148 | reader | 194.33 | 24\nSI-9966 | reader | 47.17 | 15\nSI-3249 | valve | 249.36 | 41\nSI-8520 | seal kit | 254.81 | 6\nSI-6054 | beacon | 387.19 | 26\nSI-4086 | reader | 87.91 | 13\nSI-9827 | seal kit | 363.10 | 29\nSI-3764 | controller | 45.28 | 29\nSI-4326 | sensor | 209.43 | 25\nSI-4318 | beacon | 314.73 | 13\nSI-4288 | beacon | 58.82 | 23\nSI-6529 | cable set | 198.87 | 43\nSI-6608 | valve | 106.35 | 11\nSI-8157 | charger | 218.97 | 9\nSI-9509 | panel | 288.66 | 48\nSI-6806 | pump | 28.98 | 15\nSI-1006 | beacon | 390.33 | 31\nSI-5850 | harness | 33.97 | 43\nSI-1725 | reader | 213.91 | 58\nSI-1864 | beacon | 258.25 | 32\nSI-7326 | harness | 369.98 | 50\nSI-1138 | scanner | 316.13 | 47\nSI-6919 | cable set | 162.63 | 51\nSI-8161 | seal kit | 182.49 | 53\nSI-5983 | harness | 203.33 | 56\nSI-3381 | filter | 181.25 | 40\nSI-2780 | mount | 260.62 | 7\nSI-1574 | filter | 85.91 | 41\nSI-6129 | sensor | 266.79 | 58\nSI-8531 | harness | 30.92 | 56\nSI-7161 | scanner | 390.23 | 56\nSI-7209 | seal kit | 196.87 | 10\nSI-7175 | charger | 213.13 | 11"
+  },
+  {
+   "page": 4,
+   "text": "Code | Item | Monthly EUR | Warranty months\nSI-9270 | cable set | 377.77 | 13\nSI-5622 | controller | 47.12 | 26\nSI-7581 | sensor | 301.82 | 24\nSI-4210 | filter | 148.96 | 18\nSI-7139 | sensor | 211.31 | 31\nSI-8727 | controller | 341.41 | 15\nSI-5682 | battery pack | 69.57 | 42\nSI-6797 | valve | 258.23 | 19\nSI-2170 | mount | 226.10 | 57\nSI-7556 | charger | 73.43 | 24"
+  },
+  {
+   "page": 4,
+   "text": "Prices exclude tax. Questions to the procurement desk.\nPage 4"
+  }
+ ],
+ "viewer-v1/corpus/handbook-print.pdf": [
+  {
+   "page": 1,
+   "text": "Lanternfield Observatory staff handbook\nOpening the building\nThe rst person in unlocks the north door and\nswitches the alarm panel to day mode. The panel\nis beside the coat rack and the code changes on\nthe rst Monday of each month. If the panel shows\na ashing amber light, a window sensor has\ntripped overnight. Walk the ground oor before\nyou let anyone else in, and write what you found in\nthe duty book. The ofce ling cabinet holds the\ncurrent oor plan with every sensor numbered, so\nyou can match a fault to a room without guessing. The dome must stay closed until the weather mast\nreports wind under 35 kilometres an hour and\nhumidity under 85 per cent. Both readings are on\nthe screen in the control room. Do not rely on how\nthe sky looks from the car park, because fog forms\non the ridge long before it reaches the road. Report the fault to the duty ofcer before you\nleave the building. Visitor evenings\nPublic evenings run on Fridays from October to\nMarch. Each evening takes at most forty visitors in\ntwo groups of twenty. Bookings close at noon on\nthe day, and the front desk prints the list at four."
+  },
+  {
+   "page": 1,
+   "text": "Each evening takes at most forty visitors in\ntwo groups of twenty. Bookings close at noon on\nthe day, and the front desk prints the list at four. A\nguide meets each group at the foot of the stairs\nand explains that the dome is unheated, that ash\nphotography is not allowed and that children stay\nwith an adult at all times. Visitors who arrive late\njoin the second group if it has space. If cloud cover makes observing impossible, the\nevening still goes ahead as a talk in the library. Nobody is turned away and no refund is due,\nwhich the booking page says plainly. The guide on\nduty decides by six whether the telescope will be\nused. Offer the planetarium projector when the\ngroup includes young children, since the ight\nthrough the outer planets holds their attention\nbetter than slides. Using the telescope\nOnly staff with a signed competency record may\nmove the main telescope. The record is kept by\nthe chief technician and lapses after a year\nwithout use. Before slewing, check that the ladder\nis parked, that nobody is standing under the\ncounterweight and that the mirror cover is off. Speak the target aloud so that everyone in the\ndome knows the instrument is about to move. The mirror is cleaned twice a year by two people\nworking together."
+  },
+  {
+   "page": 1,
+   "text": "target aloud so that everyone in the\ndome knows the instrument is about to move. The mirror is cleaned twice a year by two people\nworking together. Never wipe it dry, never use a\ncloth that has touched the oor and never attempt\nto remove a water spot with solvent. Dust does\nless harm than a scratch. Record the date, the\nmethod and both names in the maintenance log,\nand conrm the gure with a star test on the next\nclear night. At the end of a session, return the telescope to the\npark position, t the mirror cover, close the dome\nand log the hours used. Report the fault to the\nduty ofcer before you leave the building. Recording observations\nEvery observing session has an entry in the\nshared log, even one that ended after ten minutes. An entry gives the date, the start and end times in\nuniversal time, the instrument, the observer, the\nseeing on a scale from one to ve and a sentence\non what was attempted. Images are led under\nthe date rst and the target second. Raw frames\nare never overwritten. Processed copies go in a\nfolder beside them with a short note on the steps\napplied, so another person can reproduce the\nresult a year later. Findings that may be new, such as an unexpected\nbrightening of a variable star, go to the science\nlead the same night. Do not post about them\nonline rst."
+  },
+  {
+   "page": 1,
+   "text": "that may be new, such as an unexpected\nbrightening of a variable star, go to the science\nlead the same night. Do not post about them\nonline rst. The lead checks the frames, asks a\nsecond observer to conrm and only then les a\nreport with the relevant circular. Lanternfield Observatory, internal\nPage 1 of 2"
+  },
+  {
+   "page": 2,
+   "text": "Equipment loans\nMembers may borrow the small refractors and\ntheir tripods for up to fourteen nights. A loan needs\na deposit, a signature and a ten minute\ndemonstration at the desk. Eyepieces travel in the\nfoam case and come back in it. Anything returned\ndamp must be left open in the drying room\novernight before the lid is closed, because mould\non a lens cannot be fully reversed.\nFigures from the past four years are below. They\nare used to decide how many sets to keep in"
+  },
+  {
+   "page": 2,
+   "text": "repair over the winter.\nYear 2021 loans 118 returned late 9 damaged 3\nYear 2022 loans 164 returned late 14 damaged 2\nYear 2023 loans 201 returned late 11 damaged 5\nYear 2024 loans 187 returned late 8 damaged 1\nYear 2025 loans 223 returned late 17 damaged 4\nYear 2026 loans 240 returned late 12 damaged 2"
+  },
+  {
+   "page": 2,
+   "text": "A member with two late returns in a season waits\nuntil the next season to borrow again. The\ntreasurer may waive the rule where illness or bad\nroads were the cause. Safety on site\nThe ridge road ices early. From November the\ngate is salted each afternoon and visitors are\nasked to park in the lower bay. Red torches only\nare used outdoors after dusk, both to keep eyes\nadapted and so that drivers can tell people from\nroad markers. A rst aid kit hangs inside the north\ndoor and a second one in the control room. The\ndebrillator is in the entrance hall under the clock. In a re, leave by the nearest door and meet at the\nagpole. The duty ofcer takes the visitor list\noutside and counts heads against it. Nobody goes\nback for equipment. The dome motor is isolated by\nthe red switch at the foot of the stairs, which\nshould be turned off only if it is safe to reach. Money and purchases\nStaff may spend up to sixty pounds on\nconsumables without asking, provided the receipt\nreaches the treasurer within a week. Anything\nlarger needs written approval before the order is\nplaced."
+  },
+  {
+   "page": 2,
+   "text": "without asking, provided the receipt\nreaches the treasurer within a week. Anything\nlarger needs written approval before the order is\nplaced. Grant money is ring fenced: it is spent on\nthe thing the grant names, and the le holds the\nquote, the invoice and a photograph of what\narrived. The treasurer conrms the balance of\neach fund at the monthly meeting and notes any\nthat will lapse within ninety days. Keys and accounts\nKeys are signed out from the cabinet and signed\nback in the same day. A lost key is reported at\nonce, even at night, so the lock can be changed\nbefore the next visitor evening. Passwords for the\nbooking system and the image server are kept in\nthe shared password manager and never written\nin the duty book. When somebody leaves, the\nchief technician removes their access within two\nworking days and changes any shared code they\nknew. Report the fault to the duty ofcer before\nyou leave the building. Lanternfield Observatory, internal\nPage 2 of 2"
+  }
+ ],
+ "viewer-v1/corpus/handbook-word.pdf": [
+  {
+   "page": 1,
+   "text": "Lanternfield Observatory, internal\n1\nLanternfield Observatory staff handbook\nOpening the building\nThe first person in unlocks the north door and switches the alarm panel to day mode. The panel is\nbeside the coat rack and the code changes on the first Monday of each month. If the panel shows a\nflashing amber light, a window sensor has tripped overnight. Walk the ground floor before you let\nanyone else in, and write what you found in the duty book. The office filing cabinet holds the current\nfloor plan with every sensor numbered, so you can match a fault to a room without guessing. The dome must stay closed until the weather mast reports wind under 35 kilometres an hour and\nhumidity under 85 per cent. Both readings are on the screen in the control room. Do not rely on how\nthe sky looks from the car park, because fog forms on the ridge long before it reaches the road. Report the fault to the duty officer before you leave the building. Visitor evenings\nPublic evenings run on Fridays from October to March. Each evening takes at most forty visitors in\ntwo groups of twenty. Bookings close at noon on the day, and the front desk prints the list at four."
+  },
+  {
+   "page": 1,
+   "text": "Each evening takes at most forty visitors in\ntwo groups of twenty. Bookings close at noon on the day, and the front desk prints the list at four. A\nguide meets each group at the foot of the stairs and explains that the dome is unheated, that flash\nphotography is not allowed and that children stay with an adult at all times. Visitors who arrive late\njoin the second group if it has space. If cloud cover makes observing impossible, the evening still goes ahead as a talk in the library. Nobody is turned away and no refund is due, which the booking page says plainly. The guide on duty\ndecides by six whether the telescope will be used. Offer the planetarium projector when the group\nincludes young children, since the flight through the outer planets holds their attention better than\nslides. Using the telescope\nOnly staff with a signed competency record may move the main telescope. The record is kept by the\nchief technician and lapses after a year without use. Before slewing, check that the ladder is parked,\nthat nobody is standing under the counterweight and that the mirror cover is off. Speak the target\naloud so that everyone in the dome knows the instrument is about to move. The mirror is cleaned twice a year by two people working together."
+  },
+  {
+   "page": 1,
+   "text": "target\naloud so that everyone in the dome knows the instrument is about to move. The mirror is cleaned twice a year by two people working together. Never wipe it dry, never use a\ncloth that has touched the floor and never attempt to remove a water spot with solvent. Dust does\nless harm than a scratch. Record the date, the method and both names in the maintenance log, and\nconfirm the figure with a star test on the next clear night. At the end of a session, return the telescope to the park position, fit the mirror cover, close the dome\nand log the hours used. Report the fault to the duty officer before you leave the building. Recording observations\nEvery observing session has an entry in the shared log, even one that ended after ten minutes. An\nentry gives the date, the start and end times in universal time, the instrument, the observer, the\nseeing on a scale from one to five and a sentence on what was attempted. Images are filed under the\ndate first and the target second. Raw frames are never overwritten. Processed copies go in a folder"
+  },
+  {
+   "page": 2,
+   "text": "beside them with a short note on the steps applied, so another person can reproduce the result a\nyear later.\nFindings that may be new, such as an unexpected brightening of a variable star, go to the science\nlead the same night. Do not post about them online first. The lead checks the frames, asks a second\nobserver to confirm and only then files a report with the relevant circular.\nEquipment loans\nMembers may borrow the small refractors and their tripods for up to fourteen nights. A loan needs a\ndeposit, a signature and a ten minute demonstration at the desk. Eyepieces travel in the foam case\nand come back in it. Anything returned damp must be left open in the drying room overnight before\nthe lid is closed, because mould on a lens cannot be fully reversed.\nFigures from the past four years are below. They are used to decide how many sets to keep in repair"
+  },
+  {
+   "page": 2,
+   "text": "over the winter.\nYear 2021 loans 118 returned late 9 damaged 3\nYear 2022 loans 164 returned late 14 damaged 2\nYear 2023 loans 201 returned late 11 damaged 5\nYear 2024 loans 187 returned late 8 damaged 1\nYear 2025 loans 223 returned late 17 damaged 4\nYear 2026 loans 240 returned late 12 damaged 2"
+  },
+  {
+   "page": 2,
+   "text": "A member with two late returns in a season waits until the next season to borrow again. The\ntreasurer may waive the rule where illness or bad roads were the cause. Safety on site\nThe ridge road ices early. From November the gate is salted each afternoon and visitors are asked to\npark in the lower bay. Red torches only are used outdoors after dusk, both to keep eyes adapted and\nso that drivers can tell people from road markers. A first aid kit hangs inside the north door and a\nsecond one in the control room. The defibrillator is in the entrance hall under the clock. In a fire, leave by the nearest door and meet at the flagpole. The duty officer takes the visitor list\noutside and counts heads against it. Nobody goes back for equipment. The dome motor is isolated by\nthe red switch at the foot of the stairs, which should be turned off only if it is safe to reach. Money and purchases\nStaff may spend up to sixty pounds on consumables without asking, provided the receipt reaches the\ntreasurer within a week. Anything larger needs written approval before the order is placed."
+  },
+  {
+   "page": 2,
+   "text": "without asking, provided the receipt reaches the\ntreasurer within a week. Anything larger needs written approval before the order is placed. Grant\nmoney is ring fenced: it is spent on the thing the grant names, and the file holds the quote, the\ninvoice and a photograph of what arrived. The treasurer confirms the balance of each fund at the\nmonthly meeting and notes any that will lapse within ninety days. Keys and accounts\nKeys are signed out from the cabinet and signed back in the same day. A lost key is reported at once,\neven at night, so the lock can be changed before the next visitor evening. Passwords for the booking\nsystem and the image server are kept in the shared password manager and never written in the duty\nbook. When somebody leaves, the chief technician removes their access within two working days"
+  },
+  {
+   "page": 3,
+   "text": "and changes any shared code they knew. Report the fault to the duty officer before you leave the\nbuilding."
+  }
+ ]
+}
