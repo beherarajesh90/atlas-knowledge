@@ -148,20 +148,20 @@ export default function PdfView({ bytes, passage, marked, onMiss, onFail }: Prop
   turnRef.current = turn;
 
   // Arrows turn pages while the viewer has focus, unless they are needed to scroll a wide page.
+  // Listened for on the window, because a page button that becomes disabled drops the focus.
   useEffect(() => {
-    const viewer = holder.current?.closest<HTMLElement>(".viewer");
-    if (!viewer) return;
     const onKey = (e: KeyboardEvent) => {
       const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
       if (!by || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+      const el = holder.current;
+      const inside = e.target === document.body || (e.target instanceof Node && el?.closest(".viewer")?.contains(e.target));
+      if (!el || !inside || el.scrollWidth > el.clientWidth) return;
       if (e.target instanceof HTMLElement && e.target.closest("input, textarea, select")) return;
-      const el = holder.current!;
-      if (el.scrollWidth > el.clientWidth) return;
       e.preventDefault();
       turnRef.current(by);
     };
-    viewer.addEventListener("keydown", onKey);
-    return () => viewer.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const zoomAt = ZOOMS.indexOf(zoom);
