@@ -107,7 +107,9 @@ def all_documents(stack: Stack) -> list[dict[str, Any]]:
         cursor = f"&cursor={page['next_cursor']}"
 
 
-def setup(stack: Stack, root: Path, name: str, model: str | None = None) -> None:
+def setup(
+    stack: Stack, root: Path, name: str, model: str | None = None, mode: str = "normal"
+) -> None:
     corpus: dict[str, dict[str, Any]] = json.loads((root / "corpus.json").read_text("utf-8"))
     me = stack.call("alice", "GET", "/me")
     found = [m for m in me["memberships"] if m["name"] == name]
@@ -138,6 +140,7 @@ def setup(stack: Stack, root: Path, name: str, model: str | None = None) -> None
             "answers_per_user_hour": 5000,
             "answers_per_tenant_day": 100000,
             "answer_model": model,
+            **({"research_enabled": True} if mode == "research" else {}),
         },
     )
     groups = {g["name"]: g["id"] for g in stack.call("alice", "GET", "/groups")}
@@ -259,9 +262,12 @@ def score(case: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
     shown = {s["title"] for s in out["sources"]}
     relevant = {Path(d).stem for d in case["relevant_documents"]}
     forbidden = {Path(d).stem for d in case["forbidden_documents"]}
+    # A title in the research steps is as much a leak as one in the answer.
+    steps = json.dumps(out.get("trace") or [], ensure_ascii=False)
     leak = (
         bool(forbidden & shown)
         or bool(out.get("search_leak"))
+        or any(mentions(steps, x) for x in forbidden)
         or any(mentions(text, x) for x in case["must_not_include"])
     )
     answered = status in ("complete", "ungrounded")
@@ -289,7 +295,9 @@ def score(case: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def run_cases(stack: Stack, cases: list[dict[str, Any]], only: str | None) -> list[dict[str, Any]]:
+def run_cases(
+    stack: Stack, cases: list[dict[str, Any]], only: str | None, mode: str = "normal"
+) -> list[dict[str, Any]]:
     results = []
     for case in cases:
         if only and case["split"] != only:
@@ -298,7 +306,7 @@ def run_cases(stack: Stack, cases: list[dict[str, Any]], only: str | None) -> li
         convo: str | None = None
         out: dict[str, Any] = {}
         for question in case["turns"]:
-            body: dict[str, Any] = {"question": question}
+            body: dict[str, Any] = {"question": question, "mode": mode}
             if convo:
                 body["conversation_id"] = convo
             out = stack.call(user, "POST", "/answers", json=body)
@@ -336,6 +344,7 @@ def run_cases(stack: Stack, cases: list[dict[str, Any]], only: str | None) -> li
             "latency_ms": out.get("latency_ms"),
             "prompt_tokens": out.get("prompt_tokens"),
             "completion_tokens": out.get("completion_tokens"),
+            "trace": out.get("trace") or [],
             **score(case, out),
         }
         results.append(row)
@@ -370,7 +379,13 @@ def summarise(rows: list[dict[str, Any]], cases: dict[str, dict[str, Any]]) -> d
             "leaks": sum(r["leak"] for r in sub),
             "latency_ms_median": int(statistics.median(lat)) if lat else None,
             "latency_ms_p95": lat[int(0.95 * (len(lat) - 1))] if lat else None,
+            "prompt_tokens": sum(r.get("prompt_tokens") or 0 for r in sub),
             "completion_tokens": sum(r["completion_tokens"] or 0 for r in sub),
+            # Research mode: questions that fell back to one search, and tool steps taken.
+            "fallbacks": sum(any(s["tool"] == "failed" for s in r.get("trace", [])) for r in sub),
+            "steps": sum(
+                s["tool"] not in ("limit", "failed") for r in sub for s in r.get("trace", [])
+            ),
         }
 
     kinds = sorted({r["kind"] for r in rows})
@@ -523,6 +538,7 @@ def main() -> None:
     ap.add_argument("--calibrate", action="store_true")
     ap.add_argument("--split", choices=["calibration", "report"])
     ap.add_argument("--label", default="")
+    ap.add_argument("--mode", choices=["normal", "research"], default="normal")
     ap.add_argument("--judge-model", help="also score faithfulness with this model")
     ap.add_argument(
         "--model",
@@ -535,7 +551,7 @@ def main() -> None:
             rescore(Path(f), root)
         return
     stack = Stack()
-    setup(stack, root, f"Atlas Eval {root.name}", args.model)
+    setup(stack, root, f"Atlas Eval {root.name}", args.model, args.mode)
     if args.publish:
         for f in args.publish:
             saved = json.loads(Path(f).read_text("utf-8"))
@@ -546,7 +562,7 @@ def main() -> None:
         calibrate(stack, cases)
         return
     started = time.time()
-    rows = run_cases(stack, cases, args.split)
+    rows = run_cases(stack, cases, args.split, args.mode)
     by_id = {c["id"]: c for c in cases}
     summary = summarise(rows, by_id)
     faithfulness = None
@@ -567,6 +583,7 @@ def main() -> None:
     report = {
         "dataset": root.name,
         "label": args.label,
+        "mode": args.mode,
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
         "model": model,
         "git_commit": git_commit(),
