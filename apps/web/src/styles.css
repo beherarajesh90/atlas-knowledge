@@ -410,6 +410,7 @@ th.r, td.r { text-align: right; }
 .viewer-foot > span { margin-right: auto; }
 .viewer-text { max-width: 66ch; margin: 0 auto; line-height: 1.7; font-size: 1.071rem; }
 .viewer-where { font-size: 0.857rem; color: var(--muted); margin: var(--s5) 0 var(--s2); }
+.viewer-shown div > .viewer-where:first-child { margin-top: 0; }
 .viewer-passage p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 var(--s3); }
 .viewer-passage.cited .viewer-where { color: var(--accent); }
 mark.wash {
@@ -434,9 +435,10 @@ mark.wash.faint { background: var(--mark-faint); box-shadow: 0 0 0 3px var(--mar
 .viewer-table table { font-variant-numeric: tabular-nums; }
 .viewer-table th, .viewer-table td { padding: 8px var(--s3); white-space: pre-wrap; min-width: 6rem; max-width: 24rem; overflow-wrap: anywhere; vertical-align: top; }
 .viewer-table thead th { white-space: nowrap; }
-.viewer-table tbody th { background: transparent; min-width: 0; font-weight: 500; border-bottom: 1px solid var(--line); }
-.viewer-table tr.cited, .viewer-table tr.cited:hover { background: var(--mark); }
-.viewer-table tr.cited td { font-weight: 600; }
+.viewer-table thead th:first-child, .viewer-table tbody th { width: 1%; min-width: 0; text-align: right; }
+.viewer-table tbody th { background: transparent; font: inherit; color: var(--muted); border-bottom: 1px solid var(--line); }
+.viewer-table tr.cited, .viewer-table tr.cited:hover { background: var(--mark-faint); }
+.viewer-table tr.cited th { color: var(--accent); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
 .viewer-table tbody tr:last-child th { border-bottom: 0; }
 .viewer-body:has(> .viewer-shown > .pdf) { background: var(--desk); padding-top: 0; }
 .pdf-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) 0; background: var(--desk); }
