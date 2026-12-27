@@ -12,7 +12,10 @@ test("an employee gets a cited answer, and losing access removes it", async ({ b
   const source = emma.getByRole("button", { name: /^Source 1: .*oncall/i });
   await expect(source).toBeVisible();
   await source.click();
-  await expect(emma.getByRole("complementary", { name: "Source 1" })).toBeVisible();
+  const viewer = emma.getByRole("complementary", { name: /^Document: .*oncall/i });
+  await expect(viewer.locator("mark").first()).toContainText(/10 minutes/i);
+  await viewer.getByRole("button", { name: "Close document" }).click();
+  await expect(viewer).toHaveCount(0);
 
   // 2. A knowledge manager takes the runbook away from her in the real sharing panel.
   const kim = await newSession(browser, "kim", WORKSPACE);

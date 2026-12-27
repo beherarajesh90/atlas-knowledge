@@ -34,7 +34,7 @@ test("a cited answer, and the same question from someone without access", async 
   const emma = await newSession(browser, "emma", WORKSPACE);
   await ask(emma, QUESTION);
   await emma.getByRole("button", { name: /^Source 1: /i }).click();
-  await expect(emma.getByRole("complementary", { name: "Source 1" })).toBeVisible();
+  await expect(emma.getByRole("complementary", { name: /^Document: / })).toBeVisible();
   await shot(emma, "02-answer-with-source");
 
   const eve = await newSession(browser, "eve", WORKSPACE);
