@@ -340,6 +340,11 @@ async def test_stopping_during_research_is_recorded_with_what_it_used(  # type: 
         db_admin_dsn, "SELECT status, prompt_tokens, kind FROM usage_events"
     )
     assert (status, kind) == ("cancelled", "research") and tokens > 0
+    # No answer was asked for, so none is charged: the two records agree.
+    ((recorded,),) = rows(
+        db_admin_dsn, "SELECT prompt_tokens FROM messages WHERE role = 'assistant'"
+    )
+    assert tokens == recorded
     ((state, trace),) = rows(
         db_admin_dsn, "SELECT status, trace FROM messages WHERE role = 'assistant'"
     )
@@ -367,3 +372,42 @@ async def test_another_workspaces_documents_are_never_found(  # type: ignore[no-
     await research(org["emma"], t)
     everything = runtime.llm.everything_it_saw()
     assert "OTHER-SECRET" not in everything and "Heron elsewhere" not in everything
+
+
+@pytest.mark.parametrize("how", ["revoked", "removed"])
+async def test_access_lost_while_gathering_is_caught_before_anything_is_sent(  # type: ignore[no-untyped-def]
+    engine, runtime, org, db_admin_dsn, how
+) -> None:
+    """Gathering takes long enough for access to change, so it is checked again before the
+    passages are shown to the reader or sent to the model that writes the answer."""
+    t = org["tenant"]
+    made = await docs(engine, runtime, org)
+    await switch(org)
+    emma = await org["emma"].user_id()
+
+    class LosesWhileGathering(Model):
+        def decide(self, messages):  # type: ignore[no-untyped-def]
+            with psycopg.connect(db_admin_dsn, autocommit=True) as conn:
+                if how == "revoked":
+                    conn.execute(
+                        "DELETE FROM document_acl WHERE document_id = %s",
+                        [made["charter"]["document_id"]],
+                    )
+                else:
+                    conn.execute("DELETE FROM tenant_memberships WHERE user_id = %s", [emma])
+            return "DONE"
+
+    runtime.llm = LosesWhileGathering()
+    resp = await org["emma"].call(
+        "POST", "/answers/stream", t, json={"question": QUESTION, "mode": "research"}
+    )
+    events = parse_sse(resp.text)
+    assert "sources" not in [n for n, _ in events], events
+    assert "45 minutes" not in resp.text
+    assert events[-1][1]["withheld"] is True
+    assert len(runtime.llm.calls) == 1  # nothing was sent to write an answer
+
+
+async def test_a_token_limit_too_low_to_research_with_is_refused(org) -> None:  # type: ignore[no-untyped-def]
+    assert (await switch(org, research_max_tokens=15_000)).status_code == 422
+    assert (await switch(org, research_max_tokens=25_000)).status_code == 200

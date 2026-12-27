@@ -88,6 +88,7 @@ class Prepared:
     notes: list[str] = field(default_factory=list)
     trace: list[dict[str, Any]] = field(default_factory=list)
     spend: list[tuple[str, Usage]] = field(default_factory=list)  # research's own model calls
+    spend_estimated: bool = False  # one of them never said what it used
     gathered: bool = False
 
     @property
@@ -380,8 +381,8 @@ async def _save_answer(
         )
         if prep.usage_id is not None:
             # Tokens the provider did not report are estimated from text length and flagged.
-            estimated = model != "none" and (
-                usage.prompt_tokens is None or usage.completion_tokens is None
+            estimated = prep.spend_estimated or (
+                model != "none" and (usage.prompt_tokens is None or usage.completion_tokens is None)
             )
             counted = Usage(
                 usage.prompt_tokens
@@ -462,6 +463,7 @@ def _take(prep: Prepared, outcome: Outcome, model: str) -> None:
     if outcome.prompt_tokens:
         spent = Usage(outcome.prompt_tokens, outcome.completion_tokens, outcome.cost)
         prep.spend.append((model, spent))
+        prep.spend_estimated = outcome.estimated
     prep.prompt_chars = (
         len(prep.question)
         + sum(len(s.context or s.text) for s in prep.sources)
@@ -546,6 +548,7 @@ async def answer_events(
     held = True  # the first few characters are held back so a bare NO_ANSWER is never shown
     suppress = False
     finished = False
+    asked = False  # whether a model has been asked to write the answer
     try:
         if prep.research is not None:
             assert prep.toolbox is not None
@@ -567,6 +570,13 @@ async def answer_events(
                 except AccessLost:
                     lost = True
             _take(prep, outcome, model)
+            if not lost:
+                # Gathering takes long enough for access to change, so it is checked again
+                # before any passage is shown or sent to the model that writes the answer.
+                async with request_session(
+                    engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id
+                ) as db:
+                    lost = not await _still_readable(db, prep)
             relevant = not lost and _relevant(prep.sources, prep.similarity_floor)
             if not relevant:
                 # Nothing to answer from, or no right to it any more. What was seen is still
@@ -583,6 +593,7 @@ async def answer_events(
                     )
                 )
                 prep.sources = []
+                prep.trace = [{**s, "n": None} for s in prep.trace]  # no sources are shown
                 nothing = Usage(0, 0, 0.0)
                 mid, status, content, w = await _save_answer(
                     engine,
@@ -603,6 +614,7 @@ async def answer_events(
                 return
         yield {"event": "sources", "data": {"sources": [source_event(s) for s in prep.sources]}}
         yield {"event": "status", "data": {"state": "generating"}}
+        asked = True
         try:
             async for item in llm.stream(
                 build_messages(
@@ -686,6 +698,8 @@ async def answer_events(
         if not finished:
             # The caller went away (or the task was cancelled). Record that, then let it end.
             _take(prep, outcome, model)
+            if prep.research is not None and not asked:
+                usage = Usage(0, 0, 0.0)  # stopped while gathering: no answer to charge for
             with contextlib.suppress(Exception, asyncio.CancelledError):
                 await asyncio.shield(
                     _save_answer(
