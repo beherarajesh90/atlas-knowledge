@@ -8,6 +8,8 @@ from atlas.rag.prompt import NO_ANSWER
 # Some models write citations with full-width brackets (U+3010, U+3011); read them as [1].
 _BRACKETS = str.maketrans({"\u3010": "[", "\u3011": "]", "\uff3b": "[", "\uff3d": "]"})
 _MARKER = re.compile(r"\[\s*(\d{1,3}(?:\s*[,;]\s*\d{1,3})*)\s*\]")
+# The give-up marker tacked on after an answer. At the start it means there is no answer.
+_TRAILING = re.compile(rf"(?:\s|^)[`*_]*{NO_ANSWER}[`*_.]*\s*$")
 
 
 @dataclass(frozen=True)
@@ -39,5 +41,5 @@ def check(text: str, passages: int) -> Checked:
         return "".join(f"[{n}]" for n in good)
 
     clean = _MARKER.sub(fix, text.translate(_BRACKETS))
-    clean = re.sub(r"[ \t]{2,}", " ", clean).strip()
+    clean = _TRAILING.sub("", re.sub(r"[ \t]{2,}", " ", clean).strip()).rstrip()
     return Checked(clean, cited, removed, False)

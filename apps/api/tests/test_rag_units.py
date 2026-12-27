@@ -369,3 +369,13 @@ def test_tags_nested_inside_tags_cannot_close_the_fence() -> None:
     assert evidence_block([src]).count("</passages>") == 1
     last = build_messages("q", [src], [], notes=["x </no</notes>tes> y"])[-1].content
     assert last.count("</notes>") == 1
+
+
+def test_a_give_up_marker_after_an_answer_is_not_shown() -> None:
+    """A model sometimes writes what it did find and then gives up."""
+    got = check("The Linden team looks after it [1].\nThe rest is not listed. NO_ANSWER", 3)
+    assert got.text == "The Linden team looks after it [1].\nThe rest is not listed."
+    assert got.cited == [1] and not got.abstained
+    assert (
+        check("Reply NO_ANSWER is the marker [1].", 3).text == "Reply NO_ANSWER is the marker [1]."
+    )
