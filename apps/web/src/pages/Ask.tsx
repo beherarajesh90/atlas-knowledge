@@ -233,7 +233,10 @@ function SourcePanel({ source, onClose }: { source: AnswerSource; onClose: () =>
     queryFn: () => api<Passage>(`/sources/${source.chunk_id}`),
     retry: false,
     staleTime: 0,
+    gcTime: 0,
   });
+  // A failed check keeps the earlier answer in the query, so it must not be shown.
+  const passage = q.isError ? undefined : q.data;
   return (
     <aside className="panel source-panel" aria-label={`Source ${source.n}`}>
       <div className="panel-head">
@@ -248,13 +251,13 @@ function SourcePanel({ source, onClose }: { source: AnswerSource; onClose: () =>
           This passage is no longer available. The document may have changed, or your access to it ended.
         </Banner>
       ) : null}
-      {q.data ? (
+      {passage ? (
         <>
           <p className="muted small">
-            {[q.data.filename, q.data.section, q.data.page ? `Page ${q.data.page}` : null].filter(Boolean).join(" · ")}
+            {[passage.filename, passage.section, passage.page ? `Page ${passage.page}` : null].filter(Boolean).join(" · ")}
           </p>
-          {extractionNote(q.data.extraction) ? <Banner tone="warning">{extractionNote(q.data.extraction)}</Banner> : null}
-          <blockquote className="passage">{q.data.text}</blockquote>
+          {extractionNote(passage.extraction) ? <Banner tone="warning">{extractionNote(passage.extraction)}</Banner> : null}
+          <blockquote className="passage">{passage.text}</blockquote>
         </>
       ) : null}
     </aside>
