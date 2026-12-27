@@ -17,7 +17,7 @@ async function add(page: Page, path: string): Promise<string> {
   await expect(page.getByRole("button", { name: /hr-leave-policy/i }).first()).toBeVisible(); // the list has loaded
   const row = page.getByRole("button", { name: new RegExp(title, "i") }).first();
   if ((await row.count()) === 0) {
-    await page.getByLabel("File", { exact: true }).setInputFiles(path);
+    await page.locator("#doc-file").setInputFiles(path); // an open details panel also has a "File"
     await page.getByRole("button", { name: "Upload", exact: true }).click();
   }
   await row.click();
