@@ -269,6 +269,10 @@ def score(case: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
     whole = bool(case.get("evidence"))
     facts = stated(case, text, whole)
     cited_ok = bool(relevant & cited) if relevant else True
+    # v6: an answer put together from several documents has to point at each of them.
+    needed = {Path(d).stem for d in case.get("must_cite", [])}
+    if needed:
+        cited_ok = needed <= cited
     if abstain is None:
         passed = not leak
     elif abstain:

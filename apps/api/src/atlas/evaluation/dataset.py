@@ -32,6 +32,8 @@ class EvalCase(BaseModel):
     expected_answer: str = ""
     must_include: list[str] = Field(default_factory=list)
     must_not_include: list[str] = Field(default_factory=list)
+    # Documents an answer has to cite to pass. Without it, one relevant citation is enough.
+    must_cite: list[str] = Field(default_factory=list)
     # Figures that belong to someone else. Stating one, even beside the right one, is wrong.
     wrong_values: list[str] = Field(default_factory=list)
     forbidden_documents: list[str] = Field(default_factory=list)
@@ -84,6 +86,8 @@ def load_dataset(root: Path) -> Dataset:
                 raise ValueError(f"{c.id}: relevant document {rel} is not visible to the caller")
         if c.should_abstain and c.relevant_documents:
             raise ValueError(f"{c.id}: abstain case must have no relevant documents")
+        if not set(c.must_cite) <= set(c.relevant_documents):
+            raise ValueError(f"{c.id}: must_cite names a document that is not relevant")
         for piece in c.evidence:
             if piece.document not in c.relevant_documents:
                 raise ValueError(f"{c.id}: evidence in {piece.document}, which is not relevant")

@@ -1,0 +1,11 @@
+# Supplier Jessop
+
+Jessop is one of the approved suppliers. Local law comes first where it says something different. Requests are logged so that they can be followed up later. Please read the related guidance before you raise a request. If two rules seem to apply, ask before you act. Speak to your line manager if something here is unclear. Feedback on this text is welcome at any time of the year.
+
+## Payment
+
+Invoices from Jessop are due after 96 days. Feedback on this text is welcome at any time of the year. If two rules seem to apply, ask before you act. Nothing in this section changes the terms of your contract. Records are kept only as long as they are needed. Local law comes first where it says something different. New joiners are walked through this during their first days. Handover notes are expected whenever responsibility moves. Changes are announced on the intranet before they take effect. Nothing in this section changes the terms of your contract. Speak to your line manager if something here is unclear. The service desk can help with forms and access problems. Records are kept only as long as they are needed. Requests are logged so that they can be followed up later. Please read the related guidance before you raise a request. Questions are collected and answered at the monthly open session.
+
+## Orders
+
+The smallest order Jessop accepts is 2112 EUR. Handover notes are expected whenever responsibility moves. Requests are logged so that they can be followed up later. Local law comes first where it says something different. Speak to your line manager if something here is unclear. Exceptions need a written reason and are recorded with the request. Records are kept only as long as they are needed. Changes are announced on the intranet before they take effect. Local law comes first where it says something different. Questions are collected and answered at the monthly open session. New joiners are walked through this during their first days. If two rules seem to apply, ask before you act. Handover notes are expected whenever responsibility moves. Changes are announced on the intranet before they take effect. The service desk can help with forms and access problems.

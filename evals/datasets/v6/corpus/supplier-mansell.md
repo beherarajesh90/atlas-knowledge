@@ -1,0 +1,11 @@
+# Supplier Mansell
+
+Mansell is one of the approved suppliers. Speak to your line manager if something here is unclear. Handover notes are expected whenever responsibility moves. Questions are collected and answered at the monthly open session. The service desk can help with forms and access problems. Keep your contact details up to date in the HR system. Speak to your line manager if something here is unclear.
+
+## Payment
+
+Invoices from Mansell are due after 48 days. Keep your contact details up to date in the HR system. Please read the related guidance before you raise a request. Feedback on this text is welcome at any time of the year. The service desk can help with forms and access problems. Requests are logged so that they can be followed up later. Keep your contact details up to date in the HR system. Records are kept only as long as they are needed. If two rules seem to apply, ask before you act. The service desk can help with forms and access problems. Questions are collected and answered at the monthly open session. Local law comes first where it says something different. Records are kept only as long as they are needed. Feedback on this text is welcome at any time of the year. New joiners are walked through this during their first days. Exceptions need a written reason and are recorded with the request.
+
+## Orders
+
+The smallest order Mansell accepts is 4942 EUR. Feedback on this text is welcome at any time of the year. Please read the related guidance before you raise a request. If two rules seem to apply, ask before you act. Changes are announced on the intranet before they take effect. Exceptions need a written reason and are recorded with the request. Feedback on this text is welcome at any time of the year. Handover notes are expected whenever responsibility moves. Records are kept only as long as they are needed. Please read the related guidance before you raise a request. If two rules seem to apply, ask before you act. The service desk can help with forms and access problems. Feedback on this text is welcome at any time of the year. New joiners are walked through this during their first days. Handover notes are expected whenever responsibility moves. Records are kept only as long as they are needed.

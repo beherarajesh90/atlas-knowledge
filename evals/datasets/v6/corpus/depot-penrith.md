@@ -1,0 +1,11 @@
+# Penrith depot
+
+Penrith depot is one of the distribution depots. New joiners are walked through this during their first days. Feedback on this text is welcome at any time of the year. Keep your contact details up to date in the HR system. The people who own this text review it with staff representatives. Handover notes are expected whenever responsibility moves. New joiners are walked through this during their first days.
+
+## Capacity
+
+Penrith depot has 66 loading bays. If two rules seem to apply, ask before you act. Feedback on this text is welcome at any time of the year. Nothing in this section changes the terms of your contract. Records are kept only as long as they are needed. Keep your contact details up to date in the HR system. Handover notes are expected whenever responsibility moves. Requests are logged so that they can be followed up later. Exceptions need a written reason and are recorded with the request. If two rules seem to apply, ask before you act. Please read the related guidance before you raise a request. Records are kept only as long as they are needed. Keep your contact details up to date in the HR system. Questions are collected and answered at the monthly open session. Feedback on this text is welcome at any time of the year. New joiners are walked through this during their first days.
+
+## Floor
+
+Penrith depot has 6345 square metres of floor. Keep your contact details up to date in the HR system. Nothing in this section changes the terms of your contract. Local law comes first where it says something different. Requests are logged so that they can be followed up later. Changes are announced on the intranet before they take effect. The people who own this text review it with staff representatives. Handover notes are expected whenever responsibility moves. Speak to your line manager if something here is unclear. Local law comes first where it says something different. If two rules seem to apply, ask before you act. Please read the related guidance before you raise a request. New joiners are walked through this during their first days. The people who own this text review it with staff representatives. Keep your contact details up to date in the HR system.

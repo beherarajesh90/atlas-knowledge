@@ -1,4 +1,4 @@
-"""The v4 and v5 sets are only as good as their evidence: each piece must survive parsing."""
+"""The v4, v5 and v6 sets are only as good as their evidence: each piece must survive parsing."""
 
 from pathlib import Path
 
@@ -10,7 +10,8 @@ from atlas.ingestion.chunking import chunk_sections
 from atlas.ingestion.parsers import detect_mime, parse
 
 DATASETS = Path(__file__).resolve().parents[3] / "evals" / "datasets"
-SETS = pytest.mark.parametrize("version", ["v4", "v5"])
+SETS = pytest.mark.parametrize("version", ["v4", "v5", "v6"])
+SMALLEST_HALF = {"v4": 60, "v5": 60, "v6": 40}
 
 
 @SETS
@@ -38,7 +39,7 @@ def test_every_piece_of_evidence_survives_parsing_and_chunking(version: str) -> 
 def test_halves_are_balanced_and_readers_see_only_their_own_answer(version: str) -> None:
     ds = load_dataset(DATASETS / version)
     halves = {h: [c for c in ds.cases if c.split == h] for h in ("calibration", "report")}
-    assert min(map(len, halves.values())) >= 60
+    assert min(map(len, halves.values())) >= SMALLEST_HALF[version]
     assert {c.kind for c in halves["calibration"]} == {c.kind for c in halves["report"]}
     for case in ds.cases:
         for piece in case.evidence:

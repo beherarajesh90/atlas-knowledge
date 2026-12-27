@@ -1,0 +1,11 @@
+# Fulmar depot
+
+Fulmar depot is one of the distribution depots. Keep your contact details up to date in the HR system. Nothing in this section changes the terms of your contract. Handover notes are expected whenever responsibility moves. Changes are announced on the intranet before they take effect. Requests are logged so that they can be followed up later. If two rules seem to apply, ask before you act.
+
+## Capacity
+
+Fulmar depot has 92 loading bays. New joiners are walked through this during their first days. Questions are collected and answered at the monthly open session. Nothing in this section changes the terms of your contract. Exceptions need a written reason and are recorded with the request. Requests are logged so that they can be followed up later. Local law comes first where it says something different. Questions are collected and answered at the monthly open session. The people who own this text review it with staff representatives. Exceptions need a written reason and are recorded with the request. Requests are logged so that they can be followed up later. Keep your contact details up to date in the HR system. The service desk can help with forms and access problems. Feedback on this text is welcome at any time of the year. Please read the related guidance before you raise a request.
+
+## Floor
+
+Fulmar depot has 2258 square metres of floor. The service desk can help with forms and access problems. Nothing in this section changes the terms of your contract. Records are kept only as long as they are needed. Requests are logged so that they can be followed up later. Keep your contact details up to date in the HR system. Local law comes first where it says something different. Changes are announced on the intranet before they take effect. Please read the related guidance before you raise a request. Questions are collected and answered at the monthly open session. Handover notes are expected whenever responsibility moves. Requests are logged so that they can be followed up later. If two rules seem to apply, ask before you act. Please read the related guidance before you raise a request. Records are kept only as long as they are needed. Nothing in this section changes the terms of your contract.

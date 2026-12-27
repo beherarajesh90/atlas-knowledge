@@ -1,0 +1,11 @@
+# Inventory course
+
+The Inventory course is run for staff who need it. Speak to your line manager if something here is unclear. Local law comes first where it says something different. Keep your contact details up to date in the HR system. Feedback on this text is welcome at any time of the year. Please read the related guidance before you raise a request. Changes are announced on the intranet before they take effect.
+
+## Length
+
+The Inventory course lasts 78 hours. Keep your contact details up to date in the HR system. Handover notes are expected whenever responsibility moves. Exceptions need a written reason and are recorded with the request. New joiners are walked through this during their first days. The people who own this text review it with staff representatives. Please read the related guidance before you raise a request. Keep your contact details up to date in the HR system. The service desk can help with forms and access problems. New joiners are walked through this during their first days. Handover notes are expected whenever responsibility moves. Exceptions need a written reason and are recorded with the request. Feedback on this text is welcome at any time of the year. Local law comes first where it says something different. Questions are collected and answered at the monthly open session.
+
+## Price
+
+A place on the Inventory course costs 5961 EUR. The people who own this text review it with staff representatives. Keep your contact details up to date in the HR system. Please read the related guidance before you raise a request. Handover notes are expected whenever responsibility moves. Speak to your line manager if something here is unclear. The service desk can help with forms and access problems. Local law comes first where it says something different. Changes are announced on the intranet before they take effect. The people who own this text review it with staff representatives. Questions are collected and answered at the monthly open session. New joiners are walked through this during their first days. Speak to your line manager if something here is unclear. Changes are announced on the intranet before they take effect. Records are kept only as long as they are needed.

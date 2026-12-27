@@ -1,0 +1,11 @@
+# Hoisting course
+
+The Hoisting course is run for staff who need it. If two rules seem to apply, ask before you act. Nothing in this section changes the terms of your contract. Requests are logged so that they can be followed up later. Changes are announced on the intranet before they take effect. Exceptions need a written reason and are recorded with the request. The people who own this text review it with staff representatives.
+
+## Length
+
+The Hoisting course lasts 15 hours. New joiners are walked through this during their first days. Exceptions need a written reason and are recorded with the request. The people who own this text review it with staff representatives. Handover notes are expected whenever responsibility moves. Questions are collected and answered at the monthly open session. Records are kept only as long as they are needed. The service desk can help with forms and access problems. Feedback on this text is welcome at any time of the year. Keep your contact details up to date in the HR system. Handover notes are expected whenever responsibility moves. New joiners are walked through this during their first days. Nothing in this section changes the terms of your contract. Questions are collected and answered at the monthly open session. Changes are announced on the intranet before they take effect.
+
+## Price
+
+A place on the Hoisting course costs 7884 EUR. Handover notes are expected whenever responsibility moves. Questions are collected and answered at the monthly open session. Keep your contact details up to date in the HR system. Exceptions need a written reason and are recorded with the request. Requests are logged so that they can be followed up later. Handover notes are expected whenever responsibility moves. The people who own this text review it with staff representatives. Keep your contact details up to date in the HR system. Exceptions need a written reason and are recorded with the request. New joiners are walked through this during their first days. Questions are collected and answered at the monthly open session. Records are kept only as long as they are needed. Changes are announced on the intranet before they take effect. Feedback on this text is welcome at any time of the year.

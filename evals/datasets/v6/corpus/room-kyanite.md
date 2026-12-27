@@ -1,0 +1,11 @@
+# Kyanite room
+
+Kyanite is one of the meeting rooms. The service desk can help with forms and access problems. Feedback on this text is welcome at any time of the year. If two rules seem to apply, ask before you act. Handover notes are expected whenever responsibility moves. Requests are logged so that they can be followed up later. Local law comes first where it says something different.
+
+## Seating
+
+The Kyanite room seats 83 people. Questions are collected and answered at the monthly open session. If two rules seem to apply, ask before you act. Local law comes first where it says something different. Records are kept only as long as they are needed. Please read the related guidance before you raise a request. Exceptions need a written reason and are recorded with the request. Questions are collected and answered at the monthly open session. Changes are announced on the intranet before they take effect. Requests are logged so that they can be followed up later. If two rules seem to apply, ask before you act. Records are kept only as long as they are needed. Speak to your line manager if something here is unclear. Handover notes are expected whenever responsibility moves. Local law comes first where it says something different. Feedback on this text is welcome at any time of the year.
+
+## Booking
+
+The Kyanite room can be booked 275 days ahead. Changes are announced on the intranet before they take effect. Local law comes first where it says something different. Exceptions need a written reason and are recorded with the request. Records are kept only as long as they are needed. Requests are logged so that they can be followed up later. Changes are announced on the intranet before they take effect. Speak to your line manager if something here is unclear. Feedback on this text is welcome at any time of the year. The people who own this text review it with staff representatives. Handover notes are expected whenever responsibility moves. Exceptions need a written reason and are recorded with the request. If two rules seem to apply, ask before you act. Changes are announced on the intranet before they take effect. Questions are collected and answered at the monthly open session.

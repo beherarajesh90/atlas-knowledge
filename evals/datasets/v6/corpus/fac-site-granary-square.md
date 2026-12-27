@@ -1,0 +1,9 @@
+# Granary Square
+
+## Security
+
+The security desk at Granary Square is on extension 61362. The service desk can help with forms and access problems. Exceptions need a written reason and are recorded with the request. Keep your contact details up to date in the HR system. Handover notes are expected whenever responsibility moves. Speak to your line manager if something here is unclear. Feedback on this text is welcome at any time of the year. The service desk can help with forms and access problems. If two rules seem to apply, ask before you act. Keep your contact details up to date in the HR system. Exceptions need a written reason and are recorded with the request. New joiners are walked through this during their first days. Requests are logged so that they can be followed up later. Records are kept only as long as they are needed. Handover notes are expected whenever responsibility moves. Exceptions need a written reason and are recorded with the request.
+
+## Desks
+
+Granary Square has 30 desks. Nothing in this section changes the terms of your contract. Requests are logged so that they can be followed up later. Questions are collected and answered at the monthly open session. Feedback on this text is welcome at any time of the year. Records are kept only as long as they are needed. Nothing in this section changes the terms of your contract. Please read the related guidance before you raise a request. Local law comes first where it says something different. Feedback on this text is welcome at any time of the year. Handover notes are expected whenever responsibility moves. Nothing in this section changes the terms of your contract. The service desk can help with forms and access problems. Requests are logged so that they can be followed up later. Records are kept only as long as they are needed.

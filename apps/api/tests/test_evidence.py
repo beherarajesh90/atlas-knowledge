@@ -1,6 +1,6 @@
 """Passage-level scoring: what counts as having found the answer."""
 
-from atlas.evaluation.answer_run import states
+from atlas.evaluation.answer_run import score, states
 from atlas.evaluation.dataset import EvalCase, Evidence
 from atlas.evaluation.evidence import compare, found
 from atlas.rag.query import search_query
@@ -52,3 +52,28 @@ def test_a_number_has_to_stand_on_its_own_in_sets_scored_on_passages() -> None:
     for wrong in ("13 days", "30 days", "3.5 days", "see policy [3]"):
         assert not states(wrong, "3", True), wrong
     assert states("13 days", "3", False)  # the older sets are scored as they always were
+
+
+def test_an_answer_from_several_documents_has_to_cite_all_of_them() -> None:
+    case = {
+        "relevant_documents": ["system.md", "team.md"],
+        "must_cite": ["system.md", "team.md"],
+        "evidence": [{"document": "team.md", "contains": ["45 minutes"]}],
+        "forbidden_documents": [],
+        "must_include": ["45"],
+        "must_not_include": [],
+        "should_abstain": False,
+    }
+
+    def answer(*cited: str) -> dict[str, object]:
+        return {
+            "text": "Within 45 minutes [1].",
+            "status": "complete",
+            "sources": [{"title": t, "cited": True} for t in cited],
+        }
+
+    assert score(case, answer("system", "team"))["passed"]
+    assert not score(case, answer("team"))["passed"]
+    # Sets without the field are scored as they always were.
+    assert score({**case, "must_cite": []}, answer("team"))["passed"]
+

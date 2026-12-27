@@ -1,0 +1,9 @@
+# Kingfisher Park
+
+## Security
+
+The security desk at Kingfisher Park is on extension 79001. Speak to your line manager if something here is unclear. Changes are announced on the intranet before they take effect. Questions are collected and answered at the monthly open session. If two rules seem to apply, ask before you act. Records are kept only as long as they are needed. The service desk can help with forms and access problems. Handover notes are expected whenever responsibility moves. Nothing in this section changes the terms of your contract. The people who own this text review it with staff representatives. Requests are logged so that they can be followed up later. The service desk can help with forms and access problems. Local law comes first where it says something different. Handover notes are expected whenever responsibility moves. Exceptions need a written reason and are recorded with the request.
+
+## Desks
+
+Kingfisher Park has 192 desks. Local law comes first where it says something different. Handover notes are expected whenever responsibility moves. Please read the related guidance before you raise a request. Requests are logged so that they can be followed up later. The service desk can help with forms and access problems. Local law comes first where it says something different. Exceptions need a written reason and are recorded with the request. Nothing in this section changes the terms of your contract. The people who own this text review it with staff representatives. Speak to your line manager if something here is unclear. New joiners are walked through this during their first days. The service desk can help with forms and access problems. Questions are collected and answered at the monthly open session. Exceptions need a written reason and are recorded with the request.

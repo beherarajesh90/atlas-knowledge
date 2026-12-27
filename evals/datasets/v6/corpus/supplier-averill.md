@@ -1,0 +1,11 @@
+# Supplier Averill
+
+Averill is one of the approved suppliers. The people who own this text review it with staff representatives. Please read the related guidance before you raise a request. Feedback on this text is welcome at any time of the year. Local law comes first where it says something different. Nothing in this section changes the terms of your contract. Keep your contact details up to date in the HR system.
+
+## Payment
+
+Invoices from Averill are due after 83 days. Requests are logged so that they can be followed up later. Handover notes are expected whenever responsibility moves. Exceptions need a written reason and are recorded with the request. Questions are collected and answered at the monthly open session. Changes are announced on the intranet before they take effect. Please read the related guidance before you raise a request. Keep your contact details up to date in the HR system. Feedback on this text is welcome at any time of the year. Exceptions need a written reason and are recorded with the request. Requests are logged so that they can be followed up later. Handover notes are expected whenever responsibility moves. Keep your contact details up to date in the HR system. Changes are announced on the intranet before they take effect. Local law comes first where it says something different.
+
+## Orders
+
+The smallest order Averill accepts is 856 EUR. New joiners are walked through this during their first days. Nothing in this section changes the terms of your contract. If two rules seem to apply, ask before you act. Local law comes first where it says something different. The people who own this text review it with staff representatives. Handover notes are expected whenever responsibility moves. Please read the related guidance before you raise a request. Nothing in this section changes the terms of your contract. Requests are logged so that they can be followed up later. The service desk can help with forms and access problems. Keep your contact details up to date in the HR system. Please read the related guidance before you raise a request. Nothing in this section changes the terms of your contract. Changes are announced on the intranet before they take effect.

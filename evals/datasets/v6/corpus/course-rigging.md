@@ -1,0 +1,11 @@
+# Rigging course
+
+The Rigging course is run for staff who need it. Questions are collected and answered at the monthly open session. The people who own this text review it with staff representatives. Nothing in this section changes the terms of your contract. New joiners are walked through this during their first days. Records are kept only as long as they are needed. Please read the related guidance before you raise a request.
+
+## Length
+
+The Rigging course lasts 41 hours. Records are kept only as long as they are needed. The service desk can help with forms and access problems. Handover notes are expected whenever responsibility moves. Local law comes first where it says something different. Questions are collected and answered at the monthly open session. Please read the related guidance before you raise a request. Keep your contact details up to date in the HR system. If two rules seem to apply, ask before you act. Records are kept only as long as they are needed. Feedback on this text is welcome at any time of the year. The people who own this text review it with staff representatives. Local law comes first where it says something different. The service desk can help with forms and access problems. New joiners are walked through this during their first days. If two rules seem to apply, ask before you act.
+
+## Price
+
+A place on the Rigging course costs 5739 EUR. Questions are collected and answered at the monthly open session. If two rules seem to apply, ask before you act. The people who own this text review it with staff representatives. Keep your contact details up to date in the HR system. Handover notes are expected whenever responsibility moves. The service desk can help with forms and access problems. Changes are announced on the intranet before they take effect. Records are kept only as long as they are needed. Speak to your line manager if something here is unclear. New joiners are walked through this during their first days. Questions are collected and answered at the monthly open session. If two rules seem to apply, ask before you act. The people who own this text review it with staff representatives. Local law comes first where it says something different.

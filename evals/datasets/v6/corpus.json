@@ -1,0 +1,1500 @@
+{
+  "it-system-gatekey.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-heron.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-tallykey.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-larch.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-fernkey.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-kestrel.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-quillkey.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-alder.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-brickkey.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-plover.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-copperkey.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-rowan.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-millkey.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-osprey.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-sablekey.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-hazel.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-gatepost.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-curlew.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-tallypost.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-aspen.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-fernpost.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-wren.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-quillpost.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-birch.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-brickpost.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-siskin.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-copperpost.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-maple.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-millpost.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-teal.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-sablepost.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-cedar.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-gateboard.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-finch.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-tallyboard.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-yew.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-fernboard.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-dunlin.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-quillboard.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-holly.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-brickboard.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-merlin.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-copperboard.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-ash.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-millboard.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-swift.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-sableboard.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-elm.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-gateline.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-linnet.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-tallyline.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-oak.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-fernline.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-pipit.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-quillline.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-poplar.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-brickline.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-egret.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-copperline.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-spruce.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-millline.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-robin.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-sableline.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-fir.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-gateworks.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-stork.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-tallyworks.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-beech.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-fernworks.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-lapwing.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-quillworks.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-chestnut.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-brickworks.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-gannet.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-copperworks.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-sorrel.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-millworks.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-bittern.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-sableworks.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-myrtle.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-gatedesk.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-grebe.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-tallydesk.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-laurel.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-ferndesk.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-petrel.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-quilldesk.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-olive.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-brickdesk.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-raven.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-copperdesk.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-walnut.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-milldesk.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-shrike.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-sabledesk.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-hornbeam.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-gatelog.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-avocet.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-tallylog.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-sycamore.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-fernlog.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-sandpiper.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-quilllog.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-magnolia.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-bricklog.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-goldcrest.md": {
+    "department": "org",
+    "allowed_groups": [
+      "finance-leads"
+    ],
+    "status": "current"
+  },
+  "it-system-copperlog.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-cypress.md": {
+    "department": "org",
+    "allowed_groups": [
+      "finance-leads"
+    ],
+    "status": "current"
+  },
+  "it-system-milllog.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-nuthatch.md": {
+    "department": "org",
+    "allowed_groups": [
+      "finance-leads"
+    ],
+    "status": "current"
+  },
+  "it-system-sablelog.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-linden.md": {
+    "department": "org",
+    "allowed_groups": [
+      "finance-leads"
+    ],
+    "status": "current"
+  },
+  "it-system-gatehub.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-fieldfare.md": {
+    "department": "org",
+    "allowed_groups": [
+      "finance-leads"
+    ],
+    "status": "current"
+  },
+  "it-system-tallyhub.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-tamarisk.md": {
+    "department": "org",
+    "allowed_groups": [
+      "finance-leads"
+    ],
+    "status": "current"
+  },
+  "it-system-fernhub.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-redstart.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-quillhub.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-mulberry.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-brickhub.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-stonechat.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-copperhub.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-juniper.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-millhub.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-waxwing.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "it-system-sablehub.md": {
+    "department": "it",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "org-team-hawthorn.md": {
+    "department": "org",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "fac-site-harbour-house.md": {
+    "department": "fac",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "fac-site-northgate.md": {
+    "department": "fac",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "fac-site-lakeside.md": {
+    "department": "fac",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "fac-site-foundry-yard.md": {
+    "department": "fac",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "fac-site-riverside.md": {
+    "department": "fac",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "fac-site-mill-court.md": {
+    "department": "fac",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "fac-site-station-road.md": {
+    "department": "fac",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "fac-site-kingfisher-park.md": {
+    "department": "fac",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "fac-site-quarry-lane.md": {
+    "department": "fac",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "fac-site-granary-square.md": {
+    "department": "fac",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "fac-site-signal-hill.md": {
+    "department": "fac",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "fac-site-cooper-wharf.md": {
+    "department": "fac",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-kilnford.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-ashby.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-brampton.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-corley.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-denholm.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-eastry.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-fulmar.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-garston.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-hollis.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-ingram.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-jarrow.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-kelso.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-lydden.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-marlow.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-newby.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-orford.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-penrith.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-quorn.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-ripley.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "depot-selby.md": {
+    "department": "depot",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-rigging.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-lifting.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-welding.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-signage.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-hygiene.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-archiving.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-budgeting.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-coaching.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-drafting.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-estimating.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-filing.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-glazing.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-hoisting.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-inventory.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-joinery.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-labelling.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-metering.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "course-netting.md": {
+    "department": "course",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-averill.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-boswell.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-carrick.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-dunmore.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-everard.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-fairley.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-gilroy.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-hartwell.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-ivery.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-jessop.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-kendrick.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-lockyer.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-mansell.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-norrish.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-oakden.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-pascoe.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-quilter.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "supplier-rainford.md": {
+    "department": "supplier",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-amber.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-basalt.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-cobalt.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-dolomite.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-emerald.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-flint.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-garnet.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-halite.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-indigo.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-jasper.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-kyanite.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-lazuli.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-malachite.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-nickel.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-onyx.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-pumice.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-quartz.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  },
+  "room-rhodium.md": {
+    "department": "room",
+    "allowed_groups": [
+      "all-staff"
+    ],
+    "status": "current"
+  }
+}

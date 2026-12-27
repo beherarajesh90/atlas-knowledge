@@ -1,0 +1,11 @@
+# Signage course
+
+The Signage course is run for staff who need it. The service desk can help with forms and access problems. Changes are announced on the intranet before they take effect. Records are kept only as long as they are needed. Exceptions need a written reason and are recorded with the request. Requests are logged so that they can be followed up later. Handover notes are expected whenever responsibility moves.
+
+## Length
+
+The Signage course lasts 59 hours. If two rules seem to apply, ask before you act. Changes are announced on the intranet before they take effect. New joiners are walked through this during their first days. Exceptions need a written reason and are recorded with the request. Please read the related guidance before you raise a request. Handover notes are expected whenever responsibility moves. Questions are collected and answered at the monthly open session. New joiners are walked through this during their first days. Records are kept only as long as they are needed. Changes are announced on the intranet before they take effect. Requests are logged so that they can be followed up later. Handover notes are expected whenever responsibility moves. Questions are collected and answered at the monthly open session. Exceptions need a written reason and are recorded with the request.
+
+## Price
+
+A place on the Signage course costs 8800 EUR. Keep your contact details up to date in the HR system. Handover notes are expected whenever responsibility moves. Records are kept only as long as they are needed. Speak to your line manager if something here is unclear. Please read the related guidance before you raise a request. Keep your contact details up to date in the HR system. The people who own this text review it with staff representatives. The service desk can help with forms and access problems. Feedback on this text is welcome at any time of the year. New joiners are walked through this during their first days. Please read the related guidance before you raise a request. Local law comes first where it says something different. Handover notes are expected whenever responsibility moves. Questions are collected and answered at the monthly open session.

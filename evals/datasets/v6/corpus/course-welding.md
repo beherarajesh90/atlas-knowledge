@@ -1,0 +1,11 @@
+# Welding course
+
+The Welding course is run for staff who need it. Please read the related guidance before you raise a request. The service desk can help with forms and access problems. Local law comes first where it says something different. The people who own this text review it with staff representatives. Records are kept only as long as they are needed. Nothing in this section changes the terms of your contract.
+
+## Length
+
+The Welding course lasts 72 hours. Speak to your line manager if something here is unclear. New joiners are walked through this during their first days. Local law comes first where it says something different. Exceptions need a written reason and are recorded with the request. Handover notes are expected whenever responsibility moves. Records are kept only as long as they are needed. Changes are announced on the intranet before they take effect. Nothing in this section changes the terms of your contract. The people who own this text review it with staff representatives. New joiners are walked through this during their first days. Exceptions need a written reason and are recorded with the request. Keep your contact details up to date in the HR system. Nothing in this section changes the terms of your contract. If two rules seem to apply, ask before you act.
+
+## Price
+
+A place on the Welding course costs 7706 EUR. Keep your contact details up to date in the HR system. New joiners are walked through this during their first days. Records are kept only as long as they are needed. Exceptions need a written reason and are recorded with the request. The service desk can help with forms and access problems. Handover notes are expected whenever responsibility moves. If two rules seem to apply, ask before you act. Keep your contact details up to date in the HR system. Local law comes first where it says something different. Feedback on this text is welcome at any time of the year. Exceptions need a written reason and are recorded with the request. If two rules seem to apply, ask before you act. Requests are logged so that they can be followed up later. Keep your contact details up to date in the HR system. Questions are collected and answered at the monthly open session.

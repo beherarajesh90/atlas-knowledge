@@ -1,0 +1,11 @@
+# Labelling course
+
+The Labelling course is run for staff who need it. Questions are collected and answered at the monthly open session. Speak to your line manager if something here is unclear. Changes are announced on the intranet before they take effect. Records are kept only as long as they are needed. Please read the related guidance before you raise a request. The people who own this text review it with staff representatives.
+
+## Length
+
+The Labelling course lasts 45 hours. Questions are collected and answered at the monthly open session. Keep your contact details up to date in the HR system. Feedback on this text is welcome at any time of the year. Local law comes first where it says something different. Speak to your line manager if something here is unclear. Questions are collected and answered at the monthly open session. The people who own this text review it with staff representatives. Handover notes are expected whenever responsibility moves. Requests are logged so that they can be followed up later. Changes are announced on the intranet before they take effect. Local law comes first where it says something different. Please read the related guidance before you raise a request. New joiners are walked through this during their first days. The service desk can help with forms and access problems.
+
+## Price
+
+A place on the Labelling course costs 7282 EUR. Requests are logged so that they can be followed up later. Keep your contact details up to date in the HR system. New joiners are walked through this during their first days. Questions are collected and answered at the monthly open session. Speak to your line manager if something here is unclear. Handover notes are expected whenever responsibility moves. Changes are announced on the intranet before they take effect. New joiners are walked through this during their first days. Local law comes first where it says something different. Keep your contact details up to date in the HR system. Feedback on this text is welcome at any time of the year. Questions are collected and answered at the monthly open session. New joiners are walked through this during their first days. Handover notes are expected whenever responsibility moves.

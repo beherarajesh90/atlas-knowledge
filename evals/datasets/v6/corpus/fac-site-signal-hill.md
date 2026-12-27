@@ -1,0 +1,9 @@
+# Signal Hill
+
+## Security
+
+The security desk at Signal Hill is on extension 83296. Handover notes are expected whenever responsibility moves. The people who own this text review it with staff representatives. Keep your contact details up to date in the HR system. Changes are announced on the intranet before they take effect. Please read the related guidance before you raise a request. Speak to your line manager if something here is unclear. Nothing in this section changes the terms of your contract. The service desk can help with forms and access problems. Requests are logged so that they can be followed up later. Local law comes first where it says something different. The people who own this text review it with staff representatives. Nothing in this section changes the terms of your contract. Speak to your line manager if something here is unclear. Keep your contact details up to date in the HR system.
+
+## Desks
+
+Signal Hill has 316 desks. Keep your contact details up to date in the HR system. New joiners are walked through this during their first days. Nothing in this section changes the terms of your contract. Records are kept only as long as they are needed. Questions are collected and answered at the monthly open session. The people who own this text review it with staff representatives. Exceptions need a written reason and are recorded with the request. Keep your contact details up to date in the HR system. The service desk can help with forms and access problems. New joiners are walked through this during their first days. Changes are announced on the intranet before they take effect. Questions are collected and answered at the monthly open session. The people who own this text review it with staff representatives. If two rules seem to apply, ask before you act.

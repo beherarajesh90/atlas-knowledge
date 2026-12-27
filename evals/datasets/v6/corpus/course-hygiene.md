@@ -1,0 +1,11 @@
+# Hygiene course
+
+The Hygiene course is run for staff who need it. Keep your contact details up to date in the HR system. Nothing in this section changes the terms of your contract. The people who own this text review it with staff representatives. Feedback on this text is welcome at any time of the year. New joiners are walked through this during their first days. Handover notes are expected whenever responsibility moves.
+
+## Length
+
+The Hygiene course lasts 89 hours. Handover notes are expected whenever responsibility moves. Please read the related guidance before you raise a request. Records are kept only as long as they are needed. Keep your contact details up to date in the HR system. The people who own this text review it with staff representatives. Local law comes first where it says something different. If two rules seem to apply, ask before you act. Handover notes are expected whenever responsibility moves. Please read the related guidance before you raise a request. Records are kept only as long as they are needed. Keep your contact details up to date in the HR system. The people who own this text review it with staff representatives. Speak to your line manager if something here is unclear. Requests are logged so that they can be followed up later. Questions are collected and answered at the monthly open session.
+
+## Price
+
+A place on the Hygiene course costs 8447 EUR. New joiners are walked through this during their first days. Exceptions need a written reason and are recorded with the request. Requests are logged so that they can be followed up later. Feedback on this text is welcome at any time of the year. Handover notes are expected whenever responsibility moves. Please read the related guidance before you raise a request. Speak to your line manager if something here is unclear. The service desk can help with forms and access problems. Local law comes first where it says something different. Feedback on this text is welcome at any time of the year. Requests are logged so that they can be followed up later. Speak to your line manager if something here is unclear. Records are kept only as long as they are needed. If two rules seem to apply, ask before you act. Keep your contact details up to date in the HR system.

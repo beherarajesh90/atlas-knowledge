@@ -1,0 +1,11 @@
+# Supplier Gilroy
+
+Gilroy is one of the approved suppliers. The service desk can help with forms and access problems. Requests are logged so that they can be followed up later. If two rules seem to apply, ask before you act. Keep your contact details up to date in the HR system. Speak to your line manager if something here is unclear. Nothing in this section changes the terms of your contract.
+
+## Payment
+
+Invoices from Gilroy are due after 37 days. Please read the related guidance before you raise a request. Questions are collected and answered at the monthly open session. Records are kept only as long as they are needed. Feedback on this text is welcome at any time of the year. Speak to your line manager if something here is unclear. Changes are announced on the intranet before they take effect. If two rules seem to apply, ask before you act. Nothing in this section changes the terms of your contract. Feedback on this text is welcome at any time of the year. The people who own this text review it with staff representatives. Please read the related guidance before you raise a request. Keep your contact details up to date in the HR system. Requests are logged so that they can be followed up later. If two rules seem to apply, ask before you act. Feedback on this text is welcome at any time of the year.
+
+## Orders
+
+The smallest order Gilroy accepts is 6674 EUR. Feedback on this text is welcome at any time of the year. Requests are logged so that they can be followed up later. Nothing in this section changes the terms of your contract. Records are kept only as long as they are needed. Changes are announced on the intranet before they take effect. Speak to your line manager if something here is unclear. Exceptions need a written reason and are recorded with the request. Keep your contact details up to date in the HR system. Feedback on this text is welcome at any time of the year. Questions are collected and answered at the monthly open session. Requests are logged so that they can be followed up later. New joiners are walked through this during their first days. Please read the related guidance before you raise a request. The people who own this text review it with staff representatives.

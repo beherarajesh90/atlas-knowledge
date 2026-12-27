@@ -1,0 +1,11 @@
+# Supplier Hartwell
+
+Hartwell is one of the approved suppliers. Questions are collected and answered at the monthly open session. Feedback on this text is welcome at any time of the year. Exceptions need a written reason and are recorded with the request. Keep your contact details up to date in the HR system. Records are kept only as long as they are needed. New joiners are walked through this during their first days.
+
+## Payment
+
+Invoices from Hartwell are due after 71 days. New joiners are walked through this during their first days. If two rules seem to apply, ask before you act. Handover notes are expected whenever responsibility moves. Please read the related guidance before you raise a request. Questions are collected and answered at the monthly open session. Keep your contact details up to date in the HR system. Requests are logged so that they can be followed up later. Exceptions need a written reason and are recorded with the request. The people who own this text review it with staff representatives. Speak to your line manager if something here is unclear. Local law comes first where it says something different. Feedback on this text is welcome at any time of the year. Requests are logged so that they can be followed up later. The service desk can help with forms and access problems.
+
+## Orders
+
+The smallest order Hartwell accepts is 5539 EUR. Changes are announced on the intranet before they take effect. Local law comes first where it says something different. Keep your contact details up to date in the HR system. The service desk can help with forms and access problems. Speak to your line manager if something here is unclear. Questions are collected and answered at the monthly open session. New joiners are walked through this during their first days. Handover notes are expected whenever responsibility moves. Records are kept only as long as they are needed. Feedback on this text is welcome at any time of the year. Nothing in this section changes the terms of your contract. If two rules seem to apply, ask before you act. Handover notes are expected whenever responsibility moves. New joiners are walked through this during their first days. Changes are announced on the intranet before they take effect.

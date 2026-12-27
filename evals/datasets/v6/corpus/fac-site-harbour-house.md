@@ -1,0 +1,9 @@
+# Harbour House
+
+## Security
+
+The security desk at Harbour House is on extension 84357. Keep your contact details up to date in the HR system. Please read the related guidance before you raise a request. The service desk can help with forms and access problems. Nothing in this section changes the terms of your contract. Questions are collected and answered at the monthly open session. Speak to your line manager if something here is unclear. The people who own this text review it with staff representatives. Please read the related guidance before you raise a request. Requests are logged so that they can be followed up later. Nothing in this section changes the terms of your contract. Feedback on this text is welcome at any time of the year. Speak to your line manager if something here is unclear. The people who own this text review it with staff representatives. New joiners are walked through this during their first days.
+
+## Desks
+
+Harbour House has 311 desks. Exceptions need a written reason and are recorded with the request. The service desk can help with forms and access problems. Nothing in this section changes the terms of your contract. Questions are collected and answered at the monthly open session. Keep your contact details up to date in the HR system. Records are kept only as long as they are needed. Requests are logged so that they can be followed up later. New joiners are walked through this during their first days. Nothing in this section changes the terms of your contract. Feedback on this text is welcome at any time of the year. Please read the related guidance before you raise a request. Changes are announced on the intranet before they take effect. Keep your contact details up to date in the HR system. Nothing in this section changes the terms of your contract.

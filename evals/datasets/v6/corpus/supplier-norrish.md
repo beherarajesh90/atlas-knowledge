@@ -1,0 +1,11 @@
+# Supplier Norrish
+
+Norrish is one of the approved suppliers. Records are kept only as long as they are needed. The people who own this text review it with staff representatives. The service desk can help with forms and access problems. Changes are announced on the intranet before they take effect. Speak to your line manager if something here is unclear. Feedback on this text is welcome at any time of the year.
+
+## Payment
+
+Invoices from Norrish are due after 29 days. The service desk can help with forms and access problems. The people who own this text review it with staff representatives. If two rules seem to apply, ask before you act. Handover notes are expected whenever responsibility moves. Local law comes first where it says something different. The service desk can help with forms and access problems. Please read the related guidance before you raise a request. Exceptions need a written reason and are recorded with the request. The people who own this text review it with staff representatives. Handover notes are expected whenever responsibility moves. Questions are collected and answered at the monthly open session. Feedback on this text is welcome at any time of the year. Keep your contact details up to date in the HR system. New joiners are walked through this during their first days.
+
+## Orders
+
+The smallest order Norrish accepts is 9349 EUR. Changes are announced on the intranet before they take effect. Exceptions need a written reason and are recorded with the request. Requests are logged so that they can be followed up later. Please read the related guidance before you raise a request. Speak to your line manager if something here is unclear. Changes are announced on the intranet before they take effect. Handover notes are expected whenever responsibility moves. New joiners are walked through this during their first days. Nothing in this section changes the terms of your contract. Please read the related guidance before you raise a request. Changes are announced on the intranet before they take effect. If two rules seem to apply, ask before you act. Keep your contact details up to date in the HR system. Handover notes are expected whenever responsibility moves.

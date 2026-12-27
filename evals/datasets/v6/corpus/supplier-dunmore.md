@@ -1,0 +1,11 @@
+# Supplier Dunmore
+
+Dunmore is one of the approved suppliers. Exceptions need a written reason and are recorded with the request. Keep your contact details up to date in the HR system. Local law comes first where it says something different. New joiners are walked through this during their first days. Requests are logged so that they can be followed up later. The service desk can help with forms and access problems.
+
+## Payment
+
+Invoices from Dunmore are due after 63 days. The people who own this text review it with staff representatives. Local law comes first where it says something different. Handover notes are expected whenever responsibility moves. Changes are announced on the intranet before they take effect. Nothing in this section changes the terms of your contract. If two rules seem to apply, ask before you act. Records are kept only as long as they are needed. Keep your contact details up to date in the HR system. New joiners are walked through this during their first days. Nothing in this section changes the terms of your contract. Requests are logged so that they can be followed up later. The service desk can help with forms and access problems. Records are kept only as long as they are needed. Speak to your line manager if something here is unclear. The people who own this text review it with staff representatives.
+
+## Orders
+
+The smallest order Dunmore accepts is 7009 EUR. Records are kept only as long as they are needed. Requests are logged so that they can be followed up later. Please read the related guidance before you raise a request. Keep your contact details up to date in the HR system. New joiners are walked through this during their first days. Records are kept only as long as they are needed. Nothing in this section changes the terms of your contract. Speak to your line manager if something here is unclear. Exceptions need a written reason and are recorded with the request. Changes are announced on the intranet before they take effect. Keep your contact details up to date in the HR system. The service desk can help with forms and access problems. Speak to your line manager if something here is unclear. Nothing in this section changes the terms of your contract.

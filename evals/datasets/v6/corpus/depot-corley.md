@@ -1,0 +1,11 @@
+# Corley depot
+
+Corley depot is one of the distribution depots. If two rules seem to apply, ask before you act. The people who own this text review it with staff representatives. Nothing in this section changes the terms of your contract. Changes are announced on the intranet before they take effect. Keep your contact details up to date in the HR system. Handover notes are expected whenever responsibility moves.
+
+## Capacity
+
+Corley depot has 59 loading bays. Questions are collected and answered at the monthly open session. Changes are announced on the intranet before they take effect. Local law comes first where it says something different. The service desk can help with forms and access problems. Requests are logged so that they can be followed up later. Nothing in this section changes the terms of your contract. Records are kept only as long as they are needed. Speak to your line manager if something here is unclear. Feedback on this text is welcome at any time of the year. Handover notes are expected whenever responsibility moves. The people who own this text review it with staff representatives. The service desk can help with forms and access problems. Nothing in this section changes the terms of your contract. Exceptions need a written reason and are recorded with the request.
+
+## Floor
+
+Corley depot has 9898 square metres of floor. Changes are announced on the intranet before they take effect. Speak to your line manager if something here is unclear. Keep your contact details up to date in the HR system. Local law comes first where it says something different. Exceptions need a written reason and are recorded with the request. Nothing in this section changes the terms of your contract. Speak to your line manager if something here is unclear. New joiners are walked through this during their first days. Feedback on this text is welcome at any time of the year. Requests are logged so that they can be followed up later. Changes are announced on the intranet before they take effect. Please read the related guidance before you raise a request. The people who own this text review it with staff representatives. Speak to your line manager if something here is unclear.

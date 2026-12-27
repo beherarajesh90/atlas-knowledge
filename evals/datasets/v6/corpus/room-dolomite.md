@@ -1,0 +1,11 @@
+# Dolomite room
+
+Dolomite is one of the meeting rooms. Please read the related guidance before you raise a request. Handover notes are expected whenever responsibility moves. Local law comes first where it says something different. Requests are logged so that they can be followed up later. Exceptions need a written reason and are recorded with the request. Nothing in this section changes the terms of your contract.
+
+## Seating
+
+The Dolomite room seats 90 people. Nothing in this section changes the terms of your contract. Requests are logged so that they can be followed up later. Feedback on this text is welcome at any time of the year. New joiners are walked through this during their first days. Speak to your line manager if something here is unclear. Records are kept only as long as they are needed. Requests are logged so that they can be followed up later. Questions are collected and answered at the monthly open session. Handover notes are expected whenever responsibility moves. Feedback on this text is welcome at any time of the year. Please read the related guidance before you raise a request. The people who own this text review it with staff representatives. Requests are logged so that they can be followed up later. Keep your contact details up to date in the HR system.
+
+## Booking
+
+The Dolomite room can be booked 389 days ahead. New joiners are walked through this during their first days. Records are kept only as long as they are needed. Requests are logged so that they can be followed up later. Speak to your line manager if something here is unclear. Feedback on this text is welcome at any time of the year. Exceptions need a written reason and are recorded with the request. The service desk can help with forms and access problems. Handover notes are expected whenever responsibility moves. Keep your contact details up to date in the HR system. Nothing in this section changes the terms of your contract. The people who own this text review it with staff representatives. New joiners are walked through this during their first days. Exceptions need a written reason and are recorded with the request. Changes are announced on the intranet before they take effect.

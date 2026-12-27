@@ -1,0 +1,11 @@
+# Supplier Ivery
+
+Ivery is one of the approved suppliers. Speak to your line manager if something here is unclear. Exceptions need a written reason and are recorded with the request. Questions are collected and answered at the monthly open session. Nothing in this section changes the terms of your contract. Records are kept only as long as they are needed. If two rules seem to apply, ask before you act.
+
+## Payment
+
+Invoices from Ivery are due after 89 days. Speak to your line manager if something here is unclear. Records are kept only as long as they are needed. Please read the related guidance before you raise a request. Nothing in this section changes the terms of your contract. The service desk can help with forms and access problems. Exceptions need a written reason and are recorded with the request. Local law comes first where it says something different. Questions are collected and answered at the monthly open session. Handover notes are expected whenever responsibility moves. Feedback on this text is welcome at any time of the year. Please read the related guidance before you raise a request. Changes are announced on the intranet before they take effect. Local law comes first where it says something different. New joiners are walked through this during their first days.
+
+## Orders
+
+The smallest order Ivery accepts is 2375 EUR. Exceptions need a written reason and are recorded with the request. Handover notes are expected whenever responsibility moves. Requests are logged so that they can be followed up later. Questions are collected and answered at the monthly open session. Records are kept only as long as they are needed. Please read the related guidance before you raise a request. The service desk can help with forms and access problems. Handover notes are expected whenever responsibility moves. Changes are announced on the intranet before they take effect. Requests are logged so that they can be followed up later. New joiners are walked through this during their first days. Speak to your line manager if something here is unclear. The people who own this text review it with staff representatives. Questions are collected and answered at the monthly open session.

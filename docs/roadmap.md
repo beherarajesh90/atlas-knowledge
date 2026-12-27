@@ -51,7 +51,7 @@ Version 0.3.3 (built; decision in ADR 0023, `docs/design/0.3.3-context.md`), for
 
 ## Stage 3: Agentic mode (version 0.4.0)
 
-Design (proposed): `docs/design/0.4.0-research-mode.md`.
+Design: `docs/design/0.4.0-research-mode.md`.
 
 A mode that plans, searches several times, reads, and combines documents before answering, with a visible trace of its steps.
 
