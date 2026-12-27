@@ -73,6 +73,16 @@ test("a citation opens a PDF page with the passage marked, and Escape goes back"
   await kim.goBack();
   await expect(viewer).toHaveCount(0);
   await expect(result).toBeVisible();
+
+  // A file that can't be fetched leaves the text, and can be tried again.
+  await kim.setViewportSize({ width: 1280, height: 800 });
+  await kim.route("**/file?version=*", (route) => route.abort());
+  await result.click();
+  await expect(viewer.getByText(/couldn.t be fetched/)).toBeVisible();
+  await expect(viewer.locator("mark.wash").first()).toBeVisible();
+  await kim.unroute("**/file?version=*");
+  await viewer.getByRole("button", { name: "Try again" }).click();
+  await expect(viewer.locator("mark.cited").first()).toBeVisible();
 });
 
 test("a spreadsheet opens as a table, a Word file as text, and a picture as a picture", async ({ browser }) => {
@@ -85,6 +95,10 @@ test("a spreadsheet opens as a table, a Word file as text, and a picture as a pi
   await expect(viewer.getByRole("columnheader", { name: "Daily limit" })).toBeVisible();
   await expect(viewer.locator("tr.cited").filter({ hasText: "Taxi" })).toContainText("40 EUR");
   await kim.keyboard.press("Escape");
+  // A spreadsheet uploaded before rows were saved gets its table by being processed again.
+  await open(kim, "Documents");
+  await kim.getByRole("button", { name: new RegExp(limits, "i") }).first().click();
+  await expect(kim.getByRole("button", { name: "Process again" })).toBeVisible();
 
   const policy = await add(kim, POLICY);
   await openResult(kim, "work from home days per week", policy);

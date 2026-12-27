@@ -1,9 +1,9 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLayoutEffect, useRef, useState } from "react";
-import { api } from "../api/client";
+import { api, isRefused } from "../api/client";
 import type { Passage, SheetRows } from "../api/types";
-import { Button, Loading } from "../components/ui";
-import { TextView } from "./TextView";
+import { Button, errorText, Loading } from "../components/ui";
+import { TextView, Trouble } from "./TextView";
 
 const AROUND = 10;
 const MORE = 40;
@@ -25,13 +25,22 @@ export function TableView({ passage, marked }: { passage: Passage; marked: boole
   const placed = useRef(false);
   useLayoutEffect(() => {
     const row = first.current;
-    const body = row?.closest(".viewer-body");
-    if (!row || !body || placed.current || !marked) return;
+    const box = row?.closest(".viewer-table");
+    if (!row || !box || placed.current || !marked) return;
     placed.current = true;
-    body.scrollTop += row.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientHeight / 4;
+    box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 4;
   });
 
-  if (q.isError) return <TextView passage={passage} marked={marked} />;
+  // Refused means there are no saved rows, or access ended, which the text view will say.
+  if (q.isError && isRefused(q.error)) return <TextView passage={passage} marked={marked} />;
+  if (q.isError) {
+    return (
+      <>
+        <Trouble onRetry={() => void q.refetch()}>The table couldn't be loaded ({errorText(q.error)}). Here is the text.</Trouble>
+        <TextView passage={passage} marked={marked} />
+      </>
+    );
+  }
   if (!q.data) return <Loading label="Opening the table" />;
   const { sheet, columns, rows, more_before, more_after } = q.data;
   const cited = rows.find((r) => r.cited)?.number;

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 export interface ViewerItem {
@@ -24,11 +25,18 @@ export function useViewer() {
   const nav = useNavigate();
   const target = (location.state as { viewer?: ViewerTarget } | null)?.viewer ?? null;
   const here = location.pathname + location.search;
+  // Going back takes a moment, and a second Escape or click in it must not go back twice.
+  const closing = useRef(false);
+  useEffect(() => {
+    closing.current = false;
+  }, [location]);
   return {
     target,
     open: (next: ViewerTarget) => nav(here, { state: { viewer: next }, replace: target !== null }),
     close: () => {
-      if (target !== null) nav(-1);
+      if (target === null || closing.current) return;
+      closing.current = true;
+      nav(-1);
     },
   };
 }

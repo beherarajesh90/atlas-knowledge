@@ -64,3 +64,15 @@ describe("findPassage", () => {
     expect(findPassage(PAGE, "  ")).toBeNull();
   });
 });
+
+describe("findPassage limits", () => {
+  it("does not mark a short passage that could be in two places, or is only a few characters", () => {
+    expect(findPassage(["Page 14 of 20"], "4")).toBeNull();
+    expect(findPassage(["Total: approved", "Total: approved"], "Total: approved")).toBeNull();
+  });
+
+  it("gives up on a page too dense to search without freezing the tab", () => {
+    const dense = ["The office closes at six in the evening.", "x".repeat(70_000)];
+    expect(findPassage(dense, "The office closes at six in the evening.")).toBeNull();
+  });
+});

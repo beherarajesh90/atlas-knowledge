@@ -1,13 +1,13 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import { api, apiBytes } from "../api/client";
+import { api, apiBytes, isRefused } from "../api/client";
 import type { ExtractedText, Passage } from "../api/types";
 import { Banner, Button, errorText } from "../components/ui";
 import { extractionNote, positionLabel, viewerKind } from "../lib/formats";
 import { saveBytes } from "../lib/save";
 import { TableView } from "./TableView";
-import { REPLACED, TextView } from "./TextView";
+import { REPLACED, TextView, Trouble } from "./TextView";
 import type { ViewerTarget } from "./useViewer";
 
 // PDF.js is large, so it is fetched the first time a PDF is opened.
@@ -64,8 +64,10 @@ export function Viewer({ target, onOpen, onClose, sheet }: Props) {
   });
 
   const [missed, setMissed] = useState<string | null>(null);
-  // The file that PDF.js could not open or draw.
+  // The passage whose page PDF.js could not open or draw. The next one is tried afresh.
   const [undrawable, setUndrawable] = useState<string | null>(null);
+  const forget = download.reset;
+  useEffect(() => forget(), [forget, passage?.version_id]);
 
   // Focus moves in when the viewer opens and back to where it was when it closes.
   const root = useRef<HTMLElement>(null);
@@ -91,7 +93,8 @@ export function Viewer({ target, onOpen, onClose, sheet }: Props) {
   const where = passage
     ? [passage.filename, passage.section, positionLabel(passage.locator, passage.page)].filter(Boolean).join(" · ")
     : "";
-  const gone = q.isError || first.isError || (first.isSuccess && !chunkId);
+  const error = first.error ?? q.error;
+  const gone = isRefused(error) || (first.isSuccess && !chunkId);
 
   return (
     <aside ref={root} tabIndex={-1} className={`viewer${sheet ? " viewer-sheet" : ""}`} aria-label={`Document: ${target.title}`}>
@@ -127,6 +130,9 @@ export function Viewer({ target, onOpen, onClose, sheet }: Props) {
       <div className="viewer-body" aria-busy={q.isPlaceholderData || undefined}>
         {gone ? (
           <Banner tone="warning">{marked ? REPLACED : "This document can't be shown. It may have changed, or your access to it ended."}</Banner>
+        ) : error ? (
+          // Nothing of the document is shown until the check succeeds.
+          <Trouble onRetry={() => void (first.isError ? first.refetch() : q.refetch())}>Atlas couldn't open this just now ({errorText(error)}).</Trouble>
         ) : !passage ? (
           <Placeholder />
         ) : (
@@ -135,18 +141,18 @@ export function Viewer({ target, onOpen, onClose, sheet }: Props) {
             {kind === "image" ? <Picture title={passage.document_title} mime={passage.mime_type} bytes={file.data} failed={file.isError} /> : null}
             {extractionNote(passage.extraction) ? <Banner tone="warning">{extractionNote(passage.extraction)}</Banner> : null}
             {kind === "pdf" ? (
-              file.isError || undrawable === passage.version_id ? (
+              file.isError || undrawable === passage.chunk_id ? (
                 <>
-                  <Banner tone="warning">
+                  <Trouble onRetry={() => (file.isError ? void file.refetch() : setUndrawable(null))}>
                     {file.isError ? `The file couldn't be fetched (${errorText(file.error)}).` : "This PDF couldn't be drawn."} Here is the text Atlas read.
-                  </Banner>
-                  <TextView passage={passage} marked={marked} />
+                  </Trouble>
+                  <TextView key={passage.chunk_id} passage={passage} marked={marked} />
                 </>
               ) : !file.data ? (
                 <Placeholder />
               ) : (
                 <Suspense fallback={<Placeholder />}>
-                  <PdfView bytes={file.data} passage={passage} marked={marked} onMiss={setMissed} onFail={() => setUndrawable(passage.version_id)} />
+                  <PdfView bytes={file.data} passage={passage} marked={marked} onMiss={setMissed} onFail={() => setUndrawable(passage.chunk_id)} />
                 </Suspense>
               )
             ) : kind === "table" ? (

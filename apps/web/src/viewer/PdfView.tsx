@@ -26,7 +26,9 @@ interface Props {
  * links, forms and scripts, are not drawn. */
 export default function PdfView({ bytes, passage, marked, onMiss, onFail }: Props) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
-  const [page, setPage] = useState(passage.page ?? 1);
+  // From the library nothing was cited, so the document starts at its first page.
+  const start = marked ? (passage.page ?? 1) : 1;
+  const [page, setPage] = useState(start);
   const [zoom, setZoom] = useState(1);
   const [width, setWidth] = useState(0);
   const [drawn, setDrawn] = useState(false);
@@ -65,7 +67,9 @@ export default function PdfView({ bytes, passage, marked, onMiss, onFail }: Prop
   }, [bytes]);
 
   // Another passage of the same document: go to its page.
-  useEffect(() => setPage(passage.page ?? 1), [passage.chunk_id, passage.page]);
+  useEffect(() => setPage(start), [passage.chunk_id, start]);
+  // What was found on each page, so zooming doesn't search again.
+  const searched = useRef(new Map<string, { cited: Span[] | null; near: Span[] }>());
 
   useEffect(() => {
     const el = holder.current;
@@ -96,7 +100,8 @@ export default function PdfView({ bytes, passage, marked, onMiss, onFail }: Prop
       sheet.className = "pdf-sheet";
       sheet.style.width = `${Math.floor(viewport.width)}px`;
       sheet.style.height = `${Math.floor(viewport.height)}px`;
-      sheet.style.setProperty("--total-scale-factor", String(scale));
+      // Some PDFs measure their pages in units larger than a point.
+      sheet.style.setProperty("--total-scale-factor", String(scale * viewport.userUnit));
       const canvas = document.createElement("canvas");
       const sharp = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_CANVAS / (viewport.width * viewport.height)));
       canvas.width = Math.floor(viewport.width * sharp);
@@ -116,8 +121,16 @@ export default function PdfView({ bytes, passage, marked, onMiss, onFail }: Prop
       if (gone) return;
 
       const items = layer.textContentItemsStr;
-      const cited = look && passage.page === page ? findPassage(items, passage.text) : null;
-      const near = look ? passage.neighbours.filter((n) => n.page === page).flatMap((n) => findPassage(items, n.text) ?? []) : [];
+      const key = `${passage.chunk_id}:${page}:${look}`;
+      let found = searched.current.get(key);
+      if (!found) {
+        found = {
+          cited: look && passage.page === page ? findPassage(items, passage.text) : null,
+          near: look ? passage.neighbours.filter((n) => n.page === page).flatMap((n) => findPassage(items, n.text) ?? []) : [],
+        };
+        searched.current.set(key, found);
+      }
+      const { cited, near } = found;
       paint(layer.textDivs, items, cited ?? [], near);
       el.replaceChildren(sheet);
       setDrawn(true);

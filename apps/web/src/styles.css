@@ -403,7 +403,7 @@ th.r, td.r { text-align: right; }
 .viewer-quote { padding: var(--s2) var(--s4); border-bottom: 1px solid var(--line); max-height: 30%; overflow: auto; }
 .viewer-quote > summary { color: var(--accent); font-weight: 600; }
 .viewer-quote blockquote { margin: var(--s2) 0 var(--s1); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
-.viewer-body { flex: 1; min-height: 0; overflow: auto; padding: var(--s5) var(--s4); overscroll-behavior: contain; }
+.viewer-body { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: var(--s5) var(--s4); overscroll-behavior: contain; }
 .viewer-shown { animation: viewer-in 220ms var(--ease); }
 @keyframes viewer-in { from { opacity: 0.4; } }
 .viewer-foot { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); border-top: 1px solid var(--line); }
@@ -431,10 +431,10 @@ mark.wash.faint { background: var(--mark-faint); box-shadow: 0 0 0 3px var(--mar
   body:has(.viewer) .shell { visibility: hidden; }
   .back-to-history { display: none; }
 }
-.viewer-table { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; margin: var(--s2) 0; }
+.viewer-table { overflow: auto; max-height: max(16rem, calc(100vh - 17rem)); border: 1px solid var(--line); border-radius: 8px; margin: var(--s2) 0; }
 .viewer-table table { font-variant-numeric: tabular-nums; }
 .viewer-table th, .viewer-table td { padding: 8px var(--s3); white-space: pre-wrap; min-width: 6rem; max-width: 24rem; overflow-wrap: anywhere; vertical-align: top; }
-.viewer-table thead th { white-space: nowrap; }
+.viewer-table thead th { white-space: nowrap; position: sticky; top: 0; z-index: 1; }
 .viewer-table thead th:first-child, .viewer-table tbody th { width: 1%; min-width: 0; text-align: right; }
 .viewer-table tbody th { background: transparent; font: inherit; color: var(--muted); border-bottom: 1px solid var(--line); }
 .viewer-table tr.cited, .viewer-table tr.cited:hover { background: var(--mark-faint); }

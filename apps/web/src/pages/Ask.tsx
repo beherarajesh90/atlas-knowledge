@@ -36,6 +36,10 @@ const MODEL_HELP: Record<string, string> = {
 };
 
 /** The viewer target for a source. Cited sources can be stepped through together. */
+/** While an answer streams, the sources it has cited are the ones numbered in its text. */
+const citedSoFar = (live: { text: string; sources: AnswerSource[] }) =>
+  live.sources.map((s) => ({ ...s, cited: live.text.includes(`[${s.n}]`) }));
+
 function targetFor(s: AnswerSource, sources: AnswerSource[]): ViewerTarget {
   const item = (x: AnswerSource) => ({ chunkId: x.chunk_id, documentId: x.document_id, title: x.title, n: x.n });
   const cited = sources.filter((x) => x.cited);
@@ -528,7 +532,7 @@ export function AskPage() {
                     <li className="msg msg-assistant">
                       <p className="msg-who">Atlas</p>
                       {live.text ? (
-                        <AnswerText text={live.text} sources={live.sources} onPick={(s) => viewer.open(targetFor(s, live.sources))} />
+                        <AnswerText text={live.text} sources={live.sources} onPick={(s) => viewer.open(targetFor(s, citedSoFar(live)))} />
                       ) : (
                         <p className="muted pending">
                           <span className="spinner" aria-hidden="true" />
@@ -537,7 +541,7 @@ export function AskPage() {
                       )}
                       {live.steps.length > 0 ? <Steps steps={live.steps} /> : null}
                       {live.sources.length > 0 ? (
-                        <Sources sources={live.sources.map((s) => ({ ...s, cited: new RegExp(`\\[${s.n}\\]`).test(live.text) }))} selected={selected} onPick={(s) => viewer.open(targetFor(s, live.sources))} />
+                        <Sources sources={citedSoFar(live)} selected={selected} onPick={(s) => viewer.open(targetFor(s, citedSoFar(live)))} />
                       ) : null}
                     </li>
                   </>

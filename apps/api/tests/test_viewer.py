@@ -429,3 +429,99 @@ def test_a_very_large_sheet_is_left_out(monkeypatch: pytest.MonkeyPatch) -> None
 
     monkeypatch.setattr(tables, "MAX_CELLS", 10)
     assert tables.tables_of(XLSX_MIME, workbook_bytes()) == []
+
+
+async def test_another_workspace_gets_no_rows(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    body = await ready(engine, runtime, org, "sales.xlsx", workbook_bytes())
+    chunk = (await passages(org["kim"], t, body))["passages"][0]["chunk_id"]
+    assert (await table_of(org["eve"], org["other"], chunk)).status_code == 404
+    assert (await table_of(org["eve"], t, chunk)).status_code in (403, 404)
+
+
+async def test_access_removed_while_the_rows_are_read_sends_nothing(  # type: ignore[no-untyped-def]
+    engine, runtime, org
+) -> None:
+    t = org["tenant"]
+    body = await ready(engine, runtime, org, "sales.xlsx", workbook_bytes())
+    await grant_emma(org, body["document_id"])
+    chunk = (await passages(org["emma"], t, body))["passages"][0]["chunk_id"]
+    read = runtime.store.get
+
+    async def read_then_revoke(key: str) -> bytes:
+        data = await read(key)
+        await revoke_all(org, body["document_id"])
+        return data
+
+    runtime.store.get = read_then_revoke  # type: ignore[method-assign]
+    resp = await table_of(org["emma"], t, chunk)
+    assert resp.status_code == 404 and "Region 2" not in resp.text
+
+
+async def test_a_very_wide_sheet_keeps_every_column(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    rows = [",".join(f"c{i}" for i in range(200)), ",".join(str(i) for i in range(200))]
+    body = await ready(engine, runtime, org, "wide.csv", "\n".join(rows).encode())
+    chunk = (await passages(org["kim"], t, body))["passages"][0]["chunk_id"]
+    out = (await table_of(org["kim"], t, chunk)).json()
+    assert len(out["columns"]) == 200 and out["rows"][0]["cells"][199] == "199"
+
+
+def test_the_padding_of_short_rows_counts_toward_the_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    """One wide row makes every other row that wide once saved."""
+    from atlas.ingestion.parsers import tables
+
+    monkeypatch.setattr(tables, "MAX_CELLS", 1000)
+    wide = ",".join("x" * 1 for _ in range(100))
+    data = ("\n".join(["a,b", wide, *["y"] * 50])).encode()
+    assert tables.tables_of("text/csv", data) == []
+
+
+def test_column_names_count_toward_the_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    from atlas.ingestion.parsers import tables
+
+    monkeypatch.setattr(tables, "MAX_CHARS", 1000)
+    data = ("a," + "h" * 5000 + "\n1,\n").encode()
+    assert tables.tables_of("text/csv", data) == []
+
+
+def saved_rows(runtime) -> list[str]:  # type: ignore[no-untyped-def]
+    return [k for k in runtime.store.objects if k.endswith("/tables.json")]
+
+
+async def test_rows_too_large_to_save_are_left_out(  # type: ignore[no-untyped-def]
+    engine, runtime, org, monkeypatch
+) -> None:
+    monkeypatch.setattr("atlas.ingestion.pipeline.MAX_SAVED_ROWS_BYTES", 100)
+    await ready(engine, runtime, org, "sales.xlsx", workbook_bytes())
+    assert saved_rows(runtime) == []
+
+
+async def test_failing_to_save_rows_does_not_fail_the_upload(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    write = runtime.store.put
+
+    async def refuse_rows(key: str, data: bytes, content_type: str) -> None:
+        if key.endswith("/tables.json"):
+            raise OSError("store is full")
+        await write(key, data, content_type)
+
+    runtime.store.put = refuse_rows  # type: ignore[method-assign]
+    body = await ready(engine, runtime, org, "sales.xlsx", workbook_bytes())
+    assert (await passages(org["kim"], org["tenant"], body))["total"] > 0
+
+
+async def test_reading_again_without_rows_removes_the_old_ones(  # type: ignore[no-untyped-def]
+    engine, runtime, org, monkeypatch
+) -> None:
+    t = org["tenant"]
+    body = await ready(engine, runtime, org, "sales.xlsx", workbook_bytes())
+    assert len(saved_rows(runtime)) == 1
+
+    async def broken(*args: object, **kwargs: object) -> list[object]:
+        raise ParserUnavailable("busy")
+
+    monkeypatch.setattr("atlas.ingestion.pipeline.read_tables", broken)
+    resp = await org["kim"].call("POST", f"/documents/{body['document_id']}/reprocess", t)
+    assert resp.status_code == 202, resp.text
+    assert await ingest(engine, runtime, t, resp.json()) == "succeeded"
+    assert saved_rows(runtime) == []

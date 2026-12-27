@@ -16,6 +16,8 @@ export interface Span {
 
 const SHORTEST = 20; // characters; anything shorter turns up by chance
 const DRIFT = 300; // how much other text, such as a header, may sit inside a passage
+const FEWEST = 8; // characters in a passage worth looking for at all
+const DENSEST = 60_000; // characters on a page; beyond this the search would freeze the tab
 const IGNORED = /[\s\u00ad\u200b-\u200d\ufeff]/g;
 
 /** One character with its combining marks, as the comparison reads it. */
@@ -83,12 +85,13 @@ export function findPassage(items: readonly string[], passage: string): Span[] |
     }
   });
   const wanted = reduceAll(passage);
-  if (!wanted) return null;
+  if (wanted.length < FEWEST || page.length > DENSEST) return null;
 
   let found: Run[];
   if (wanted.length < SHORTEST) {
+    // A short passage is marked only where there is one place it can be.
     const t = page.indexOf(wanted);
-    found = t < 0 ? [] : [{ p: 0, t, length: wanted.length }];
+    found = t < 0 || page.indexOf(wanted, t + 1) >= 0 ? [] : [{ p: 0, t, length: wanted.length }];
   } else if (isTable(passage)) {
     found = [longest(wanted, page, 0, wanted.length, 0, page.length)];
   } else {

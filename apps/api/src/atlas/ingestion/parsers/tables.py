@@ -12,7 +12,8 @@ from atlas.ingestion.parsers.office import XLSX_MIME, visible_sheets
 from atlas.ingestion.parsers.text import csv_rows
 
 TABLE_MIMES = frozenset({XLSX_MIME, "text/csv"})
-# Past these the file is left without a table and is shown as text.
+# Past these a sheet, and any after it, is left without a table and is shown as text. Cells are
+# counted as saved: every row as wide as the widest.
 MAX_CELLS = 200_000
 MAX_CHARS = 4_000_000
 
@@ -30,6 +31,11 @@ def tables_of(mime: str, data: bytes) -> list[dict[str, Any]]:
         raise ParseError("corrupt_file", "The rows could not be read.") from exc
 
 
+def _width(row: list[str]) -> int:
+    """Columns up to the last one that holds something."""
+    return next((len(row) - i for i, c in enumerate(reversed(row)) if c), 0)
+
+
 def _collect(sheets: Iterable[tuple[str, Iterable[list[str]]]]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     cells = chars = 0
@@ -39,18 +45,19 @@ def _collect(sheets: Iterable[tuple[str, Iterable[list[str]]]]) -> list[dict[str
         if head is None:
             continue
         header = head[1]
+        chars += sum(map(len, header))
+        width = _width(header)
         kept: list[tuple[int, list[str]]] = []
         for number, row in numbered:
-            cells += len(row)
             chars += sum(map(len, row))
-            if cells > MAX_CELLS or chars > MAX_CHARS:
-                return out
+            width = max(width, _width(row))
             kept.append((number, row))
+            if chars > MAX_CHARS or cells + width * (len(kept) + 1) > MAX_CELLS:
+                return out
+        cells += width * (len(kept) + 1)
+        if chars > MAX_CHARS or cells > MAX_CELLS:
+            return out
         # Rows are padded to the width of the sheet; columns empty from top to bottom are dropped.
-        width = max(
-            (i + 1 for row in [header, *(r for _, r in kept)] for i, c in enumerate(row) if c),
-            default=0,
-        )
         out.append(
             {
                 "name": name,

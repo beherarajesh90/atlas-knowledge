@@ -1,8 +1,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useLayoutEffect, useRef, useState } from "react";
-import { api } from "../api/client";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { api, isRefused } from "../api/client";
 import type { ExtractedText, Passage } from "../api/types";
-import { Badge, Banner, Button, Loading } from "../components/ui";
+import { Badge, Banner, Button, errorText, Loading } from "../components/ui";
 import { extractionBadge, extractionNote, positionLabel } from "../lib/formats";
 import { withoutRepeats } from "../lib/passages";
 
@@ -40,7 +40,13 @@ export function TextView({ passage, marked }: { passage: Passage; marked: boolea
     body.scrollTop += el.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientHeight / 4;
   });
 
-  if (q.isError) return <Banner tone="warning">{REPLACED}</Banner>;
+  if (q.isError) {
+    return isRefused(q.error) ? (
+      <Banner tone="warning">{REPLACED}</Banner>
+    ) : (
+      <Trouble onRetry={() => void q.refetch()}>The text couldn't be loaded ({errorText(q.error)}).</Trouble>
+    );
+  }
   if (!q.data) return <Loading label="Opening the text" />;
   if (q.data.version_id !== passage.version_id || (marked && range.from <= passage.ordinal && !found && !q.isPlaceholderData)) {
     return <Banner tone="warning">{REPLACED}</Banner>;
@@ -97,6 +103,18 @@ export function TextView({ passage, marked }: { passage: Passage; marked: boolea
         </Button>
       ) : null}
     </div>
+  );
+}
+
+/** Something that may work on a second try. */
+export function Trouble({ children, onRetry }: { children: ReactNode; onRetry: () => void }) {
+  return (
+    <Banner tone="warning">
+      {children}{" "}
+      <button type="button" className="link-btn" onClick={onRetry}>
+        Try again
+      </button>
+    </Banner>
   );
 }
 

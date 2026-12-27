@@ -30,6 +30,9 @@ from atlas.ingestion.storage import rows_key
 
 log = structlog.get_logger()
 
+# The viewer loads all of a file's saved rows into the API for each request.
+MAX_SAVED_ROWS_BYTES = 8 * 1024 * 1024
+
 Outcome = Literal["succeeded", "skipped", "failed", "retry"]
 LOCK_MINUTES = 5
 
@@ -208,20 +211,26 @@ async def _save_rows(
     deadline: float,
 ) -> None:
     """Keep a spreadsheet's rows for the source viewer. Without them it shows the passages as
-    text, so failing to read them never fails the file."""
+    text, so failing to read or save them never fails the file. Rows from an earlier reading are
+    removed then, because they may no longer match the passages."""
     if mime not in TABLE_MIMES:
         return
+    saved = b""
     try:
         tables = await read_tables(
             settings, mime, data, filename, progress=progress, deadline=deadline
         )
+        if tables:
+            saved = json.dumps(tables, ensure_ascii=False).encode()
     except (ParseError, ParserUnavailable) as exc:
         log.warning("rows_not_saved", reason=str(exc)[:200])
-        return
-    if tables:
-        await rt.store.put(rows_key(storage_key), json.dumps(tables).encode(), "application/json")
-    else:
-        await rt.store.delete(rows_key(storage_key))
+    try:
+        if saved and len(saved) <= MAX_SAVED_ROWS_BYTES:
+            await rt.store.put(rows_key(storage_key), saved, "application/json")
+        else:
+            await rt.store.delete(rows_key(storage_key))
+    except Exception as exc:  # the store raises many types, and the rows are optional
+        log.warning("rows_not_saved", reason=type(exc).__name__)
 
 
 async def _run(

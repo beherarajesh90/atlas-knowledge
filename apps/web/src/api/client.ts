@@ -24,6 +24,9 @@ interface Options {
   noTenant?: boolean;
 }
 
+/** The server said no: not there, or not for this person. Anything else may pass if tried again. */
+export const isRefused = (error: unknown) => error instanceof ApiError && (error.status === 403 || error.status === 404);
+
 /** Headers every API call needs. Streaming calls build their own request, so they share this. */
 export async function authHeaders(): Promise<Record<string, string>> {
   const token = await getAccessToken();
