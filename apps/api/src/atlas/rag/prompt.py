@@ -1,7 +1,9 @@
 """The instructions and evidence layout given to the model.
 
-Passages are labelled untrusted data. The model has no tools, so an instruction hidden in a
-document can at most change the wording of an answer, and citation checks still apply to it.
+Passages are labelled untrusted data. The model that writes the answer has no tools, so an
+instruction hidden in a document can at most change the wording of an answer, and citation checks
+still apply to it. In research mode a second model call chooses what to search for; its tools only
+read what the person asking may read.
 """
 
 import re
@@ -61,7 +63,12 @@ _TAGS = re.compile(r"</?\s*(passages?|question|notes)\b[^>]*>", re.IGNORECASE)
 
 def _clean(value: str) -> str:
     """Stop a passage or title from closing the block that fences it."""
-    return _TAGS.sub("", value).replace("\x00", "")
+    value = value.replace("\x00", "")
+    # Removing a tag can join the pieces of another one, so go on until nothing changes.
+    removed = 1
+    while removed:
+        value, removed = _TAGS.subn("", value)
+    return value
 
 
 def evidence_block(sources: list[Source]) -> str:

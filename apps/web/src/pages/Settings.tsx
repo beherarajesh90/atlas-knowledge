@@ -45,9 +45,10 @@ export function SettingsPage() {
           describe_images_per_day: Number(perDay),
           confirm_pictures_are_sent: confirmed,
           research_enabled: research,
-          research_max_calls: Number(calls),
-          research_max_seconds: Number(seconds),
-          research_max_tokens: Number(tokens),
+          // Hidden while research is off, so whatever was left in them isn't sent.
+          ...(research
+            ? { research_max_calls: Number(calls), research_max_seconds: Number(seconds), research_max_tokens: Number(tokens) }
+            : {}),
         },
       }),
     onSuccess: (data) => qc.setQueryData(["settings"], data),
@@ -61,7 +62,7 @@ export function SettingsPage() {
   const perDayN = Number(perDay);
   const turningOn = describe && !s.describe_images;
   const within = (value: string, low: number, high: number) => Number.isInteger(Number(value)) && Number(value) >= low && Number(value) <= high;
-  const researchValid = within(calls, 1, s.research_ceiling_calls) && within(seconds, 5, s.research_ceiling_seconds) && within(tokens, 15000, s.research_ceiling_tokens);
+  const researchValid = !research || (within(calls, 1, s.research_ceiling_calls) && within(seconds, 5, s.research_ceiling_seconds) && within(tokens, 25000, s.research_ceiling_tokens));
   const valid = researchValid && Number.isInteger(perDayN) && perDayN >= 1 && perDayN <= 100000 && (!turningOn || confirmed) && Number.isInteger(hourN) && hourN >= 1 && hourN <= 10000 && Number.isInteger(dayN) && dayN >= 1 && dayN <= 1_000_000;
 
   function submit(e: FormEvent) {
@@ -124,7 +125,7 @@ export function SettingsPage() {
               <input id="research-seconds" inputMode="numeric" value={seconds} onChange={(e) => setSeconds(e.target.value)} />
             </div>
             <div className="field">
-              <label htmlFor="research-tokens">Tokens per question (15000 to {s.research_ceiling_tokens})</label>
+              <label htmlFor="research-tokens">Tokens per question (25000 to {s.research_ceiling_tokens})</label>
               <input id="research-tokens" inputMode="numeric" value={tokens} onChange={(e) => setTokens(e.target.value)} aria-describedby="research-tokens-help" />
               <p id="research-tokens-help" className="muted small">This is the spending limit. It includes writing the answer.</p>
             </div>

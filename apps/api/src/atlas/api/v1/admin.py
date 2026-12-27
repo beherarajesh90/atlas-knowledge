@@ -229,7 +229,7 @@ class SettingsIn(BaseModel):
     research_enabled: bool | None = None
     research_max_calls: int | None = Field(default=None, ge=1)
     research_max_seconds: int | None = Field(default=None, ge=5)
-    research_max_tokens: int | None = Field(default=None, ge=15_000)
+    research_max_tokens: int | None = Field(default=None, ge=25_000)
 
 
 async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:

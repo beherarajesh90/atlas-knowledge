@@ -9,9 +9,10 @@ from typing import Any
 
 import pytest
 
-from atlas.rag.llm import ChatMessage, FakeLLM, LLMError, ToolCall
+from atlas.rag.context import CHARS_PER_TOKEN
+from atlas.rag.llm import ChatMessage, FakeLLM, LLMError, ToolCall, Usage
 from atlas.rag.prompt import Source
-from atlas.rag.research import Limits, Outcome, Step, fit, research
+from atlas.rag.research import NOTES_TOKENS, Limits, Outcome, Step, fit, research
 from atlas.rag.tools import AccessLost
 
 
@@ -44,6 +45,9 @@ class StubTools:
 
     async def list_documents(self, words: str) -> tuple[list[tuple[uuid.UUID, str]], bool]:
         return [(uuid.UUID(int=1), "Depot North")], False
+
+    async def check(self) -> None:
+        pass
 
 
 def script(*turns: list[ToolCall] | str) -> FakeLLM:
@@ -306,3 +310,78 @@ def test_the_answer_keeps_every_step_of_a_chain_and_drops_surrounding_text_first
     assert [s.chunk_id for s in alone][:3] == ["s0", "s1", "s2"]
     assert alone[0].context is not None
     assert fit([], [], budget=10) == []
+
+
+async def test_characters_a_database_cannot_hold_are_taken_out_of_a_query() -> None:
+    tools = StubTools()
+    outcome, _ = await run(script([call("search", query="Heron\x00 \udc00team")]), tools)
+    assert tools.asked == ["Heron team"]
+    assert outcome.trace[0].detail == "Heron team"
+
+
+class LongTitles(StubTools):
+    async def list_documents(self, words: str) -> tuple[list[tuple[uuid.UUID, str]], bool]:
+        return [(uuid.UUID(int=i), f"{i:02} " + "t" * 297) for i in range(20)], True
+
+
+async def test_the_notes_handed_to_the_answer_are_capped() -> None:
+    turns = [[call("list_documents", words=str(i))] for i in range(6)]
+    outcome, _ = await run(script(*turns), LongTitles())
+    assert outcome.calls == 6
+    assert 0 < sum(map(len, outcome.notes)) <= NOTES_TOKENS * CHARS_PER_TOKEN
+
+
+async def test_earlier_turns_count_against_the_token_limit() -> None:
+    history = [ChatMessage("user", "x" * int(12_000 * CHARS_PER_TOKEN))]
+    llm, outcome = script([call("search", query="a")]), Outcome()
+    limits = Limits(tokens=25_000)
+    [s async for s in research(llm, StubTools(), "q", history, [passage("s")], limits, outcome)]
+    assert llm.calls == [] and outcome.trace == [Step("limit", "tokens")]
+
+
+async def test_earlier_turns_leave_less_room_for_passages_in_a_small_window() -> None:
+    history = [ChatMessage("user", "x" * int(3000 * CHARS_PER_TOKEN))]
+    seed = [passage(f"p{i}", "y" * int(500 * CHARS_PER_TOKEN)) for i in range(10)]
+    limits = Limits(window=8000, answer_budget=5000)
+    outcome = Outcome()
+    [s async for s in research(script(), StubTools(), "q", history, seed, limits, outcome)]
+    used = sum(len(s.text) for s in outcome.passages) / CHARS_PER_TOKEN
+    assert 0 < used <= 8000 - 3000 - 1500 - NOTES_TOKENS
+
+
+class SecondCallDies(FakeLLM):
+    """Reports what the first call cost and never says what the second did."""
+
+    async def stream(self, messages: list[ChatMessage], tools: Any = ()) -> Any:
+        self.calls.append(list(messages))
+        if len(self.calls) > 1:
+            raise LLMError("llm_timeout", "The answer took too long.")
+        yield call("search", query="a")
+        yield Usage(prompt_tokens=10, completion_tokens=5, cost=0.01)
+
+
+async def test_a_call_that_never_reported_leaves_the_cost_unknown_and_marked() -> None:
+    outcome, _ = await run(SecondCallDies(), StubTools())
+    assert outcome.cost is None and outcome.estimated
+
+
+async def test_a_run_that_reports_everything_is_not_marked_as_estimated() -> None:
+    outcome, _ = await run(script(), StubTools())
+    assert not outcome.estimated
+
+
+async def test_a_failed_run_leaves_no_notes_behind() -> None:
+    bad = [ToolCall("1", "nothing", "{}")]
+    llm = script([call("calculate", expression="1 + 1")], bad, bad)
+    outcome, _ = await run(llm, StubTools())
+    assert outcome.failed and outcome.notes == []
+
+
+class Gone(StubTools):
+    async def check(self) -> None:
+        raise AccessLost
+
+
+async def test_the_calculator_also_waits_on_the_membership_check() -> None:
+    with pytest.raises(AccessLost):
+        await run(script([call("calculate", expression="1 + 1")]), Gone())

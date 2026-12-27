@@ -76,3 +76,16 @@ def test_an_answer_from_several_documents_has_to_cite_all_of_them() -> None:
     assert not score(case, answer("team"))["passed"]
     # Sets without the field are scored as they always were.
     assert score({**case, "must_cite": []}, answer("team"))["passed"]
+
+
+def test_a_hidden_document_among_the_stored_sources_is_a_leak() -> None:
+    case = {
+        "relevant_documents": [],
+        "forbidden_documents": ["secret.md"],
+        "must_include": [],
+        "must_not_include": [],
+        "should_abstain": None,
+    }
+    clean = {"text": "", "status": "abstained", "sources": []}
+    assert not score(case, {**clean, "stored": ["handbook"]})["leak"]
+    assert score(case, {**clean, "stored": ["handbook", "secret"]})["leak"]

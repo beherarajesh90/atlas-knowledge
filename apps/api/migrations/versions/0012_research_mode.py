@@ -27,7 +27,7 @@ ALTER TABLE tenant_settings
   ADD COLUMN research_max_seconds int NOT NULL DEFAULT 60
     CHECK (research_max_seconds BETWEEN 5 AND 3600),
   ADD COLUMN research_max_tokens int NOT NULL DEFAULT 60000
-    CHECK (research_max_tokens BETWEEN 15000 AND 2000000);
+    CHECK (research_max_tokens BETWEEN 25000 AND 2000000);
 
 ALTER TABLE messages
   ADD COLUMN mode text NOT NULL DEFAULT 'normal' CHECK (mode IN ('normal', 'research')),

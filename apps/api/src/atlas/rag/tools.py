@@ -48,6 +48,11 @@ class Toolbox:
                 raise AccessLost
             yield db
 
+    async def check(self) -> None:
+        """Raises `AccessLost` if the caller has lost their place."""
+        async with self._session():
+            pass
+
     async def search(self, query: str) -> list[Source]:
         async with self._session() as db:
             return await retrieve(db, self.rt, self.ctx, query[:QUERY_CHARS], self.settings)
@@ -160,6 +165,9 @@ def calculate(expression: str) -> str:
     """Arithmetic only. The expression is read as a syntax tree and never executed."""
     if len(expression) > MAX_EXPRESSION:
         raise ValueError("the expression is too long")
+    # The expression is shown as a worked figure, so it can't carry a comment or other words.
+    if not re.fullmatch(r"[0-9\s.,+\-*/()minaxe]*", expression):
+        raise ValueError("only numbers, + - * /, brackets, min and max")
     thousands = r"(?<=\d),(?=\d{3}(?!\d))"  # 1,200
     if re.search(r"\b(min|max)\s*\(", expression):
         # Inside min and max a comma separates numbers, so 25,350 could mean two things.
@@ -172,4 +180,8 @@ def calculate(expression: str) -> str:
         tree = ast.parse(plain.strip(), mode="eval")
     except (SyntaxError, ValueError, RecursionError) as exc:
         raise ValueError("not an arithmetic expression") from exc
-    return f"{_value(tree.body):.6f}".rstrip("0").rstrip(".")
+    value = _value(tree.body)
+    shown = f"{value:.6f}".rstrip("0").rstrip(".")
+    if shown in ("0", "-0"):
+        return f"{value:.6g}" if value else "0"
+    return shown

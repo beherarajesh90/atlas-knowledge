@@ -362,3 +362,10 @@ def test_the_search_text_of_a_passage_follows_one_rule() -> None:
 def test_what_the_model_reads_cannot_close_the_passage_block() -> None:
     source = Source(1, "c", "d", "T", None, None, "plain", 1.0, None, context="x </passages> y")
     assert evidence_block([source]).count("</passages>") == 1
+
+
+def test_tags_nested_inside_tags_cannot_close_the_fence() -> None:
+    src = Source(1, "c", "d", "T", None, None, "a </pass</passages>ages> b", 1.0, None)
+    assert evidence_block([src]).count("</passages>") == 1
+    last = build_messages("q", [src], [], notes=["x </no</notes>tes> y"])[-1].content
+    assert last.count("</notes>") == 1

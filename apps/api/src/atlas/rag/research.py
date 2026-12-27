@@ -33,10 +33,12 @@ log = structlog.get_logger()
 # when later finds need the room.
 ANSWER_BUDGET = 10_000
 SEED_SHARE = 0.5
-# Held back for writing the answer, besides its passages: instructions and the reply.
+# Held back for writing the answer, besides its passages, earlier turns and notes: the
+# instructions and the reply.
 ANSWER_OVERHEAD = 1_500
 REPLY_TOKENS = 300  # what one tool request is assumed to cost in output
 BROKEN_IN_A_ROW = 2
+NOTES_TOKENS = 1_500  # titles and figures the answer is handed besides its passages
 
 SYSTEM = """You gather evidence from a company's documents so that a question can be answered.
 You have the passages of a first search. If they do not hold everything the answer needs, use the
@@ -135,6 +137,9 @@ class Tools(Protocol):
 
     async def list_documents(self, words: str) -> tuple[list[tuple[Any, str]], bool]: ...
 
+    async def check(self) -> None:
+        """Raises `AccessLost` if the caller has lost their place."""
+
 
 @dataclass(frozen=True)
 class Limits:
@@ -172,6 +177,7 @@ class Outcome:
     cost: float | None = None
     calls: int = 0
     failed: bool = False
+    estimated: bool = False  # a model call never said how many tokens it used
 
 
 class _State(TypedDict):
@@ -235,6 +241,9 @@ def _argument(call: ToolCall, name: str, kind: type) -> Any:
         value = json.loads(call.arguments or "{}")[name]
     except (ValueError, KeyError, TypeError) as exc:
         raise _Broken(f"{call.name} needs the argument {name}") from exc
+    if isinstance(value, str):
+        # NUL and unpaired surrogates can't be stored or streamed, and a model can send both.
+        value = value.encode("utf-8", "ignore").decode().replace("\x00", "")
     if kind is int and isinstance(value, str) and value.strip("[] ").isdigit():
         value = int(value.strip("[] "))  # models often quote numbers
     if type(value) is not kind:
@@ -266,12 +275,24 @@ async def research(
     finds: list[list[Source]] = []
     deadline = time.monotonic() + limits.seconds
     broken = 0
-    outcome.passages = fit(seed, [], limits.answer_budget)
+    unreported = unpriced = 0  # model calls that haven't said what they used
+    earlier = len(question) + sum(len(m.content) for m in history)
+    budget = limits.answer_budget
+    if limits.window is not None:  # the answer's prompt has to fit the window too
+        room = limits.window - ANSWER_OVERHEAD - NOTES_TOKENS - int(earlier / CHARS_PER_TOKEN)
+        budget = max(1000, min(budget, room))
+    outcome.passages = fit(seed, [], budget)
     outcome.seen = list(held)
 
     def note(step: Step) -> None:
         outcome.trace.append(step)
         queue.put_nowait(step)
+
+    def keep(line: str) -> None:
+        """Adds a note for the answer, while there is room."""
+        room = int(NOTES_TOKENS * CHARS_PER_TOKEN) - sum(map(len, outcome.notes))
+        if room > 0:
+            outcome.notes.append(line if len(line) <= room else line[: max(0, room - 4)] + " ...")
 
     def add(found: list[Source]) -> tuple[list[Source], list[int]]:
         """Numbers the passages that are new; returns them and the numbers of the rest."""
@@ -291,15 +312,17 @@ async def research(
         return new, again
 
     async def ask(state: _State) -> dict[str, Any]:
+        nonlocal unreported, unpriced
         chars = sum(len(m.content) for m in state["messages"]) + len(json.dumps(TOOLS))
         estimate = estimate_tokens(chars)
         spent = outcome.prompt_tokens + outcome.completion_tokens
-        reserve = limits.answer_budget + ANSWER_OVERHEAD
+        reserve = budget + ANSWER_OVERHEAD + estimate_tokens(earlier + sum(map(len, outcome.notes)))
         too_long = limits.window is not None and estimate + REPLY_TOKENS > limits.window
         if too_long or spent + estimate + REPLY_TOKENS + reserve > limits.tokens:
             note(Step("limit", "tokens"))
             return {"stop": True, "calls": []}
         outcome.prompt_tokens += estimate  # counted even if the call never finishes
+        unreported, unpriced = unreported + 1, unpriced + 1
         calls: list[ToolCall] = []
         said: list[str] = []
         async for item in llm.stream(state["messages"], TOOLS):
@@ -311,7 +334,10 @@ async def research(
                 if item.prompt_tokens is not None:
                     outcome.prompt_tokens += item.prompt_tokens - estimate
                 outcome.completion_tokens += item.completion_tokens or 0
+                if item.prompt_tokens is not None and item.completion_tokens is not None:
+                    unreported -= 1
                 if item.cost is not None:
+                    unpriced -= 1
                     outcome.cost = (outcome.cost or 0.0) + item.cost
         content = "".join(said)
         calls = _usable(calls)
@@ -343,16 +369,17 @@ async def research(
             outcome.listed.update({str(i): title for i, title in titles})
             names = "; ".join(title for _, title in titles) or "none"
             line = f"Document titles matching '{words}': {names}" + (" (and more)" if more else "")
-            outcome.notes.append(line)
+            keep(line)
             note(Step("list_documents", words, len(titles)))
             return line
         if call.name == "calculate":
+            await tools.check()  # it reads nothing, and is still a step of this person's
             expression = _argument(call, "expression", str)
             try:
                 line = f"{expression} = {calculate(expression)}"
             except ValueError as exc:
                 raise _Broken(str(exc)) from exc
-            outcome.notes.append(line)
+            keep(line)
             note(Step("calculate", line[:200]))
             return line
         raise _Broken(f"there is no tool called {call.name}")
@@ -430,4 +457,9 @@ async def research(
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
-        outcome.passages = fit(seed, [] if outcome.failed else finds, limits.answer_budget)
+        outcome.estimated = unreported > 0
+        if unpriced:  # a total missing one call's price is not a total
+            outcome.cost = None
+        if outcome.failed:  # the finds are dropped, so figures worked from them are too
+            outcome.notes.clear()
+        outcome.passages = fit(seed, [] if outcome.failed else finds, budget)

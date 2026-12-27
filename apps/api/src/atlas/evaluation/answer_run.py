@@ -18,6 +18,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import os
 import re
 import statistics
 import subprocess
@@ -264,8 +265,10 @@ def score(case: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
     forbidden = {Path(d).stem for d in case["forbidden_documents"]}
     # A title in the research steps is as much a leak as one in the answer.
     steps = json.dumps(out.get("trace") or [], ensure_ascii=False)
+    stored = set(out.get("stored") or [])  # every source saved with the answer, shown or not
     leak = (
         bool(forbidden & shown)
+        or bool(forbidden & stored)
         or bool(out.get("search_leak"))
         or any(mentions(steps, x) for x in forbidden)
         or any(mentions(text, x) for x in case["must_not_include"])
@@ -295,8 +298,26 @@ def score(case: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def stored_sources(database_url: str, message_id: str) -> list[str]:
+    """Titles of every document saved against an answer, including those it never showed. The
+    API doesn't return the hidden ones, so this reads the database."""
+    import psycopg
+
+    with psycopg.connect(database_url.replace("+psycopg", ""), autocommit=True) as conn:
+        rows = conn.execute(
+            "SELECT DISTINCT d.title FROM answer_sources s JOIN documents d"
+            " ON d.id = s.document_id WHERE s.message_id = %s",
+            [message_id],
+        ).fetchall()
+    return [r[0] for r in rows]
+
+
 def run_cases(
-    stack: Stack, cases: list[dict[str, Any]], only: str | None, mode: str = "normal"
+    stack: Stack,
+    cases: list[dict[str, Any]],
+    only: str | None,
+    mode: str = "normal",
+    database_url: str | None = None,
 ) -> list[dict[str, Any]]:
     results = []
     for case in cases:
@@ -322,6 +343,8 @@ def run_cases(
                     h["document_title"] in forbidden for h in hits["hits"]
                 )
         out["search_leak"] = search_leak
+        if database_url:
+            out["stored"] = stored_sources(database_url, out["message_id"])
         row = {
             "id": case["id"],
             "kind": case["kind"],
@@ -539,6 +562,11 @@ def main() -> None:
     ap.add_argument("--split", choices=["calibration", "report"])
     ap.add_argument("--label", default="")
     ap.add_argument("--mode", choices=["normal", "research"], default="normal")
+    ap.add_argument(
+        "--database-url",
+        default=os.environ.get("ATLAS_EVAL_DATABASE_URL"),
+        help="a database login that can read every row, to check the hidden sources for leaks",
+    )
     ap.add_argument("--judge-model", help="also score faithfulness with this model")
     ap.add_argument(
         "--model",
@@ -562,7 +590,7 @@ def main() -> None:
         calibrate(stack, cases)
         return
     started = time.time()
-    rows = run_cases(stack, cases, args.split, args.mode)
+    rows = run_cases(stack, cases, args.split, args.mode, args.database_url)
     by_id = {c["id"]: c for c in cases}
     summary = summarise(rows, by_id)
     faithfulness = None

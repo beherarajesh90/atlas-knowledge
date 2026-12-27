@@ -111,7 +111,7 @@ class Settings(BaseSettings):
     research_enabled: bool = True
     research_ceiling_calls: int = Field(12, ge=1, le=100)
     research_ceiling_seconds: int = Field(180, ge=5, le=3600)
-    research_ceiling_tokens: int = Field(150_000, ge=15_000, le=2_000_000)
+    research_ceiling_tokens: int = Field(150_000, ge=25_000, le=2_000_000)
     # How many passages the model is shown, how many of them one document may supply, and whether
     # a document's passages are put next to each other.
     answer_max_passages: int = Field(8, ge=1, le=30)
