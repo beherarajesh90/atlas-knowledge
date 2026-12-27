@@ -29,3 +29,8 @@ export function extractionBadge(extraction: string | null | undefined): string |
   if (extraction === "described") return "Described by a model";
   return null;
 }
+
+/** How the viewer draws a file. Everything not listed is shown as the text Atlas read. */
+export function viewerKind(mime: string): "image" | "text" {
+  return ["image/png", "image/jpeg", "image/webp"].includes(mime) ? "image" : "text";
+}

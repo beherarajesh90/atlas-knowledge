@@ -39,7 +39,8 @@ export function problemToError(status: number, data: unknown, requestId: string 
   return new ApiError(status, p.code ?? "error", p.detail || p.title || "The request failed.", p.request_id ?? requestId);
 }
 
-export async function api<T>(path: string, opts: Options = {}): Promise<T> {
+/** Send one request. Ends the session on 401 and turns a failed connection into an ApiError. */
+async function send(path: string, opts: Options): Promise<Response> {
   const token = await getAccessToken();
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -62,16 +63,20 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
     await signOutLocal();
     throw new ApiError(401, "unauthorized", "Your session ended. Sign in again.", null);
   }
+  return resp;
+}
+
+/** The bytes of a file. The viewer draws them; they are never given to the browser as a page. */
+export async function apiBytes(path: string): Promise<ArrayBuffer> {
+  const resp = await send(path, {});
+  if (!resp.ok) throw problemToError(resp.status, await resp.json().catch(() => null), resp.headers.get("x-request-id"));
+  return resp.arrayBuffer();
+}
+
+export async function api<T>(path: string, opts: Options = {}): Promise<T> {
+  const resp = await send(path, opts);
   if (resp.status === 204) return undefined as T;
   const data: unknown = await resp.json().catch(() => null);
-  if (!resp.ok) {
-    const p = (data ?? {}) as { code?: string; detail?: string; title?: string; request_id?: string };
-    throw new ApiError(
-      resp.status,
-      p.code ?? "error",
-      p.detail || p.title || "The request failed.",
-      p.request_id ?? resp.headers.get("x-request-id"),
-    );
-  }
+  if (!resp.ok) throw problemToError(resp.status, data, resp.headers.get("x-request-id"));
   return data as T;
 }

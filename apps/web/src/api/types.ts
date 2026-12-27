@@ -44,6 +44,7 @@ export interface Version {
   description_model: string | null;
 }
 export interface ExtractedPassage {
+  chunk_id: string;
   ordinal: number;
   section: string | null;
   page: number | null;
@@ -52,8 +53,10 @@ export interface ExtractedPassage {
   extraction: string | null;
 }
 export interface ExtractedText {
+  version_id: string;
   version_number: number;
   filename: string;
+  mime_type: string;
   /** What `page` means: page, slide, sheet, table, email, file or section. */
   locator: string;
   total: number;
@@ -90,6 +93,8 @@ export interface Hit {
   text: string;
   score: number;
   extraction: string | null;
+  /** What `page` means for this file. */
+  locator: string;
 }
 export interface Page<T> {
   items: T[];
@@ -164,6 +169,8 @@ export interface AnswerSource {
   text: string | null;
   similarity: number | null;
   cited: boolean;
+  /** What `page` means for this file. */
+  locator?: string;
 }
 export type MessageStatus = "complete" | "abstained" | "ungrounded" | "failed" | "cancelled";
 export type AnswerMode = "normal" | "research";
@@ -199,7 +206,19 @@ export interface ConversationPage {
   items: ConversationSummary[];
   next_cursor: string | null;
 }
+export interface Neighbour {
+  ordinal: number;
+  page: number | null;
+  text: string;
+}
 export interface Passage {
+  version_id: string;
+  ordinal: number;
+  mime_type: string;
+  /** What `page` means for this file. */
+  locator: string;
+  /** Passages beside this one that the model may also have been given. */
+  neighbours: Neighbour[];
   chunk_id: string;
   document_id: string;
   document_title: string;

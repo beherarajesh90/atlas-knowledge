@@ -6,6 +6,8 @@ import type { Directory, Doc, ExtractedText, Grant, Permission, PrincipalType, R
 import { ACCEPT, FORMATS_HELP, extractionBadge, extractionNote, positionLabel } from "../lib/formats";
 import { Badge, Banner, Button, ErrorState, SkeletonRows, errorText, formatDate } from "../components/ui";
 import { useWorkspace } from "../workspace/WorkspaceContext";
+import { Viewer } from "../viewer/Viewer";
+import { useViewer } from "../viewer/useViewer";
 
 const VIA_LABEL: Record<string, string> = {
   owner: "Owner",
@@ -165,6 +167,7 @@ const PAGE = 50;
 
 /** What was read from the current version, so a missing or garbled passage can be seen. */
 function ExtractedTextView({ doc }: { doc: Doc }) {
+  const viewer = useViewer();
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(PAGE);
   const text = useQuery({
@@ -175,6 +178,10 @@ function ExtractedTextView({ doc }: { doc: Doc }) {
   });
   return (
     <div className="extracted">
+      <Button onClick={() => viewer.open({ documentId: doc.id, title: doc.title })}>Open document</Button>
+      {viewer.target?.documentId === doc.id ? (
+        <Viewer sheet target={viewer.target} onOpen={viewer.open} onClose={viewer.close} />
+      ) : null}
       <Button variant="ghost" aria-expanded={open} aria-controls="extracted-body" onClick={() => setOpen(!open)}>
         {open ? "Hide extracted text" : "Show extracted text"}
       </Button>

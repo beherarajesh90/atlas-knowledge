@@ -266,7 +266,9 @@ tr.row-selected { background: var(--selected); }
 
 /* Ask */
 .ask { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: var(--s5); align-items: start; }
-.ask.with-source { grid-template-columns: 232px minmax(0, 1fr) minmax(280px, 360px); }
+.ask.with-source { grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); }
+.ask.with-source .history { display: none; }
+.back-to-history { margin: 0 0 var(--s3); padding-left: 0; }
 .history { display: grid; gap: var(--s3); position: sticky; top: var(--s4); max-height: calc(100vh - 2 * var(--s4)); overflow-y: auto; align-content: start; }
 .history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .history-list li { position: relative; border-radius: var(--r); }
@@ -326,13 +328,10 @@ textarea {
 }
 textarea:hover { border-color: var(--muted); }
 textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
-.source-panel { position: sticky; top: var(--s4); max-height: calc(100vh - 2 * var(--s4)); overflow-y: auto; margin-bottom: 0; }
-.passage { margin: var(--s3) 0 0; padding: var(--s3) var(--s4); background: var(--bg); border-left: 3px solid var(--accent); border-radius: 0 var(--r) var(--r) 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 .banner-action { display: block; margin-top: var(--s2); }
 @media (max-width: 1100px) {
   .ask, .ask.with-source { grid-template-columns: minmax(0, 1fr); }
-  .history, .source-panel { position: static; max-height: none; }
-  .source-panel { order: 2; }
+  .history { position: static; max-height: none; }
 }
 @media (prefers-reduced-motion: reduce) { .history-del { transition: none; } }
 .history-details > summary { font-size: 0.857rem; font-weight: 620; color: var(--muted); padding: var(--s1) 0 var(--s2); }
@@ -384,3 +383,50 @@ th.r, td.r { text-align: right; }
 .note { display: block; }
 .check { display: flex; align-items: flex-start; gap: 0.5rem; font-weight: 500; }
 .check input { margin-top: 0.25rem; }
+
+/* Source viewer: the document beside the answer, or a sheet over pages with no column for it. */
+:root { --mark: oklch(0.91 0.055 195); --mark-faint: oklch(0.965 0.022 195); --desk: oklch(0.945 0.008 250); }
+.main:has(.ask.with-source) { max-width: none; }
+.viewer {
+  position: sticky; top: var(--s4); height: calc(100vh - 2 * var(--s4)); min-width: 0; display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+}
+.viewer:focus { outline: none; }
+.viewer-sheet {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 15; height: auto; width: min(760px, 62vw);
+  border-width: 0 0 0 1px; border-radius: 0; box-shadow: -18px 0 48px -24px oklch(0.24 0.02 260 / 0.35);
+}
+.viewer-head { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
+.viewer-name { flex: 1; min-width: 0; }
+.viewer-name h2, .viewer-name p { overflow-wrap: anywhere; }
+.viewer > .banner { margin: var(--s3) var(--s4) 0; }
+.viewer-quote { padding: var(--s2) var(--s4); border-bottom: 1px solid var(--line); max-height: 30%; overflow: auto; }
+.viewer-quote > summary { color: var(--accent); font-weight: 600; }
+.viewer-quote blockquote { margin: var(--s2) 0 var(--s1); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.viewer-body { flex: 1; min-height: 0; overflow: auto; padding: var(--s5) var(--s4); overscroll-behavior: contain; }
+.viewer-shown { animation: viewer-in 220ms var(--ease); }
+@keyframes viewer-in { from { opacity: 0.4; } }
+.viewer-foot { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); border-top: 1px solid var(--line); }
+.viewer-foot > span { margin-right: auto; }
+.viewer-text { max-width: 66ch; margin: 0 auto; line-height: 1.7; font-size: 1.071rem; }
+.viewer-where { font-size: 0.857rem; color: var(--muted); margin: var(--s5) 0 var(--s2); }
+.viewer-passage p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 var(--s3); }
+.viewer-passage.cited .viewer-where { color: var(--accent); }
+mark.wash {
+  background: var(--mark); color: inherit; box-shadow: 0 0 0 3px var(--mark); border-radius: 2px;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone; animation: wash 700ms var(--ease);
+}
+mark.wash.faint { background: var(--mark-faint); box-shadow: 0 0 0 3px var(--mark-faint); animation: none; }
+@keyframes wash { from { background-color: transparent; box-shadow: 0 0 0 3px transparent; } }
+.viewer-legend { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin: 0 0 var(--s4); }
+.swatch { width: 14px; height: 10px; border-radius: 2px; background: var(--mark); }
+.swatch.faint { background: var(--mark-faint); box-shadow: 0 0 0 1px oklch(0.86 0.03 195); margin-left: var(--s3); }
+.viewer-picture { display: block; max-width: 100%; margin: 0 auto var(--s4); border-radius: 4px; box-shadow: 0 18px 40px -18px oklch(0.24 0.02 260 / 0.4); }
+.viewer-page { max-width: 620px; margin: 0 auto; background: var(--surface); box-shadow: 0 1px 3px oklch(0.24 0.02 260 / 0.1), 0 18px 40px -14px oklch(0.24 0.02 260 / 0.22); }
+.viewer-placeholder { display: grid; gap: var(--s3); padding: var(--s6); }
+@media (max-width: 1100px) {
+  .viewer, .viewer-sheet { position: fixed; inset: 0; z-index: 15; width: auto; height: auto; border: 0; border-radius: 0; visibility: visible; }
+  /* The viewer covers the page, so nothing behind it can be reached with the keyboard. */
+  body:has(.viewer) .shell { visibility: hidden; }
+  .back-to-history { display: none; }
+}

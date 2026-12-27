@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { MessageSquarePlus, Pencil, Send, Square, ThumbsDown, ThumbsUp, Trash2, X } from "lucide-react";
+import { History as HistoryIcon, MessageSquarePlus, Pencil, Send, Square, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import { streamAnswer } from "../api/stream";
-import type { AnswerSource, ChatMessage, ConversationDetail, ConversationPage, FeedbackReason, Passage, ResearchStep } from "../api/types";
+import type { AnswerSource, ChatMessage, ConversationDetail, ConversationPage, FeedbackReason, ResearchStep } from "../api/types";
 import { Banner, Button, ErrorState, Loading, PageHeader, PermissionDenied, errorText, formatDate } from "../components/ui";
-import { extractionNote } from "../lib/formats";
+import { positionLabel } from "../lib/formats";
 import { describeStep } from "../lib/trace";
+import { Viewer } from "../viewer/Viewer";
+import { useViewer, type ViewerTarget } from "../viewer/useViewer";
 import { useWorkspace } from "../workspace/WorkspaceContext";
 
 /** What is shown while an answer is still being written. */
@@ -32,6 +34,13 @@ const MODEL_HELP: Record<string, string> = {
   llm_timeout: "The language model took too long to answer. Try again in a moment.",
   connection_lost: "The connection closed before the answer finished. Try again.",
 };
+
+/** The viewer target for a source. Cited sources can be stepped through together. */
+function targetFor(s: AnswerSource, sources: AnswerSource[]): ViewerTarget {
+  const item = (x: AnswerSource) => ({ chunkId: x.chunk_id, documentId: x.document_id, title: x.title, n: x.n });
+  const cited = sources.filter((x) => x.cited);
+  return { ...item(s), group: cited.some((x) => x.chunk_id === s.chunk_id) ? cited.map(item) : undefined };
+}
 
 /** Plain text with [n] markers turned into buttons for sources that exist. Nothing here is
  * parsed as HTML or markdown, so a document cannot inject links or images into an answer. */
@@ -63,7 +72,7 @@ function SourceRow({ s, selected, onPick }: { s: AnswerSource; selected: boolean
       <button type="button" className={`source-row${selected ? " selected" : ""}`} aria-pressed={selected} onClick={() => onPick(s)}>
         <span className="cite static" aria-hidden="true">{s.n}</span>
         <span className="source-title">{s.title}</span>
-        <span className="muted small">{[s.section, s.page ? `Page ${s.page}` : null].filter(Boolean).join(" · ")}</span>
+        <span className="muted small">{[s.section, positionLabel(s.locator ?? "page", s.page)].filter(Boolean).join(" · ")}</span>
       </button>
     </li>
   );
@@ -225,45 +234,6 @@ function Feedback({ m, conversationId }: { m: ChatMessage; conversationId: strin
   );
 }
 
-function SourcePanel({ source, onClose }: { source: AnswerSource; onClose: () => void }) {
-  // Opening a source asks the server again, so access that was withdrawn since the answer
-  // was written is respected.
-  const q = useQuery({
-    queryKey: ["passage", source.chunk_id],
-    queryFn: () => api<Passage>(`/sources/${source.chunk_id}`),
-    retry: false,
-    staleTime: 0,
-    gcTime: 0,
-  });
-  // A failed check keeps the earlier answer in the query, so it must not be shown.
-  const passage = q.isError ? undefined : q.data;
-  return (
-    <aside className="panel source-panel" aria-label={`Source ${source.n}`}>
-      <div className="panel-head">
-        <h2>{source.title}</h2>
-        <button className="icon-btn" onClick={onClose} aria-label="Close source" title="Close">
-          <X size={16} aria-hidden="true" />
-        </button>
-      </div>
-      {q.isPending ? <Loading label="Opening the passage" /> : null}
-      {q.isError ? (
-        <Banner tone="warning">
-          This passage is no longer available. The document may have changed, or your access to it ended.
-        </Banner>
-      ) : null}
-      {passage ? (
-        <>
-          <p className="muted small">
-            {[passage.filename, passage.section, passage.page ? `Page ${passage.page}` : null].filter(Boolean).join(" · ")}
-          </p>
-          {extractionNote(passage.extraction) ? <Banner tone="warning">{extractionNote(passage.extraction)}</Banner> : null}
-          <blockquote className="passage">{passage.text}</blockquote>
-        </>
-      ) : null}
-    </aside>
-  );
-}
-
 function History({ activeId, onNew }: { activeId: string | undefined; onNew: () => void }) {
   const { current } = useWorkspace();
   const nav = useNavigate();
@@ -372,7 +342,8 @@ export function AskPage() {
   const [draft, setDraft] = useState("");
   const [live, setLive] = useState<Live | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [selected, setSelected] = useState<AnswerSource | null>(null);
+  const viewer = useViewer();
+  const selected = viewer.target?.chunkId ?? null;
   const [announce, setAnnounce] = useState("");
   const abort = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -404,7 +375,6 @@ export function AskPage() {
   // Another conversation means another set of sources, and an answer still being written for the
   // old one must not appear in the new one.
   useEffect(() => {
-    setSelected(null);
     setNotice(null);
     if (abort.current && liveFor.current !== conversationId) {
       abort.current.abort();
@@ -486,7 +456,7 @@ export function AskPage() {
     const q = draft.trim();
     if (!q || busy) return;
     setDraft("");
-    setSelected(null);
+    viewer.close();
     void ask(q);
   }
 
@@ -508,9 +478,14 @@ export function AskPage() {
         title="Ask"
         description="Answers come only from documents you can read, and every claim points to its source."
       />
-      <div className={`ask${selected ? " with-source" : ""}`}>
+      <div className={`ask${viewer.target ? " with-source" : ""}`}>
         <History activeId={conversationId} onNew={() => { abort.current?.abort(); abort.current = null; setLive(null); setNotice(null); refreshSoon(qc); nav("/ask"); }} />
         <section className="thread-wrap" aria-label="Conversation">
+          {viewer.target ? (
+            <Button variant="ghost" className="back-to-history" onClick={viewer.close}>
+              <HistoryIcon size={14} aria-hidden="true" /> Earlier questions
+            </Button>
+          ) : null}
           {convo.isError ? (
             <ErrorState error={convo.error} />
           ) : convo.isPending && conversationId && !live ? (
@@ -535,7 +510,7 @@ export function AskPage() {
                       <p className="user-text">{m.content}</p>
                     ) : (
                       <>
-                        <AssistantMessage m={m} selected={selected?.chunk_id ?? null} onPick={setSelected} />
+                        <AssistantMessage m={m} selected={selected} onPick={(s) => viewer.open(targetFor(s, m.sources))} />
                         {!m.withheld && m.trace.length > 0 ? <Trace steps={m.trace} /> : null}
                         {conversationId && !m.withheld && ["complete", "ungrounded", "abstained"].includes(m.status) ? (
                           <Feedback m={m} conversationId={conversationId} />
@@ -553,7 +528,7 @@ export function AskPage() {
                     <li className="msg msg-assistant">
                       <p className="msg-who">Atlas</p>
                       {live.text ? (
-                        <AnswerText text={live.text} sources={live.sources} onPick={setSelected} />
+                        <AnswerText text={live.text} sources={live.sources} onPick={(s) => viewer.open(targetFor(s, live.sources))} />
                       ) : (
                         <p className="muted pending">
                           <span className="spinner" aria-hidden="true" />
@@ -562,7 +537,7 @@ export function AskPage() {
                       )}
                       {live.steps.length > 0 ? <Steps steps={live.steps} /> : null}
                       {live.sources.length > 0 ? (
-                        <Sources sources={live.sources.map((s) => ({ ...s, cited: new RegExp(`\\[${s.n}\\]`).test(live.text) }))} selected={selected?.chunk_id ?? null} onPick={setSelected} />
+                        <Sources sources={live.sources.map((s) => ({ ...s, cited: new RegExp(`\\[${s.n}\\]`).test(live.text) }))} selected={selected} onPick={(s) => viewer.open(targetFor(s, live.sources))} />
                       ) : null}
                     </li>
                   </>
@@ -609,7 +584,7 @@ export function AskPage() {
           </form>
           <p className="sr-only" role="status" aria-live="polite">{announce}</p>
         </section>
-        {selected ? <SourcePanel source={selected} onClose={() => setSelected(null)} /> : null}
+        {viewer.target ? <Viewer target={viewer.target} onOpen={viewer.open} onClose={viewer.close} /> : null}
       </div>
     </>
   );
