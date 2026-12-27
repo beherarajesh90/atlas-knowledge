@@ -105,6 +105,13 @@ class Settings(BaseSettings):
     # Evidence handed to the model, in rough tokens, and the similarity below which nothing is
     # considered relevant. The threshold is calibrated on evals/datasets, not guessed.
     answer_context_tokens: int = 2800
+    # Research mode (ADR 0024). `research_enabled` decides whether the mode exists on this server;
+    # a workspace admin still has to turn it on. The ceilings bound what an admin may allow for
+    # one question.
+    research_enabled: bool = True
+    research_ceiling_calls: int = Field(12, ge=1, le=100)
+    research_ceiling_seconds: int = Field(180, ge=5, le=3600)
+    research_ceiling_tokens: int = Field(150_000, ge=15_000, le=2_000_000)
     # How many passages the model is shown, how many of them one document may supply, and whether
     # a document's passages are put next to each other.
     answer_max_passages: int = Field(8, ge=1, le=30)

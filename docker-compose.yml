@@ -53,6 +53,13 @@ x-api-env: &api-env
   ATLAS_ANSWER_WITH_REWRITTEN_QUESTION: ${ATLAS_ANSWER_WITH_REWRITTEN_QUESTION:-false}
   ATLAS_ANSWER_WITH_NEIGHBOURS: ${ATLAS_ANSWER_WITH_NEIGHBOURS:-true}
   ATLAS_ANSWER_OPENING_CHARS: ${ATLAS_ANSWER_OPENING_CHARS:-200}
+  # Research mode searches several times before answering. This decides whether it exists on this
+  # server; a workspace admin still has to turn it on. The ceilings bound one question.
+  ATLAS_RESEARCH_ENABLED: ${ATLAS_RESEARCH_ENABLED:-true}
+  ATLAS_RESEARCH_CEILING_CALLS: ${ATLAS_RESEARCH_CEILING_CALLS:-12}
+  ATLAS_RESEARCH_CEILING_SECONDS: ${ATLAS_RESEARCH_CEILING_SECONDS:-180}
+  ATLAS_RESEARCH_CEILING_TOKENS: ${ATLAS_RESEARCH_CEILING_TOKENS:-150000}
+  ATLAS_LLM_NUM_CTX: ${ATLAS_LLM_NUM_CTX:-8192}
   ATLAS_INDEX_OPENING_CHARS: ${ATLAS_INDEX_OPENING_CHARS:-200}
   ATLAS_LLM_PRICES: ${ATLAS_LLM_PRICES:-{}}
   # Adding documents from a web address. The server fetches the page, and refuses internal

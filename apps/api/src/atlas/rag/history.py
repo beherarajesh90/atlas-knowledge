@@ -11,6 +11,7 @@ import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -49,7 +50,10 @@ class MessageView:
     sources: list[SourceView] = field(default_factory=list)  # what it cites (not inherited)
     # Every passage behind the text, including those inherited from earlier turns. Used when
     # this answer is itself passed on as history.
-    refs: list[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=list)
+    # A document only listed by title has no passage.
+    refs: list[tuple[uuid.UUID, uuid.UUID | None]] = field(default_factory=list)
+    mode: str = "normal"
+    trace: list[dict[str, Any]] = field(default_factory=list)  # empty when withheld
 
 
 async def load_messages(
@@ -58,13 +62,15 @@ async def load_messages(
     rows = (
         await db.execute(
             text(
-                "SELECT id, role, content, status, created_at FROM messages"
+                "SELECT id, role, content, status, created_at, mode, trace FROM messages"
                 " WHERE conversation_id = :c ORDER BY seq"
             ),
             {"c": conversation_id},
         )
     ).all()
-    messages = [MessageView(r[0], r[1], r[2], r[3], r[4]) for r in rows]
+    messages = [
+        MessageView(r[0], r[1], r[2], r[3], r[4], mode=r[5], trace=r[6] or []) for r in rows
+    ]
     ids = [m.id for m in messages if m.role == "assistant"]
     if not ids:
         return messages
@@ -98,6 +104,7 @@ async def load_messages(
             m.withheld = True
             m.content = WITHHELD_TEXT
             m.sources = []
+            m.trace = []
         else:
             m.sources = [v for v, _, inherited in entries if not inherited]
             m.refs = [(v.document_id, v.chunk_id) for v, _, _ in entries]
@@ -106,13 +113,13 @@ async def load_messages(
 
 def history_for_model(
     messages: list[MessageView],
-) -> tuple[list[ChatMessage], list[tuple[uuid.UUID, uuid.UUID]]]:
+) -> tuple[list[ChatMessage], list[tuple[uuid.UUID, uuid.UUID | None]]]:
     """Recent complete turns the caller can still see, without the old passage numbers.
 
     Also returns the passages behind those turns. The model may restate them in its next answer,
     so that answer must be withheld if any of them stops being readable.
     """
-    turns: list[tuple[str, str, list[tuple[uuid.UUID, uuid.UUID]]]] = []
+    turns: list[tuple[str, str, list[tuple[uuid.UUID, uuid.UUID | None]]]] = []
     pending: str | None = None
     for m in messages:
         if m.role == "user":
@@ -122,7 +129,7 @@ def history_for_model(
                 turns.append((pending, _CITATION.sub("", m.content).strip(), m.refs))
             pending = None
     out: list[ChatMessage] = []
-    refs: list[tuple[uuid.UUID, uuid.UUID]] = []
+    refs: list[tuple[uuid.UUID, uuid.UUID | None]] = []
     for question, answer, turn_refs in turns[-HISTORY_TURNS:]:
         out.append(ChatMessage("user", question[:1000]))
         out.append(ChatMessage("assistant", answer[:1500]))

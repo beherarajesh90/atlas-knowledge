@@ -32,6 +32,15 @@
             ],
             "title": "Conversation Id"
           },
+          "mode": {
+            "default": "normal",
+            "enum": [
+              "normal",
+              "research"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
           "question": {
             "maxLength": 2000,
             "minLength": 1,
@@ -86,6 +95,11 @@
             "title": "Message Id",
             "type": "string"
           },
+          "mode": {
+            "default": "normal",
+            "title": "Mode",
+            "type": "string"
+          },
           "model": {
             "title": "Model",
             "type": "string"
@@ -126,6 +140,14 @@
           "text": {
             "title": "Text",
             "type": "string"
+          },
+          "trace": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StepOut"
+            },
+            "title": "Trace",
+            "type": "array"
           },
           "withheld": {
             "title": "Withheld",
@@ -1588,6 +1610,11 @@
             "title": "Id",
             "type": "string"
           },
+          "mode": {
+            "default": "normal",
+            "title": "Mode",
+            "type": "string"
+          },
           "role": {
             "title": "Role",
             "type": "string"
@@ -1602,6 +1629,14 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "trace": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StepOut"
+            },
+            "title": "Trace",
+            "type": "array"
           },
           "withheld": {
             "title": "Withheld",
@@ -1618,6 +1653,19 @@
           "sources"
         ],
         "title": "MessageOut",
+        "type": "object"
+      },
+      "OptionsOut": {
+        "properties": {
+          "research": {
+            "title": "Research",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "research"
+        ],
+        "title": "OptionsOut",
         "type": "object"
       },
       "OwnerIn": {
@@ -1859,6 +1907,53 @@
               }
             ],
             "title": "Describe Images Per Day"
+          },
+          "research_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Research Enabled"
+          },
+          "research_max_calls": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Research Max Calls"
+          },
+          "research_max_seconds": {
+            "anyOf": [
+              {
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Research Max Seconds"
+          },
+          "research_max_tokens": {
+            "anyOf": [
+              {
+                "minimum": 15000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Research Max Tokens"
           }
         },
         "required": [
@@ -1926,6 +2021,46 @@
           "provider_host": {
             "title": "Provider Host",
             "type": "string"
+          },
+          "research_available": {
+            "default": true,
+            "title": "Research Available",
+            "type": "boolean"
+          },
+          "research_ceiling_calls": {
+            "default": 12,
+            "title": "Research Ceiling Calls",
+            "type": "integer"
+          },
+          "research_ceiling_seconds": {
+            "default": 180,
+            "title": "Research Ceiling Seconds",
+            "type": "integer"
+          },
+          "research_ceiling_tokens": {
+            "default": 150000,
+            "title": "Research Ceiling Tokens",
+            "type": "integer"
+          },
+          "research_enabled": {
+            "default": false,
+            "title": "Research Enabled",
+            "type": "boolean"
+          },
+          "research_max_calls": {
+            "default": 6,
+            "title": "Research Max Calls",
+            "type": "integer"
+          },
+          "research_max_seconds": {
+            "default": 60,
+            "title": "Research Max Seconds",
+            "type": "integer"
+          },
+          "research_max_tokens": {
+            "default": 60000,
+            "title": "Research Max Tokens",
+            "type": "integer"
           },
           "vision_host": {
             "anyOf": [
@@ -2068,6 +2203,46 @@
         "title": "SourceOut",
         "type": "object"
       },
+      "StepOut": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "found": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found"
+          },
+          "n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "detail"
+        ],
+        "title": "StepOut",
+        "type": "object"
+      },
       "UploadOut": {
         "properties": {
           "document_id": {
@@ -2127,6 +2302,39 @@
         "title": "UsageDay",
         "type": "object"
       },
+      "UsageKind": {
+        "properties": {
+          "completion_tokens": {
+            "title": "Completion Tokens",
+            "type": "integer"
+          },
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "prompt_tokens": {
+            "title": "Prompt Tokens",
+            "type": "integer"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "questions",
+          "prompt_tokens",
+          "completion_tokens",
+          "cost_usd"
+        ],
+        "title": "UsageKind",
+        "type": "object"
+      },
       "UsageModel": {
         "properties": {
           "cost_usd": {
@@ -2171,6 +2379,13 @@
             "title": "By Day",
             "type": "array"
           },
+          "by_kind": {
+            "items": {
+              "$ref": "#/components/schemas/UsageKind"
+            },
+            "title": "By Kind",
+            "type": "array"
+          },
           "by_model": {
             "items": {
               "$ref": "#/components/schemas/UsageModel"
@@ -2198,6 +2413,7 @@
           "totals",
           "by_day",
           "by_model",
+          "by_kind",
           "by_user"
         ],
         "title": "UsageOut",
@@ -3374,6 +3590,60 @@
           }
         ],
         "summary": "Answer",
+        "tags": [
+          "answers"
+        ]
+      }
+    },
+    "/api/v1/answers/options": {
+      "get": {
+        "operationId": "answer_options_api_v1_answers_options_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OptionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Answer Options",
         "tags": [
           "answers"
         ]

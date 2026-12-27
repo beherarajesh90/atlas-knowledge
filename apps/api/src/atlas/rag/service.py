@@ -9,6 +9,7 @@ Events are plain dicts so the same flow serves the streaming and the one-shot en
 
 import asyncio
 import contextlib
+import json
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -19,13 +20,14 @@ import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from atlas.audit import audit_in
 from atlas.auth.deps import RequestContext
 from atlas.authz import documents as acl_sql
 from atlas.authz.membership import may_read_content
 from atlas.authz.policy import can_read_content_by_role
 from atlas.config import Settings
 from atlas.db.session import request_session
-from atlas.errors import forbidden, not_found
+from atlas.errors import ProblemError, forbidden, not_found
 from atlas.ingestion.runtime import Runtime
 from atlas.rag.citations import check
 from atlas.rag.history import history_for_model, load_messages
@@ -34,13 +36,17 @@ from atlas.rag.prompt import (
     ABSTAIN_TEXT,
     NO_ANSWER,
     PROMPT_VERSION,
+    RESEARCH_PROMPT_VERSION,
     WITHHELD_TEXT,
     Source,
     build_messages,
 )
 from atlas.rag.query import search_query
+from atlas.rag.research import ANSWER_BUDGET, Outcome, Step, research
+from atlas.rag.research import Limits as ResearchLimits
 from atlas.rag.retrieve import retrieve
 from atlas.rag.rewrite import rewrite_query
+from atlas.rag.tools import AccessLost, Toolbox
 from atlas.usage import (
     Limits,
     Pricing,
@@ -66,8 +72,9 @@ class Prepared:
     question: str
     sources: list[Source]
     history: list[Any]
-    # (document id, chunk id) behind earlier turns shown to the model as history.
-    inherited: list[tuple[uuid.UUID, uuid.UUID]]
+    # (document id, chunk id) behind what the model was shown without it being a source of this
+    # answer: earlier turns, and in research mode everything gathered and not used.
+    inherited: list[tuple[uuid.UUID, uuid.UUID | None]]
     early_abstain: bool
     usage_id: uuid.UUID | None = None
     model: str | None = None  # the workspace's chosen model, if it set one
@@ -75,6 +82,47 @@ class Prepared:
     prompt_chars: int = 0
     rewrite: tuple[str, Usage] | None = None  # model and usage of the follow-up rewrite
     in_full: str | None = None  # the rewritten question, when the model is shown it
+    research: ResearchLimits | None = None  # set when this question is researched
+    toolbox: Toolbox | None = None
+    similarity_floor: float = 0.0
+    notes: list[str] = field(default_factory=list)
+    trace: list[dict[str, Any]] = field(default_factory=list)
+    spend: list[tuple[str, Usage]] = field(default_factory=list)  # research's own model calls
+    gathered: bool = False
+
+    @property
+    def mode(self) -> str:
+        return "research" if self.research else "normal"
+
+    @property
+    def prompt_version(self) -> str:
+        return RESEARCH_PROMPT_VERSION if self.research else PROMPT_VERSION
+
+
+async def research_allowance(db: AsyncSession, settings: Settings) -> ResearchLimits | None:
+    """The limits for one researched question, or None when the mode is not available here."""
+    if not settings.research_enabled:
+        return None
+    row = (
+        await db.execute(
+            text(
+                "SELECT research_enabled, research_max_calls, research_max_seconds,"
+                " research_max_tokens FROM tenant_settings WHERE tenant_id = app_tenant()"
+            )
+        )
+    ).first()
+    if row is None or not row[0]:
+        return None
+    window = settings.llm_num_ctx if settings.llm_provider == "ollama" else None
+    return ResearchLimits(
+        calls=min(row[1], settings.research_ceiling_calls),
+        seconds=min(row[2], settings.research_ceiling_seconds),
+        tokens=min(row[3], settings.research_ceiling_tokens),
+        window=window,
+        answer_budget=ANSWER_BUDGET
+        if window is None
+        else max(1000, min(ANSWER_BUDGET, window - settings.llm_max_tokens - 2000)),
+    )
 
 
 def _title(question: str) -> str:
@@ -138,6 +186,7 @@ async def prepare(
     ctx: RequestContext,
     question: str,
     conversation_id: uuid.UUID | None,
+    mode: str = "normal",
 ) -> Prepared:
     if not can_read_content_by_role(ctx.role):
         raise forbidden("Your role cannot ask questions about document content.")
@@ -146,7 +195,17 @@ async def prepare(
         # First thing: the limit check. A refusal rolls this transaction back, so a rejected
         # question leaves no conversation or message behind.
         limits: Limits = await load_limits(db)
-        usage_id = await reserve(db, limits)
+        allowance = None
+        if mode == "research":
+            allowance = await research_allowance(db, settings)
+            if allowance is None:
+                raise ProblemError(
+                    403,
+                    "research_off",
+                    "Research is off",
+                    "Research mode isn't turned on for this workspace.",
+                )
+        usage_id = await reserve(db, limits, "research" if allowance else "answer")
         previous: list[Any] = []
         if conversation_id is not None:
             found = (
@@ -190,7 +249,11 @@ async def prepare(
         sources=sources,
         history=history,
         inherited=inherited,
-        early_abstain=not _relevant(sources, settings.answer_min_similarity),
+        # A chain often starts with a weak first search, so research is judged after gathering.
+        early_abstain=allowance is None and not _relevant(sources, settings.answer_min_similarity),
+        similarity_floor=settings.answer_min_similarity,
+        research=allowance,
+        toolbox=Toolbox(engine, rt, ctx, settings) if allowance else None,
         usage_id=usage_id,
         rewrite=rewrite,
         in_full=rewritten if settings.answer_with_rewritten_question else None,
@@ -236,20 +299,23 @@ async def _save_answer(
     model: str,
     require_access: bool,
     generated_chars: int = 0,
+    lost: bool = False,
 ) -> tuple[uuid.UUID, str, str, bool]:
     """Save the assistant message. Returns (id, final status, final text, withheld)."""
     async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
-        withheld = False
-        if require_access and record_sources and not await _still_readable(db, prep):
+        withheld = lost  # already known to have lost their place
+        if lost:
+            content, status = WITHHELD_TEXT, "cancelled"
+        elif require_access and record_sources and not await _still_readable(db, prep):
             # Access changed while the model was writing. Nothing it wrote is kept or shown.
             content, status, withheld = WITHHELD_TEXT, "cancelled", True
         message_id = uuid.uuid4()
         await db.execute(
             text(
                 "INSERT INTO messages (id, tenant_id, user_id, conversation_id, role, content,"
-                " status, model, prompt_version, prompt_tokens, completion_tokens, latency_ms)"
-                " VALUES (:m, app_tenant(), app_user(), :c, 'assistant', :t, :s, :model, :pv,"
-                " :pt, :ct, :ms)"
+                " status, model, prompt_version, prompt_tokens, completion_tokens, latency_ms,"
+                " mode, trace) VALUES (:m, app_tenant(), app_user(), :c, 'assistant', :t, :s,"
+                " :model, :pv, :pt, :ct, :ms, :mode, CAST(:trace AS jsonb))"
             ),
             {
                 "m": message_id,
@@ -257,12 +323,26 @@ async def _save_answer(
                 "t": content,
                 "s": status,
                 "model": model,
-                "pv": PROMPT_VERSION,
-                "pt": usage.prompt_tokens,
-                "ct": usage.completion_tokens,
+                "pv": prep.prompt_version,
+                "pt": _total(prep, usage).prompt_tokens,
+                "ct": _total(prep, usage).completion_tokens,
                 "ms": int((time.monotonic() - started) * 1000),
+                "mode": prep.mode,
+                # A discarded answer keeps no trace: it would reappear if access came back.
+                "trace": json.dumps(prep.trace) if prep.trace and not withheld else None,
             },
         )
+        if prep.research is not None:
+            await audit_in(
+                db,
+                tenant_id=ctx.tenant_id,
+                actor_id=ctx.user_id,
+                action="answer.research",
+                resource_type="message",
+                resource_id=str(message_id),
+                correlation_id=ctx.request_id,
+                detail={"steps": len(prep.trace), "status": status},  # no question, no text
+            )
         if record_sources:
             for s in prep.sources:
                 await db.execute(
@@ -312,20 +392,27 @@ async def _save_answer(
                 else estimate_tokens(generated_chars),
                 usage.cost,
             )
-            cost, source = cost_of(prep.pricing, model, counted)
-            if prep.rewrite is not None:
-                rewrite_model, spent = prep.rewrite
-                extra_cost, extra_source = cost_of(prep.pricing, rewrite_model, spent)
+            # The answer's own cost, then every other model call the question made. One unknown
+            # figure makes the total unknown.
+            cost: float | None = 0.0
+            source = ""
+            if model != "none":
+                cost, source = cost_of(prep.pricing, model, counted)
+            others = [*([prep.rewrite] if prep.rewrite else []), *prep.spend]
+            for spent_model, spent in others:
+                extra_cost, extra_source = cost_of(prep.pricing, spent_model, spent)
                 counted = Usage(
                     (counted.prompt_tokens or 0) + (spent.prompt_tokens or 0),
                     (counted.completion_tokens or 0) + (spent.completion_tokens or 0),
                     counted.cost,
                 )
-                if model == "none":  # declined before answering: the rewrite is all it cost
-                    cost, source = extra_cost, extra_source
-                elif cost is not None:
-                    cost = None if extra_cost is None else cost + extra_cost
-                    source = source if extra_cost is not None else extra_source
+                if cost is None:
+                    continue
+                if extra_cost is None:
+                    cost, source = None, extra_source
+                else:
+                    cost, source = cost + extra_cost, source or extra_source
+            source = source or "local"
             await finish(
                 db,
                 prep.usage_id,
@@ -340,6 +427,48 @@ async def _save_answer(
     return message_id, status, content, withheld
 
 
+def _total(prep: Prepared, answer: Usage) -> Usage:
+    """The answer's tokens with research's. Unknown stays unknown only if nothing is known."""
+    if not prep.spend:
+        return answer
+    return Usage(
+        (answer.prompt_tokens or 0) + sum(u.prompt_tokens or 0 for _, u in prep.spend),
+        (answer.completion_tokens or 0) + sum(u.completion_tokens or 0 for _, u in prep.spend),
+    )
+
+
+def _step(step: Step) -> dict[str, Any]:
+    return {"tool": step.tool, "detail": step.detail, "found": step.found}
+
+
+def _take(prep: Prepared, outcome: Outcome, model: str) -> None:
+    """Moves what research gathered into the question. Done once, however research ended."""
+    if prep.research is None or prep.gathered:
+        return
+    prep.gathered = True
+    prep.sources = outcome.passages or prep.sources
+    seen = [(uuid.UUID(s.document_id), uuid.UUID(s.chunk_id)) for s in outcome.seen]
+    listed: list[tuple[uuid.UUID, uuid.UUID | None]] = [
+        (uuid.UUID(d), None) for d in outcome.listed
+    ]
+    # Recorded as hidden sources, so the answer and its trace are withheld if the reader loses
+    # any of them, used or not.
+    prep.inherited = list(dict.fromkeys([*prep.inherited, *seen, *listed]))
+    numbers = {s.chunk_id: s.n for s in prep.sources}
+    prep.trace = [
+        {**_step(s), "n": numbers.get(s.chunk_id) if s.chunk_id else None} for s in outcome.trace
+    ]
+    prep.notes = outcome.notes
+    if outcome.prompt_tokens:
+        spent = Usage(outcome.prompt_tokens, outcome.completion_tokens, outcome.cost)
+        prep.spend.append((model, spent))
+    prep.prompt_chars = (
+        len(prep.question)
+        + sum(len(s.context or s.text) for s in prep.sources)
+        + sum(len(m.content) for m in prep.history)
+    )
+
+
 def _done(
     message_id: uuid.UUID,
     status: str,
@@ -352,6 +481,7 @@ def _done(
     started: float,
     model: str,
 ) -> Event:
+    total = _total(prep, usage)
     return {
         "event": "done",
         "data": {
@@ -363,9 +493,11 @@ def _done(
             "removed_citations": removed,
             "withheld": withheld,
             "model": model,
-            "prompt_tokens": usage.prompt_tokens,
-            "completion_tokens": usage.completion_tokens,
+            "prompt_tokens": total.prompt_tokens,
+            "completion_tokens": total.completion_tokens,
             "latency_ms": int((time.monotonic() - started) * 1000),
+            "mode": prep.mode,
+            "trace": [] if withheld else prep.trace,
         },
     }
 
@@ -386,8 +518,9 @@ async def answer_events(
         "data": {
             "conversation_id": prep.conversation_id,
             "user_message_id": prep.user_message_id,
-            "prompt_version": PROMPT_VERSION,
+            "prompt_version": prep.prompt_version,
             "model": model,
+            "mode": prep.mode,
         },
     }
     if prep.early_abstain:
@@ -408,17 +541,78 @@ async def answer_events(
         )
         yield _done(mid, status, content, prep, [], 0, w, usage, started, model)
         return
-    yield {"event": "sources", "data": {"sources": [source_event(s) for s in prep.sources]}}
-    yield {"event": "status", "data": {"state": "generating"}}
-
+    outcome = Outcome()
     parts: list[str] = []
     held = True  # the first few characters are held back so a bare NO_ANSWER is never shown
     suppress = False
     finished = False
     try:
+        if prep.research is not None:
+            assert prep.toolbox is not None
+            yield {"event": "status", "data": {"state": "researching"}}
+            steps = research(
+                llm,
+                prep.toolbox,
+                prep.question,
+                prep.history,
+                prep.sources,
+                prep.research,
+                outcome,
+            )
+            lost = False
+            async with contextlib.aclosing(steps):
+                try:
+                    async for step in steps:
+                        yield {"event": "step", "data": _step(step)}
+                except AccessLost:
+                    lost = True
+            _take(prep, outcome, model)
+            relevant = not lost and _relevant(prep.sources, prep.similarity_floor)
+            if not relevant:
+                # Nothing to answer from, or no right to it any more. What was seen is still
+                # recorded, because the trace came from it.
+                prep.inherited = list(
+                    dict.fromkeys(
+                        [
+                            *prep.inherited,
+                            *(
+                                (uuid.UUID(s.document_id), uuid.UUID(s.chunk_id))
+                                for s in prep.sources
+                            ),
+                        ]
+                    )
+                )
+                prep.sources = []
+                nothing = Usage(0, 0, 0.0)
+                mid, status, content, w = await _save_answer(
+                    engine,
+                    ctx,
+                    prep,
+                    content=ABSTAIN_TEXT,
+                    status="abstained",
+                    record_sources=True,
+                    cited=[],
+                    usage=nothing,
+                    started=started,
+                    model=model,
+                    require_access=True,
+                    lost=lost,
+                )
+                finished = True
+                yield _done(mid, status, content, prep, [], 0, w, nothing, started, model)
+                return
+        yield {"event": "sources", "data": {"sources": [source_event(s) for s in prep.sources]}}
+        yield {"event": "status", "data": {"state": "generating"}}
         try:
             async for item in llm.stream(
-                build_messages(prep.question, prep.sources, prep.history, prep.in_full)
+                build_messages(
+                    prep.question,
+                    prep.sources,
+                    prep.history,
+                    prep.in_full,
+                    notes=prep.notes,
+                    research=prep.research is not None,
+                )
             ):
                 if isinstance(item, Usage):
                     usage = item
@@ -491,6 +685,7 @@ async def answer_events(
     finally:
         if not finished:
             # The caller went away (or the task was cancelled). Record that, then let it end.
+            _take(prep, outcome, model)
             with contextlib.suppress(Exception, asyncio.CancelledError):
                 await asyncio.shield(
                     _save_answer(
@@ -517,7 +712,8 @@ async def prepare_and_stream(
     ctx: RequestContext,
     question: str,
     conversation_id: uuid.UUID | None,
+    mode: str = "normal",
 ) -> tuple[Prepared, AsyncIterator[Event]]:
     started = time.monotonic()
-    prep = await prepare(engine, rt, settings, ctx, question, conversation_id)
+    prep = await prepare(engine, rt, settings, ctx, question, conversation_id, mode)
     return prep, answer_events(engine, rt.llm_for(prep.model), ctx, prep, mark_started=started)

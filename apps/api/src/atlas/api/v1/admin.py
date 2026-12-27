@@ -60,6 +60,14 @@ class UsageModel(BaseModel):
     median_latency_ms: int | None
 
 
+class UsageKind(BaseModel):
+    kind: str  # "answer" or "research"
+    questions: int
+    prompt_tokens: int
+    completion_tokens: int
+    cost_usd: float
+
+
 class UsageUser(BaseModel):
     email: str
     questions: int
@@ -71,6 +79,7 @@ class UsageOut(BaseModel):
     totals: UsageTotals
     by_day: list[UsageDay]
     by_model: list[UsageModel]
+    by_kind: list[UsageKind]
     by_user: list[UsageUser]
 
 
@@ -130,8 +139,29 @@ async def usage(
             {"d": days},
         )
     ).all()
+    by_kind = (
+        await db.execute(
+            text(
+                "SELECT kind, count(*), COALESCE(sum(prompt_tokens), 0),"
+                " COALESCE(sum(completion_tokens), 0), COALESCE(sum(cost_usd), 0)"
+                f" FROM usage_events WHERE tenant_id = app_tenant() AND {since}"
+                " GROUP BY kind ORDER BY kind"
+            ),
+            {"d": days},
+        )
+    ).all()
     return UsageOut(
         days=days,
+        by_kind=[
+            UsageKind(
+                kind=r[0],
+                questions=r[1],
+                prompt_tokens=int(r[2]),
+                completion_tokens=int(r[3]),
+                cost_usd=float(r[4]),
+            )
+            for r in by_kind
+        ],
         totals=UsageTotals(
             questions=t[0],
             answered=t[1],
@@ -174,6 +204,16 @@ class SettingsOut(BaseModel):
     vision_model: str | None = None  # None: no vision model is configured, so it cannot be on
     vision_where: str | None = None  # "local" or "hosted"
     vision_host: str | None = None
+    # Research mode. `research_available` is the server's switch; `research_enabled` is this
+    # workspace's. The limits apply to one question and can't pass the server's ceilings.
+    research_available: bool = True
+    research_enabled: bool = False
+    research_max_calls: int = 6
+    research_max_seconds: int = 60
+    research_max_tokens: int = 60_000
+    research_ceiling_calls: int = 12
+    research_ceiling_seconds: int = 180
+    research_ceiling_tokens: int = 150_000
 
 
 class SettingsIn(BaseModel):
@@ -185,6 +225,11 @@ class SettingsIn(BaseModel):
     describe_images: bool | None = None
     describe_images_per_day: int | None = Field(default=None, ge=1, le=100_000)
     confirm_pictures_are_sent: bool = False
+    # Left out means unchanged.
+    research_enabled: bool | None = None
+    research_max_calls: int | None = Field(default=None, ge=1)
+    research_max_seconds: int | None = Field(default=None, ge=5)
+    research_max_tokens: int | None = Field(default=None, ge=15_000)
 
 
 async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
@@ -192,18 +237,35 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         await db.execute(
             text(
                 "SELECT answers_per_user_hour, answers_per_tenant_day, answer_model,"
-                " describe_images, describe_images_per_day, describe_images_to"
+                " describe_images, describe_images_per_day, describe_images_to,"
+                " research_enabled, research_max_calls, research_max_seconds,"
+                " research_max_tokens"
                 " FROM tenant_settings WHERE tenant_id = app_tenant()"
             )
         )
     ).first()
-    per_hour, per_day, model, describe, describe_day, confirmed_to = row or (
+    (
+        per_hour,
+        per_day,
+        model,
+        describe,
+        describe_day,
+        confirmed_to,
+        research_on,
+        research_calls,
+        research_seconds,
+        research_tokens,
+    ) = row or (
         DEFAULT_PER_USER_HOUR,
         DEFAULT_PER_TENANT_DAY,
         None,
         False,
         200,
         None,
+        False,
+        6,
+        60,
+        60_000,
     )
     vision = vision_info(settings)
     confirmed = bool(describe) and confirmed_to == vision_destination(settings)
@@ -223,6 +285,14 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         vision_model=vision[0] if vision else None,
         vision_where=vision[1] if vision else None,
         vision_host=vision[2] if vision else None,
+        research_available=settings.research_enabled,
+        research_enabled=research_on,
+        research_max_calls=min(research_calls, settings.research_ceiling_calls),
+        research_max_seconds=min(research_seconds, settings.research_ceiling_seconds),
+        research_max_tokens=min(research_tokens, settings.research_ceiling_tokens),
+        research_ceiling_calls=settings.research_ceiling_calls,
+        research_ceiling_seconds=settings.research_ceiling_seconds,
+        research_ceiling_tokens=settings.research_ceiling_tokens,
     )
 
 
@@ -270,15 +340,36 @@ async def update_workspace_settings(
                 "Turning this on sends pictures from uploaded files to the vision model."
                 " Confirm that this is allowed.",
             )
+    research: dict[str, object] = {}
+    for name, ceiling in (
+        ("research_enabled", None),
+        ("research_max_calls", settings.research_ceiling_calls),
+        ("research_max_seconds", settings.research_ceiling_seconds),
+        ("research_max_tokens", settings.research_ceiling_tokens),
+    ):
+        value = getattr(body, name)
+        if value is not None and ceiling is not None and value > ceiling:
+            raise ProblemError(
+                422,
+                "above_ceiling",
+                "Over the server's limit",
+                f"This server allows at most {ceiling} for that.",
+            )
+        research[name] = getattr(before, name) if value is None else value
     await db.execute(
         text(
             "INSERT INTO tenant_settings (tenant_id, answers_per_user_hour,"
             " answers_per_tenant_day, answer_model, describe_images, describe_images_to,"
-            " describe_images_per_day, updated_by)"
-            " VALUES (app_tenant(), :h, :d, :m, :i, :to, :n, app_user())"
+            " describe_images_per_day, research_enabled, research_max_calls,"
+            " research_max_seconds, research_max_tokens, updated_by)"
+            " VALUES (app_tenant(), :h, :d, :m, :i, :to, :n, :research_enabled,"
+            " :research_max_calls, :research_max_seconds, :research_max_tokens, app_user())"
             " ON CONFLICT (tenant_id) DO UPDATE SET"
             " answers_per_user_hour = :h, answers_per_tenant_day = :d, answer_model = :m,"
             " describe_images = :i, describe_images_to = :to, describe_images_per_day = :n,"
+            " research_enabled = :research_enabled, research_max_calls = :research_max_calls,"
+            " research_max_seconds = :research_max_seconds,"
+            " research_max_tokens = :research_max_tokens,"
             " updated_by = app_user(), updated_at = now()"
         ),
         {
@@ -289,6 +380,7 @@ async def update_workspace_settings(
             # The confirmed destination is the one in force when the switch is on.
             "to": vision_destination(settings) if describe else None,
             "n": describe_day,
+            **research,
         },
     )
     await audit_in(
@@ -305,6 +397,7 @@ async def update_workspace_settings(
                 "answer_model": before.answer_model,
                 "describe_images": before.describe_images,
                 "describe_images_per_day": before.describe_images_per_day,
+                **{name: getattr(before, name) for name in research},
             },
             "after": {
                 "answers_per_user_hour": body.answers_per_user_hour,
@@ -312,6 +405,7 @@ async def update_workspace_settings(
                 "answer_model": model,
                 "describe_images": describe,
                 "describe_images_per_day": describe_day,
+                **research,
             },
             # Said in the record, so it is clear where pictures went when an admin turned it on.
             "pictures_go_to": (

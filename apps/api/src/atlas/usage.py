@@ -154,7 +154,7 @@ async def check_limits(db: AsyncSession, limits: Limits) -> None:
         raise rate_limited(wait, "This workspace reached its daily question limit.")
 
 
-async def reserve(db: AsyncSession, limits: Limits) -> uuid.UUID:
+async def reserve(db: AsyncSession, limits: Limits, kind: str = "answer") -> uuid.UUID:
     """Check the limits and record the start of an answer. Raises 429 when over a limit."""
     await db.execute(
         text(
@@ -166,9 +166,10 @@ async def reserve(db: AsyncSession, limits: Limits) -> uuid.UUID:
     row = (
         await db.execute(
             text(
-                "INSERT INTO usage_events (tenant_id, user_id) VALUES (app_tenant(), app_user())"
-                " RETURNING id"
-            )
+                "INSERT INTO usage_events (tenant_id, user_id, kind)"
+                " VALUES (app_tenant(), app_user(), :kind) RETURNING id"
+            ),
+            {"kind": kind},
         )
     ).one()
     return uuid.UUID(str(row[0]))

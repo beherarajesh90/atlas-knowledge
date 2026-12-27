@@ -12,7 +12,7 @@ import asyncio
 import contextlib
 import json
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field, replace
 from typing import Any, Protocol, TypedDict
 
@@ -32,8 +32,8 @@ log = structlog.get_logger()
 # when later finds need the room.
 ANSWER_BUDGET = 10_000
 SEED_SHARE = 0.5
-# Left over for writing the answer: its passages, instructions and the reply.
-ANSWER_RESERVE = ANSWER_BUDGET + 1_500
+# Held back for writing the answer, besides its passages: instructions and the reply.
+ANSWER_OVERHEAD = 1_500
 REPLY_TOKENS = 300  # what one tool request is assumed to cost in output
 BROKEN_IN_A_ROW = 2
 
@@ -105,6 +105,10 @@ class Limits:
     calls: int = 6
     seconds: float = 60.0
     tokens: int = 60_000
+    # A local model's context window. Neither a gathering call nor the answer may outgrow it,
+    # because the server would cut the prompt without saying so.
+    window: int | None = None
+    answer_budget: int = ANSWER_BUDGET
 
 
 @dataclass(frozen=True)
@@ -215,7 +219,7 @@ async def research(
     seed: list[Source],
     limits: Limits,
     outcome: Outcome,
-) -> AsyncIterator[Step]:
+) -> AsyncGenerator[Step, None]:
     """Gathers, yielding each step as it happens. `outcome` holds the result.
 
     Raises `AccessLost` if the caller loses their place while it runs. Any other failure leaves
@@ -226,7 +230,7 @@ async def research(
     finds: list[list[Source]] = []
     deadline = time.monotonic() + limits.seconds
     broken = 0
-    outcome.passages = fit(seed, [])
+    outcome.passages = fit(seed, [], limits.answer_budget)
     outcome.seen = list(held)
 
     def note(step: Step) -> None:
@@ -254,7 +258,9 @@ async def research(
         chars = sum(len(m.content) for m in state["messages"]) + len(json.dumps(TOOLS))
         estimate = estimate_tokens(chars)
         spent = outcome.prompt_tokens + outcome.completion_tokens
-        if spent + estimate + REPLY_TOKENS + ANSWER_RESERVE > limits.tokens:
+        reserve = limits.answer_budget + ANSWER_OVERHEAD
+        too_long = limits.window is not None and estimate + REPLY_TOKENS > limits.window
+        if too_long or spent + estimate + REPLY_TOKENS + reserve > limits.tokens:
             note(Step("limit", "tokens"))
             return {"stop": True, "calls": []}
         outcome.prompt_tokens += estimate  # counted even if the call never finishes
@@ -379,4 +385,4 @@ async def research(
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
-        outcome.passages = fit(seed, [] if outcome.failed else finds)
+        outcome.passages = fit(seed, [] if outcome.failed else finds, limits.answer_budget)

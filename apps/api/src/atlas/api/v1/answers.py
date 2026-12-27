@@ -24,7 +24,7 @@ from atlas.config import Settings, get_settings
 from atlas.errors import ProblemError, not_found
 from atlas.ingestion.runtime import Runtime
 from atlas.rag.history import load_messages
-from atlas.rag.service import Event, prepare_and_stream
+from atlas.rag.service import Event, prepare_and_stream, research_allowance
 
 log = structlog.get_logger()
 router = APIRouter(tags=["answers"])
@@ -34,6 +34,19 @@ HEARTBEAT_SECONDS = 10.0
 class AnswerIn(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     conversation_id: uuid.UUID | None = None
+    # "research" searches several times before answering. It has to be turned on for the workspace.
+    mode: Literal["normal", "research"] = "normal"
+
+
+class StepOut(BaseModel):
+    tool: str  # search, read_more, list_documents, calculate, limit or failed
+    detail: str
+    found: int | None = None
+    n: int | None = None  # the source a step was about, when it is among the sources
+
+
+class OptionsOut(BaseModel):
+    research: bool  # whether research mode can be asked for here
 
 
 class SourceOut(BaseModel):
@@ -63,6 +76,8 @@ class AnswerOut(BaseModel):
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
     sources: list[SourceOut]
+    mode: str = "normal"
+    trace: list[StepOut] = []
 
 
 def _sse(event: Event) -> bytes:
@@ -110,6 +125,16 @@ async def _with_heartbeat(events: AsyncIterator[Event]) -> AsyncIterator[bytes]:
             await asyncio.shield(cleanup)
 
 
+@router.get("/answers/options", response_model=OptionsOut)
+async def answer_options(
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = DB,
+    settings: Settings = Depends(get_settings),
+) -> OptionsOut:
+    allowed = can_read_content_by_role(ctx.role)
+    return OptionsOut(research=allowed and await research_allowance(db, settings) is not None)
+
+
 @router.post("/answers/stream")
 async def answer_stream(
     body: AnswerIn,
@@ -121,7 +146,7 @@ async def answer_stream(
     # Access, workspace and conversation checks all happen here, before the stream opens, so
     # they return proper status codes. Once it opens, problems arrive as `error` events.
     _prep, events = await prepare_and_stream(
-        engine, rt, settings, ctx, body.question, body.conversation_id
+        engine, rt, settings, ctx, body.question, body.conversation_id, body.mode
     )
     return StreamingResponse(
         _with_heartbeat(events),
@@ -139,7 +164,7 @@ async def answer(
     settings: Settings = Depends(get_settings),
 ) -> AnswerOut:
     prep, events = await prepare_and_stream(
-        engine, rt, settings, ctx, body.question, body.conversation_id
+        engine, rt, settings, ctx, body.question, body.conversation_id, body.mode
     )
     sources: list[dict[str, Any]] = []
     done: dict[str, Any] | None = None
@@ -171,6 +196,8 @@ async def answer(
         prompt_tokens=done["prompt_tokens"],
         completion_tokens=done["completion_tokens"],
         sources=[SourceOut(**{**s, "cited": s["n"] in cited}) for s in shown],
+        mode=done.get("mode", "normal"),
+        trace=done.get("trace", []),
     )
 
 
@@ -195,6 +222,8 @@ class MessageOut(BaseModel):
     withheld: bool
     sources: list[SourceOut]
     feedback: int | None = None  # this person's rating of the answer: 1, -1 or none
+    mode: str = "normal"
+    trace: list[StepOut] = []
 
 
 class ConversationDetail(ConversationOut):
@@ -279,6 +308,8 @@ async def get_conversation(
                 created_at=m.created_at,
                 withheld=m.withheld,
                 feedback=rated.get(m.id),
+                mode=m.mode,
+                trace=[StepOut(**step) for step in m.trace],
                 sources=[
                     SourceOut(
                         n=s.rank,
