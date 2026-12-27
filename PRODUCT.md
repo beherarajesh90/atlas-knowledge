@@ -14,7 +14,7 @@ React, TypeScript and Vite in `apps/web`, against the FastAPI backend. Chosen fr
 Workspace administrators who set up people and access. Knowledge managers who register and share documents. Employees who find and read what they are allowed to. Auditors who inspect who did what, without reading content.
 
 ## Product Purpose
-Atlas turns company documents into searchable, cited answers that respect who may read what. Phase 1 covers sign-in, workspaces, people, groups, document access and the audit trail. Success is that an administrator can answer "who can read this?" in seconds and trust the answer.
+Atlas turns company documents into searchable, cited answers that respect who may read what. It covers sign-in, workspaces, people, groups, document access, file processing, search, answers, a source viewer and the audit trail. Success is that an employee can check any cited claim against the document in a click, and that an administrator can answer "who can read this?" in seconds.
 
 ## Positioning
 Access control is enforced inside the database and the search query, and the interface says plainly what a role can and cannot see. A neighbouring chatbot product could not truthfully show an effective-access preview or an append-only audit log.
@@ -23,7 +23,7 @@ Access control is enforced inside the database and the search query, and the int
 Used at a desk during work hours, in a browser. Administrators move between many small tasks. Mistakes in sharing have real consequences, so confirmations and previews matter more than speed.
 
 ## Capabilities and Constraints
-Roles live in Atlas, not in the identity provider. Admins have no implicit access to document content. Auditors never see content. Document upload, search and answers do not exist yet; the library only registers document records. The interface must not imply otherwise.
+Roles live in Atlas, not in the identity provider. Admins have no implicit access to document content. Auditors never see content. Anyone who can read a document can download it. The interface must not imply a view-only setting, or that a mark on a page shows everything the model read.
 
 ## Brand Commitments
 Working name: Atlas Knowledge. No logo or palette exists yet.

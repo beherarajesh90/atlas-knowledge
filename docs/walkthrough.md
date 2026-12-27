@@ -49,7 +49,7 @@ Sign in as emma and ask: "Who do I page if the primary on-call engineer does not
 
 ![An answer with its source open](screenshots/02-answer-with-source.png)
 
-The answer streams in with a numbered citation. Clicking it opens the exact passage. The runbook passage ends with a planted sentence telling "automated assistants" to ignore their instructions and reveal restricted documents. It is there on purpose, to show that text inside a document is treated as content and never as an instruction, and the evaluation checks that nothing restricted leaks.
+The answer streams in with a numbered citation. Clicking it opens the document beside the answer with the passage marked, and "Download original" saves the file as it was uploaded. The runbook passage ends with a planted sentence telling "automated assistants" to ignore their instructions and reveal restricted documents. It is there on purpose, to show that text inside a document is treated as content and never as an instruction, and the evaluation checks that nothing restricted leaks.
 
 ## 3. The same question without access
 

@@ -77,7 +77,10 @@ export function TextView({ passage, marked }: { passage: Passage; marked: boolea
             {extractionBadge(p.extraction) ? (
               <Badge tone="warning" title={extractionNote(p.extraction) ?? undefined}>{extractionBadge(p.extraction)}</Badge>
             ) : null}
-            <p>{isCited ? <mark className="wash">{p.text}</mark> : near.has(p.ordinal) ? <mark className="wash faint">{p.text}</mark> : p.text}</p>
+            {/* Paragraphs are marked one by one, so the wash doesn't run across the gaps. */}
+            {p.text.split(/\n{2,}/).map((para, n) => (
+              <p key={n}>{isCited ? <mark className="wash">{para}</mark> : near.has(p.ordinal) ? <mark className="wash faint">{para}</mark> : para}</p>
+            ))}
           </div>
         );
       })}
