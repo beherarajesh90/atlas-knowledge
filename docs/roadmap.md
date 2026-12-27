@@ -51,6 +51,8 @@ Version 0.3.3 (built; decision in ADR 0023, `docs/design/0.3.3-context.md`), for
 
 ## Stage 3: Agentic mode (version 0.4.0)
 
+Design (proposed): `docs/design/0.4.0-research-mode.md`.
+
 A mode that plans, searches several times, reads, and combines documents before answering, with a visible trace of its steps.
 
 - A switch in three layers. The server decides whether the mode exists. An admin turns it on per workspace, off by default, with limits on steps, time and spend per question. If both allow it, a switch next to the question box lets each person choose per question.
