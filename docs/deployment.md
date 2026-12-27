@@ -19,6 +19,7 @@ Version 0.2.2 ships a development stack (`docker-compose.yml`). It has been run 
 ## Things to do before you rely on it
 
 - Run `docker compose run --rm migrate` on every upgrade, after a backup (`docs/runbooks/backup-restore-and-reindex.md`), and run the restore drill once against your real backup location.
+- Upgrading to 0.4.0: one database change, applied by the `migrate` service. See "Upgrading to 0.4.0" in the runbook.
 - Upgrading to 0.3.3: run `docker compose exec api python -m atlas.reindex` afterwards. See "Upgrading to 0.3.3" in the runbook.
 - Upgrading to 0.3.2: PDFs need "Process again" to use the new table handling, and the reranker downloads a model at the first question. See "Upgrading to 0.3.2" in the runbook.
 - Upgrading to 0.3.1: the default search engine is now Qdrant. Either rebuild the index into it or stay on OpenSearch, following "Upgrading to 0.3.1" in the runbook.

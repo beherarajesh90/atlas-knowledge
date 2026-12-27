@@ -75,6 +75,14 @@ On 2026-12-23 a wipe and rebuild of the live index took 6 seconds for 48 documen
 
 If you change the embedding model, set a new `ATLAS_INDEX_NAME` first and then rebuild. An index holds vectors from one model, and the API refuses to start using one built by another. The old index can be deleted once the new one is serving.
 
+## Upgrading to 0.4.0
+
+Back up, then `docker compose up -d --build`. The `migrate` service applies one database change (0012) before the API starts. No reindex is needed.
+
+- Research mode is allowed by the server and off in every workspace. An admin turns it on in Settings. `ATLAS_RESEARCH_ENABLED=false` removes it from the server.
+- It sends several times more text to the model per question. With a hosted model, decide that before turning it on. The local model was not measured with it and probably needs a larger `ATLAS_LLM_NUM_CTX`.
+- Downgrading the database deletes researched answers that saved a title without a passage.
+
 ## Upgrading to 0.3.3
 
 Back up, then `docker compose up -d --build`, then `docker compose exec api python -m atlas.reindex`. There is no database change. Search keeps working while it runs, and no `--wipe` is needed.

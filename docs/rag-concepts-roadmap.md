@@ -63,7 +63,7 @@ The notes list it as an option. The recommendation is to leave it out. It earns 
 
 ### 6. Agentic layer
 
-The notes stop before agents, so this part goes beyond them. Once the measured baseline in items 1 to 3 exists, add an optional "research" answer mode that can plan, search several times and combine documents, with every search going through the same permission-filtered path. The test that matters is whether it beats single-shot answering on multi-document questions by enough to justify its time and cost. That needs a stronger model than the local `qwen3.5:4b`.
+The notes stop before agents, so this part goes beyond them. Once the measured baseline in items 1 to 3 exists, add an optional "research" answer mode that can plan, search several times and combine documents, with every search going through the same permission-filtered path. The test that matters is whether it beats single-shot answering on multi-document questions by enough to justify its time and cost. That needs a stronger model than the local `qwen3.5:4b`. Version 0.4.0 built it: it beat single-shot answering on v6 and did not clearly beat one wide search (ADR 0024).
 
 ## Suggested order
 
