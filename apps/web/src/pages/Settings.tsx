@@ -16,6 +16,10 @@ export function SettingsPage() {
   const [describe, setDescribe] = useState(false);
   const [perDay, setPerDay] = useState("200");
   const [confirmed, setConfirmed] = useState(false);
+  const [research, setResearch] = useState(false);
+  const [calls, setCalls] = useState("6");
+  const [seconds, setSeconds] = useState("60");
+  const [tokens, setTokens] = useState("60000");
   useEffect(() => {
     if (!q.data) return;
     setHour(String(q.data.answers_per_user_hour));
@@ -24,6 +28,10 @@ export function SettingsPage() {
     setDescribe(q.data.describe_images);
     setPerDay(String(q.data.describe_images_per_day));
     setConfirmed(false);
+    setResearch(q.data.research_enabled);
+    setCalls(String(q.data.research_max_calls));
+    setSeconds(String(q.data.research_max_seconds));
+    setTokens(String(q.data.research_max_tokens));
   }, [q.data]);
   const save = useMutation({
     mutationFn: () =>
@@ -36,6 +44,10 @@ export function SettingsPage() {
           describe_images: describe,
           describe_images_per_day: Number(perDay),
           confirm_pictures_are_sent: confirmed,
+          research_enabled: research,
+          research_max_calls: Number(calls),
+          research_max_seconds: Number(seconds),
+          research_max_tokens: Number(tokens),
         },
       }),
     onSuccess: (data) => qc.setQueryData(["settings"], data),
@@ -48,7 +60,9 @@ export function SettingsPage() {
   const dayN = Number(day);
   const perDayN = Number(perDay);
   const turningOn = describe && !s.describe_images;
-  const valid = Number.isInteger(perDayN) && perDayN >= 1 && perDayN <= 100000 && (!turningOn || confirmed) && Number.isInteger(hourN) && hourN >= 1 && hourN <= 10000 && Number.isInteger(dayN) && dayN >= 1 && dayN <= 1_000_000;
+  const within = (value: string, low: number, high: number) => Number.isInteger(Number(value)) && Number(value) >= low && Number(value) <= high;
+  const researchValid = within(calls, 1, s.research_ceiling_calls) && within(seconds, 5, s.research_ceiling_seconds) && within(tokens, 15000, s.research_ceiling_tokens);
+  const valid = researchValid && Number.isInteger(perDayN) && perDayN >= 1 && perDayN <= 100000 && (!turningOn || confirmed) && Number.isInteger(hourN) && hourN >= 1 && hourN <= 10000 && Number.isInteger(dayN) && dayN >= 1 && dayN <= 1_000_000;
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -81,6 +95,41 @@ export function SettingsPage() {
             <p className="muted small">The server offers one model. Whoever runs the server can allow more in its configuration.</p>
           ) : null}
         </div>
+        <h2>Research mode</h2>
+        <div className="field">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={research}
+              disabled={!s.research_available}
+              onChange={(e) => setResearch(e.target.checked)}
+              aria-describedby="research-help"
+            />{" "}
+            Let people ask research questions
+          </label>
+          <p id="research-help" className="muted small">
+            {s.research_available
+              ? "The model searches several times before answering. That takes longer, costs more and sends more document text to the model provider. Each person chooses it per question."
+              : "Research mode is turned off on this server, so it cannot be turned on here."}
+          </p>
+        </div>
+        {s.research_available && research ? (
+          <>
+            <div className="field">
+              <label htmlFor="research-calls">Steps per question (up to {s.research_ceiling_calls})</label>
+              <input id="research-calls" inputMode="numeric" value={calls} onChange={(e) => setCalls(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="research-seconds">Seconds of searching per question (5 to {s.research_ceiling_seconds})</label>
+              <input id="research-seconds" inputMode="numeric" value={seconds} onChange={(e) => setSeconds(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="research-tokens">Tokens per question (15000 to {s.research_ceiling_tokens})</label>
+              <input id="research-tokens" inputMode="numeric" value={tokens} onChange={(e) => setTokens(e.target.value)} aria-describedby="research-tokens-help" />
+              <p id="research-tokens-help" className="muted small">This is the spending limit. It includes writing the answer.</p>
+            </div>
+          </>
+        ) : null}
         <h2>Pictures</h2>
         <div className="field">
           <label className="check">

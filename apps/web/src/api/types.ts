@@ -166,6 +166,14 @@ export interface AnswerSource {
   cited: boolean;
 }
 export type MessageStatus = "complete" | "abstained" | "ungrounded" | "failed" | "cancelled";
+export type AnswerMode = "normal" | "research";
+/** One step research mode took. `n` is the source it was about, once the answer is saved. */
+export interface ResearchStep {
+  tool: string;
+  detail: string;
+  found: number | null;
+  n: number | null;
+}
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
@@ -175,6 +183,8 @@ export interface ChatMessage {
   withheld: boolean;
   sources: AnswerSource[];
   feedback: 1 | -1 | null;
+  mode: AnswerMode;
+  trace: ResearchStep[];
 }
 export interface ConversationSummary {
   id: string;
@@ -218,6 +228,7 @@ export interface Usage {
   by_day: { day: string; questions: number; cost_usd: number }[];
   by_model: { model: string; questions: number; cost_usd: number; median_latency_ms: number | null }[];
   by_user: { email: string; questions: number; cost_usd: number }[];
+  by_kind: { kind: string; questions: number; prompt_tokens: number; completion_tokens: number; cost_usd: number }[];
 }
 export interface WorkspaceSettings {
   answers_per_user_hour: number;
@@ -236,6 +247,15 @@ export interface WorkspaceSettings {
   vision_model: string | null;
   vision_where: "local" | "hosted" | null;
   vision_host: string | null;
+  /** The server's switch for research mode, and this workspace's. */
+  research_available: boolean;
+  research_enabled: boolean;
+  research_max_calls: number;
+  research_max_seconds: number;
+  research_max_tokens: number;
+  research_ceiling_calls: number;
+  research_ceiling_seconds: number;
+  research_ceiling_tokens: number;
 }
 export type FeedbackReason = "wrong" | "incomplete" | "wrong_source" | "unclear" | "other";
 export interface FeedbackItem {

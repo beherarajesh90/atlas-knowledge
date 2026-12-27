@@ -300,6 +300,10 @@ tr.row-selected { background: var(--selected); }
 }
 .cite:hover { border-color: var(--accent); }
 .cite.static { cursor: default; flex: none; }
+.trace { margin-top: var(--s2); }
+.trace-list { margin: var(--s1) 0 0; padding-left: 1.4em; display: grid; gap: 2px; color: var(--muted); font-size: 0.857rem; overflow-wrap: anywhere; }
+.research-toggle { margin-top: var(--s1); }
+.research-toggle .small { display: inline; margin: 0; }
 .sources { margin-top: var(--s3); display: grid; gap: var(--s2); }
 .sources-label { font-size: 0.857rem; font-weight: 620; color: var(--muted); }
 .source-list { list-style: none; margin: var(--s1) 0 0; padding: 0; display: grid; gap: var(--s1); }

@@ -1,7 +1,7 @@
 import { ApiError, authHeaders, problemToError } from "./client";
 import { signOutLocal } from "../auth/auth";
 import { parseBlock, type Block } from "./sse";
-import type { AnswerSource, MessageStatus } from "./types";
+import type { AnswerMode, AnswerSource, MessageStatus, ResearchStep } from "./types";
 
 export interface DoneEvent {
   message_id: string;
@@ -16,6 +16,7 @@ export interface StreamHandlers {
   onMeta: (conversationId: string) => void;
   onSources: (sources: AnswerSource[]) => void;
   onStatus: (state: string) => void;
+  onStep: (step: ResearchStep) => void;
   onDelta: (text: string) => void;
   onDone: (done: DoneEvent) => void;
   onError: (code: string, message: string) => void;
@@ -25,7 +26,7 @@ export interface StreamHandlers {
  * send a POST body, the bearer token or the workspace header. Aborting stops the request, and the
  * server records the answer as cancelled. */
 export async function streamAnswer(
-  body: { question: string; conversation_id?: string },
+  body: { question: string; conversation_id?: string; mode?: AnswerMode },
   h: StreamHandlers,
   signal: AbortSignal,
 ): Promise<void> {
@@ -60,6 +61,9 @@ export async function streamAnswer(
         break;
       case "status":
         h.onStatus(d.state as string);
+        break;
+      case "step":
+        h.onStep({ ...(d as unknown as ResearchStep), n: null });
         break;
       case "delta":
         h.onDelta(d.text as string);

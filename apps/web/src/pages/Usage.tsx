@@ -88,6 +88,27 @@ export function UsagePage() {
           ) : null}
           <h3>Questions per day</h3>
           <DayBars days={q.data.by_day} />
+          {q.data.by_kind.some((k) => k.kind === "research") ? (
+            <>
+              <h3>Normal and research questions</h3>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Mode</th><th className="r">Questions</th><th className="r">Tokens in</th><th className="r">Tokens out</th><th className="r">Cost</th></tr></thead>
+                  <tbody>
+                    {q.data.by_kind.map((k) => (
+                      <tr key={k.kind}>
+                        <td>{k.kind === "research" ? "Research" : "Normal"}</td>
+                        <td className="r num">{k.questions}</td>
+                        <td className="r num">{k.prompt_tokens.toLocaleString()}</td>
+                        <td className="r num">{k.completion_tokens.toLocaleString()}</td>
+                        <td className="r num">{money(k.cost_usd)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : null}
           <h3>By model</h3>
           <div className="table-wrap">
             <table>

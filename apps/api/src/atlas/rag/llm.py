@@ -112,6 +112,8 @@ class FakeLLM:
         self.calls.append(list(messages))
         self.tools.append(list(tools))
         reply = self._reply(messages)
+        if tools and self._reply is _quote_first_passage:
+            reply = _one_search(messages)
         calls, text = (reply, "") if isinstance(reply, list) else ([], reply)
         for call in calls:
             if self._delay:
@@ -140,6 +142,15 @@ def _quote_first_passage(messages: list[ChatMessage]) -> str:
     lines = [x.strip() for x in body[marker + 3 :].strip().splitlines() if x.strip()]
     line = lines[1] if len(lines) > 1 else lines[0]  # the first line is the title
     return f"{line[:200]} [1]"
+
+
+def _one_search(messages: list[ChatMessage]) -> str | list[ToolCall]:
+    """Default fake in research mode: searches the question once, then is done, so that the whole
+    path can be exercised without a model."""
+    if any(m.role == "tool" for m in messages):
+        return "DONE"
+    asked = messages[-1].content.partition("<question>")[2].partition("</question>")[0].strip()
+    return [ToolCall("fake-1", "search", json.dumps({"query": asked}))]
 
 
 class _Timeouts:

@@ -254,6 +254,11 @@ async def test_nothing_is_sent_to_langsmith_even_when_the_environment_asks_for_i
         server.shutdown()
 
 
+async def test_the_default_fake_model_searches_once_so_the_path_can_be_tried_without_a_model() -> None:
+    outcome, _ = await run(FakeLLM(), StubTools())
+    assert outcome.trace == [Step("search", "Who?", 0)] and not outcome.failed
+
+
 def test_the_answer_keeps_every_step_of_a_chain_and_drops_surrounding_text_first() -> None:
     def sized(name: str, chars: int, wide: int = 0) -> Source:
         return passage(name, "x" * chars, "y" * wide if wide else None)

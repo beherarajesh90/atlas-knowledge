@@ -4,9 +4,10 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type R
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import { streamAnswer } from "../api/stream";
-import type { AnswerSource, ChatMessage, ConversationDetail, ConversationPage, FeedbackReason, Passage } from "../api/types";
+import type { AnswerSource, ChatMessage, ConversationDetail, ConversationPage, FeedbackReason, Passage, ResearchStep } from "../api/types";
 import { Banner, Button, ErrorState, Loading, PageHeader, PermissionDenied, errorText, formatDate } from "../components/ui";
 import { extractionNote } from "../lib/formats";
+import { describeStep } from "../lib/trace";
 import { useWorkspace } from "../workspace/WorkspaceContext";
 
 /** What is shown while an answer is still being written. */
@@ -14,7 +15,8 @@ interface Live {
   question: string;
   sources: AnswerSource[];
   text: string;
-  phase: "searching" | "writing";
+  phase: "searching" | "researching" | "writing";
+  steps: ResearchStep[];
 }
 
 /** A problem that stopped the answer. The server also keeps a short failed message in the
@@ -90,6 +92,24 @@ function Sources({ sources, selected, onPick }: { sources: AnswerSource[]; selec
         </details>
       ) : null}
     </div>
+  );
+}
+
+function Steps({ steps }: { steps: ResearchStep[] }) {
+  return (
+    <ol className="trace-list">
+      {steps.map((s, i) => <li key={i}>{describeStep(s)}</li>)}
+    </ol>
+  );
+}
+
+/** How a researched answer was put together, under the answer. */
+function Trace({ steps }: { steps: ResearchStep[] }) {
+  return (
+    <details className="trace">
+      <summary className="muted small">Researched in {steps.length} {steps.length === 1 ? "step" : "steps"}</summary>
+      <Steps steps={steps} />
+    </details>
   );
 }
 
@@ -360,6 +380,14 @@ export function AskPage() {
   const baseCount = useRef(0);
   // The conversation the answer in progress belongs to (undefined until the server names it).
   const liveFor = useRef<string | undefined>(undefined);
+  // Research is chosen per question and starts off. The server says whether it can be offered.
+  const [research, setResearch] = useState(false);
+  const options = useQuery({
+    queryKey: ["answer-options", current.tenant_id],
+    queryFn: () => api<{ research: boolean }>("/answers/options"),
+    enabled: role !== "auditor",
+  });
+  const canResearch = options.data?.research === true;
 
   const convo = useQuery({
     queryKey: ["conversation", conversationId],
@@ -385,7 +413,7 @@ export function AskPage() {
   }, [conversationId]);
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [live?.text, live?.phase, convo.data?.messages.length]);
+  }, [live?.text, live?.phase, live?.steps.length, convo.data?.messages.length]);
 
   if (role === "auditor") return <PermissionDenied what="questions about document content" />;
 
@@ -397,7 +425,7 @@ export function AskPage() {
     liveFor.current = idRef.current;
     baseCount.current = convo.data?.messages.length ?? 0;
     setNotice(null);
-    setLive({ question, sources: [], text: "", phase: "searching" });
+    setLive({ question, sources: [], text: "", phase: "searching", steps: [] });
     setAnnounce("Searching your documents");
     let newId = idRef.current;
     const fail = (code: string, message: string) => {
@@ -406,7 +434,7 @@ export function AskPage() {
     };
     try {
       await streamAnswer(
-        { question, conversation_id: idRef.current },
+        { question, conversation_id: idRef.current, mode: research && canResearch ? "research" : "normal" },
         {
           onMeta: (id) => {
             newId = id;
@@ -414,9 +442,14 @@ export function AskPage() {
             if (!idRef.current) nav(`/ask/${id}`, { replace: true });
           },
           onSources: (sources) => setLive((l) => (l ? { ...l, sources } : l)),
-          onStatus: () => {
-            setLive((l) => (l ? { ...l, phase: "writing" } : l));
-            setAnnounce("Writing the answer");
+          onStatus: (state) => {
+            const researching = state === "researching";
+            setLive((l) => (l ? { ...l, phase: researching ? "researching" : "writing" } : l));
+            setAnnounce(researching ? "Researching" : "Writing the answer");
+          },
+          onStep: (step) => {
+            setLive((l) => (l ? { ...l, steps: [...l.steps, step] } : l));
+            setAnnounce(describeStep(step));
           },
           onDelta: (text) => setLive((l) => (l ? { ...l, text: l.text + text } : l)),
           onDone: () => setAnnounce("Answer ready"),
@@ -500,6 +533,7 @@ export function AskPage() {
                     ) : (
                       <>
                         <AssistantMessage m={m} selected={selected?.chunk_id ?? null} onPick={setSelected} />
+                        {!m.withheld && m.trace.length > 0 ? <Trace steps={m.trace} /> : null}
                         {conversationId && !m.withheld && ["complete", "ungrounded", "abstained"].includes(m.status) ? (
                           <Feedback m={m} conversationId={conversationId} />
                         ) : null}
@@ -520,9 +554,10 @@ export function AskPage() {
                       ) : (
                         <p className="muted pending">
                           <span className="spinner" aria-hidden="true" />
-                          {live.phase === "searching" ? "Searching your documents…" : "Reading the passages…"}
+                          {live.phase === "searching" ? "Searching your documents…" : live.phase === "researching" ? "Researching…" : "Reading the passages…"}
                         </p>
                       )}
+                      {live.steps.length > 0 ? <Steps steps={live.steps} /> : null}
                       {live.sources.length > 0 ? (
                         <Sources sources={live.sources.map((s) => ({ ...s, cited: new RegExp(`\\[${s.n}\\]`).test(live.text) }))} selected={selected?.chunk_id ?? null} onPick={setSelected} />
                       ) : null}
@@ -554,6 +589,12 @@ export function AskPage() {
                 placeholder={`Ask a question in ${current.name}`}
               />
               <span className="muted small">Enter to send, Shift and Enter for a new line.</span>
+              {canResearch ? (
+                <label className="check research-toggle">
+                  <input type="checkbox" checked={research} disabled={busy} onChange={(e) => setResearch(e.target.checked)} />{" "}
+                  <span>Research <span className="muted small">searches several times before answering, so it takes longer</span></span>
+                </label>
+              ) : null}
             </div>
             {busy ? (
               <Button onClick={stop}><Square size={14} aria-hidden="true" /> Stop</Button>
