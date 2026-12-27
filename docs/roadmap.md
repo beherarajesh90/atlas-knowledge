@@ -65,7 +65,9 @@ A mode that plans, searches several times, reads, and combines documents before 
 - Agentic answers are counted separately in usage and the audit log.
 - Evaluation against the improved single-shot baseline on multi-document cases, reporting pass rate, time and cost. It needs a stronger hosted model than the local 4B one, so a hosted route returns for this stage.
 
-## Stage 4: Trust and product features (version 0.5.0)
+## Stage 4: Trust and product features (versions 0.5.0 to 0.5.3)
+
+Five features that barely depend on each other, so each is designed and released on its own: the source viewer in 0.5.0, collections and scoped questions in 0.5.1, certified answers with document freshness in 0.5.2, and the feedback loop in 0.5.3.
 
 - Source viewer: click a citation and the original opens at the right page with the passage highlighted.
 - Collections and scoped questions: tag documents into collections and ask within one or more of them, or within a single document.
