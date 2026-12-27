@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, apiBytes } from "../api/client";
 import type { ExtractedText, Passage } from "../api/types";
 import { Banner, Button, errorText } from "../components/ui";
@@ -9,6 +9,9 @@ import { saveBytes } from "../lib/save";
 import { TableView } from "./TableView";
 import { REPLACED, TextView } from "./TextView";
 import type { ViewerTarget } from "./useViewer";
+
+// PDF.js is large, so it is fetched the first time a PDF is opened.
+const PdfView = lazy(() => import("./PdfView"));
 
 interface Props {
   target: ViewerTarget;
@@ -50,7 +53,7 @@ export function Viewer({ target, onOpen, onClose, sheet }: Props) {
   const file = useQuery({
     queryKey: ["viewer-file", passage?.document_id, passage?.version_id],
     queryFn: () => apiBytes(fileUrl(passage!)),
-    enabled: kind === "image",
+    enabled: kind === "image" || kind === "pdf",
     staleTime: Infinity,
     gcTime: 0,
     retry: false,
@@ -59,6 +62,10 @@ export function Viewer({ target, onOpen, onClose, sheet }: Props) {
     mutationFn: async (p: Passage) => saveBytes(await apiBytes(fileUrl(p)), p.filename ?? "document"),
     gcTime: 0,
   });
+
+  const [missed, setMissed] = useState<string | null>(null);
+  // The file that PDF.js could not open or draw.
+  const [undrawable, setUndrawable] = useState<string | null>(null);
 
   // Focus moves in when the viewer opens and back to where it was when it closes.
   const root = useRef<HTMLElement>(null);
@@ -105,7 +112,12 @@ export function Viewer({ target, onOpen, onClose, sheet }: Props) {
       {download.isError && passage ? <Banner tone="danger">{errorText(download.error)}</Banner> : null}
 
       {passage && marked ? (
-        <details className="viewer-quote" key={passage.chunk_id}>
+        <details
+          className="viewer-quote"
+          key={passage.chunk_id}
+          // Open where the page can't show the words itself.
+          open={(kind === "pdf" && (Boolean(passage.extraction) || missed === passage.chunk_id)) || undefined}
+        >
           <summary className="small">Passage text</summary>
           {extractionNote(passage.extraction) ? <p className="small muted">{extractionNote(passage.extraction)}</p> : null}
           <blockquote>{passage.text}</blockquote>
@@ -118,10 +130,30 @@ export function Viewer({ target, onOpen, onClose, sheet }: Props) {
         ) : !passage ? (
           <Placeholder />
         ) : (
-          <Shown key={passage.chunk_id}>
+          // A PDF stays loaded while stepping between its passages.
+          <Shown key={kind === "pdf" ? passage.version_id : passage.chunk_id}>
             {kind === "image" ? <Picture title={passage.document_title} mime={passage.mime_type} bytes={file.data} failed={file.isError} /> : null}
             {extractionNote(passage.extraction) ? <Banner tone="warning">{extractionNote(passage.extraction)}</Banner> : null}
-            {kind === "table" ? <TableView passage={passage} marked={marked} /> : <TextView passage={passage} marked={marked} />}
+            {kind === "pdf" ? (
+              file.isError || undrawable === passage.version_id ? (
+                <>
+                  <Banner tone="warning">
+                    {file.isError ? `The file couldn't be fetched (${errorText(file.error)}).` : "This PDF couldn't be drawn."} Here is the text Atlas read.
+                  </Banner>
+                  <TextView passage={passage} marked={marked} />
+                </>
+              ) : !file.data ? (
+                <Placeholder />
+              ) : (
+                <Suspense fallback={<Placeholder />}>
+                  <PdfView bytes={file.data} passage={passage} marked={marked} onMiss={setMissed} onFail={() => setUndrawable(passage.version_id)} />
+                </Suspense>
+              )
+            ) : kind === "table" ? (
+              <TableView passage={passage} marked={marked} />
+            ) : (
+              <TextView passage={passage} marked={marked} />
+            )}
           </Shown>
         )}
       </div>

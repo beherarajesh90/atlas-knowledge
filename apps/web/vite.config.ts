@@ -1,9 +1,10 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import pdfjsAssets from "./vite-pdfjs.mjs";
 
 // The dev server proxies API calls so the browser sees one origin and the API needs no CORS.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), pdfjsAssets()],
   server: {
     port: 5173,
     strictPort: true,

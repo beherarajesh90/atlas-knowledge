@@ -438,3 +438,23 @@ mark.wash.faint { background: var(--mark-faint); box-shadow: 0 0 0 3px var(--mar
 .viewer-table tr.cited, .viewer-table tr.cited:hover { background: var(--mark); }
 .viewer-table tr.cited td { font-weight: 600; }
 .viewer-table tbody tr:last-child th { border-bottom: 0; }
+.viewer-body:has(> .viewer-shown > .pdf) { background: var(--desk); padding-top: 0; }
+.pdf-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) 0; background: var(--desk); }
+.pdf-bar-gap { flex: 1; }
+.pdf-page { overflow-x: auto; padding: var(--s2) 0 var(--s4); }
+.pdf-sheet { position: relative; margin: 0 auto; background: #fff; box-shadow: 0 1px 2px rgb(16 24 40 / .08), 0 8px 24px rgb(16 24 40 / .10); --scale-round-x: 1px; --scale-round-y: 1px; }
+.pdf-sheet canvas { display: block; width: 100%; height: 100%; }
+/* The words over the drawn page, placed by PDF.js so they can be selected, copied and marked. */
+.textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0; forced-color-adjust: none; -webkit-text-size-adjust: none; text-size-adjust: none; --min-font-size: 1; }
+.textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+.textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) { --font-height: 0; --scale-x: 1; --rotate: 0deg; font-size: calc(var(--total-scale-factor) * var(--font-height)); transform: rotate(var(--rotate)) scaleX(var(--scale-x)); }
+.textLayer .markedContent { display: contents; }
+.textLayer[data-main-rotation="90"] { transform: rotate(90deg) translateY(-100%); }
+.textLayer[data-main-rotation="180"] { transform: rotate(180deg) translate(-100%, -100%); }
+.textLayer[data-main-rotation="270"] { transform: rotate(270deg) translateX(-100%); }
+.textLayer ::selection { background: rgb(15 118 110 / .3); color: transparent; }
+.pdf-sheet .textLayer { mix-blend-mode: multiply; }
+.textLayer mark { color: transparent; padding: 0; border-radius: 2px; background: var(--mark); animation: wash-in 700ms var(--ease); }
+.textLayer mark.near { background: var(--mark-faint); animation: none; }
+@keyframes wash-in { from { background-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .textLayer mark { animation: none; } }

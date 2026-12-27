@@ -31,7 +31,8 @@ export function extractionBadge(extraction: string | null | undefined): string |
 }
 
 /** How the viewer draws a file. Everything not listed is shown as the text Atlas read. */
-export function viewerKind(mime: string): "image" | "table" | "text" {
+export function viewerKind(mime: string): "pdf" | "image" | "table" | "text" {
+  if (mime === "application/pdf") return "pdf";
   if (["image/png", "image/jpeg", "image/webp"].includes(mime)) return "image";
   if (mime === "text/csv" || mime === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") return "table";
   return "text";
