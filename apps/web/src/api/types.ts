@@ -329,3 +329,11 @@ export interface EvalCase {
 export interface EvalRunDetail extends EvalRun {
   cases: EvalCase[];
 }
+/** The rows of a spreadsheet around one passage. */
+export interface SheetRows {
+  sheet: string;
+  columns: string[];
+  rows: { number: number; cells: string[]; cited: boolean }[];
+  more_before: boolean;
+  more_after: boolean;
+}

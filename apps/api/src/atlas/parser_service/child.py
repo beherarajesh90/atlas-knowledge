@@ -1,7 +1,8 @@
 """One file, one process. Reads a header line and the file bytes from stdin, writes JSON to stdout.
 
-The header's `op` is "text" (the cheap first pass), "ocr" (recognise the listed pages) or
-"pictures" (find the pictures a vision model may describe).
+The header's `op` is "text" (the cheap first pass), "ocr" (recognise the listed pages),
+"pictures" (find the pictures a vision model may describe) or "tables" (the rows of a
+spreadsheet, for the source viewer).
 
 The process exists for a single file and is gone afterwards, so nothing one customer's file does
 (a leaked allocation, a poisoned module global) can reach the next file. Memory, CPU time and file
@@ -44,6 +45,7 @@ def main() -> int:
 
     from atlas.ingestion.parsers import ParseError, pictures_of, read_scans, text_pass
     from atlas.ingestion.parsers.base import Section
+    from atlas.ingestion.parsers.tables import tables_of
 
     def encode(sections: list[Section]) -> list[dict[str, Any]]:
         return [
@@ -61,6 +63,8 @@ def main() -> int:
                 ],
                 "notes": notes,
             }
+        elif header.get("op") == "tables":
+            out = {"tables": tables_of(header["mime"], data)}
         elif header.get("op") == "ocr":
             sections, notes = read_scans(header["mime"], data, list(header["pages"]))
             out = {"sections": encode(sections), "notes": notes}

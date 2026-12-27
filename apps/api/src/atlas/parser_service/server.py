@@ -38,7 +38,7 @@ OCR_MEMORY_MB = 4096
 OCR_CPU_SECONDS = 120
 MAX_PAGES_PER_REQUEST = 10
 BUSY_SECONDS = 5.0
-OPS = {"/parse": "text", "/ocr": "ocr", "/pictures": "pictures"}
+OPS = {"/parse": "text", "/ocr": "ocr", "/pictures": "pictures", "/tables": "tables"}
 CHILD_COMMAND = [sys.executable, "-m", "atlas.parser_service.child"]
 
 
@@ -124,7 +124,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"error": {"code": "not_found", "message": "Not found."}})
 
     def do_POST(self) -> None:
-        if self.path not in ("/parse", "/ocr", "/pictures"):
+        if self.path not in OPS:
             self._send(404, {"error": {"code": "not_found", "message": "Not found."}})
             return
         length = self.headers.get("Content-Length", "")
@@ -147,7 +147,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400, {"error": {"code": "bad_request", "message": "Too many pages."}})
                 return
         data = self.rfile.read(int(length))
-        slots = self.slots if self.path == "/parse" else self.ocr_slots
+        slots = self.slots if self.path in ("/parse", "/tables") else self.ocr_slots
         # Waiting for a slot is bounded: a caller that is told "busy" asks again, which is cheaper
         # than a connection that sits until the caller gives up while the work still runs.
         if not slots.acquire(timeout=BUSY_SECONDS):

@@ -3,6 +3,7 @@
 import io
 import re
 import zipfile
+from collections.abc import Iterator
 
 from atlas.ingestion.parsers.base import (
     ParseError,
@@ -76,21 +77,27 @@ def parse_docx(data: bytes) -> list[Section]:
         raise ParseError("corrupt_file", "The DOCX could not be read.") from exc
 
 
-def parse_xlsx(data: bytes) -> list[Section]:
+def visible_sheets(data: bytes) -> Iterator[tuple[str, Iterator[list[str]]]]:
+    """Each sheet a reader of the workbook would see, as its name and rows of text."""
     from openpyxl import load_workbook
 
+    zip_names(data, "XLSX")
+    wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     try:
-        zip_names(data, "XLSX")
-        wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+        for ws in wb.worksheets:
+            if ws.sheet_state != "visible":
+                continue
+            rows = ([cell_text(c) for c in row] for row in ws.iter_rows(values_only=True))
+            yield f"Sheet {ws.title}", rows
+    finally:
+        wb.close()
+
+
+def parse_xlsx(data: bytes) -> list[Section]:
+    try:
         sections: list[Section] = []
-        try:
-            for ws in wb.worksheets:
-                if ws.sheet_state != "visible":
-                    continue
-                rows = ([cell_text(c) for c in row] for row in ws.iter_rows(values_only=True))
-                sections.extend(table_sections(f"Sheet {ws.title}", rows))
-        finally:
-            wb.close()
+        for name, rows in visible_sheets(data):
+            sections.extend(table_sections(name, rows))
         return sections
     except ParseError:
         raise

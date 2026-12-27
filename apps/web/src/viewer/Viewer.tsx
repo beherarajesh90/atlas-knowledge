@@ -6,6 +6,7 @@ import type { ExtractedText, Passage } from "../api/types";
 import { Banner, Button, errorText } from "../components/ui";
 import { extractionNote, positionLabel, viewerKind } from "../lib/formats";
 import { saveBytes } from "../lib/save";
+import { TableView } from "./TableView";
 import { REPLACED, TextView } from "./TextView";
 import type { ViewerTarget } from "./useViewer";
 
@@ -120,7 +121,7 @@ export function Viewer({ target, onOpen, onClose, sheet }: Props) {
           <Shown key={passage.chunk_id}>
             {kind === "image" ? <Picture title={passage.document_title} mime={passage.mime_type} bytes={file.data} failed={file.isError} /> : null}
             {extractionNote(passage.extraction) ? <Banner tone="warning">{extractionNote(passage.extraction)}</Banner> : null}
-            <TextView passage={passage} marked={marked} />
+            {kind === "table" ? <TableView passage={passage} marked={marked} /> : <TextView passage={passage} marked={marked} />}
           </Shown>
         )}
       </div>

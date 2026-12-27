@@ -10,6 +10,11 @@ class ObjectMissing(KeyError):
     """Nothing is stored under this key."""
 
 
+def rows_key(storage_key: str) -> str:
+    """Where a spreadsheet's rows are kept, beside its original."""
+    return f"{storage_key.rsplit('/', 1)[0]}/tables.json"
+
+
 class ObjectStore(Protocol):
     async def put(self, key: str, data: bytes, content_type: str) -> None: ...
     async def get(self, key: str) -> bytes: ...

@@ -33,6 +33,7 @@ from atlas.ingestion.parsers import (
 )
 from atlas.ingestion.parsers.base import OCR_BATCH, describe_pages
 from atlas.ingestion.parsers.ocr import IMAGE_MIMES
+from atlas.ingestion.parsers.tables import tables_of
 
 CRASH_RETRIES = 2
 _TRANSIENT = {"parser_timeout", "parser_crashed"}
@@ -237,3 +238,42 @@ async def extract_pictures(
     except (KeyError, TypeError, ValueError) as exc:
         raise ParserUnavailable("bad_response") from exc
     return pictures, [str(n) for n in body.get("notes", [])]
+
+
+async def read_tables(
+    settings: Settings,
+    mime: str,
+    data: bytes,
+    filename: str | None,
+    *,
+    client: httpx.AsyncClient | None = None,
+    progress: Progress | None = None,
+    deadline: float | None = None,
+) -> list[dict[str, Any]]:
+    """The rows of a spreadsheet, for the source viewer. The caller carries on without them."""
+    if settings.parser_mode == "inprocess":
+        return tables_of(mime, data)
+    base = {"X-Atlas-Mime": mime, "X-Atlas-Filename": quote(filename or "", safe="")}
+    own = client is None
+    http = client or httpx.AsyncClient(
+        base_url=settings.parser_url, timeout=settings.parser_request_seconds, trust_env=False
+    )
+    try:
+        body = await _call(
+            http,
+            settings,
+            "/tables",
+            data,
+            base,
+            timeout=settings.parser_request_seconds,
+            timeout_retries=0,
+            crash_retries=0,
+            clock=_Clock(),
+            progress=progress,
+            key="tables",
+            deadline=deadline,
+        )
+    finally:
+        if own:
+            await http.aclose()
+    return list(body["tables"])

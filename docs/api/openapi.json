@@ -1862,6 +1862,32 @@
         "title": "RoleIn",
         "type": "object"
       },
+      "RowOut": {
+        "properties": {
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "cited": {
+            "title": "Cited",
+            "type": "boolean"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "cells",
+          "cited"
+        ],
+        "title": "RowOut",
+        "type": "object"
+      },
       "SearchIn": {
         "properties": {
           "limit": {
@@ -2293,6 +2319,45 @@
           "detail"
         ],
         "title": "StepOut",
+        "type": "object"
+      },
+      "TableOut": {
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "more_after": {
+            "title": "More After",
+            "type": "boolean"
+          },
+          "more_before": {
+            "title": "More Before",
+            "type": "boolean"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet",
+          "columns",
+          "rows",
+          "more_before",
+          "more_after"
+        ],
+        "title": "TableOut",
         "type": "object"
       },
       "UploadOut": {
@@ -6345,6 +6410,95 @@
         "summary": "Open Source",
         "tags": [
           "answers"
+        ]
+      }
+    },
+    "/api/v1/sources/{chunk_id}/table": {
+      "get": {
+        "description": "The rows a spreadsheet passage was written from, with some on either side. 404 also when\nthe file has no saved rows, and the passage text is shown instead.",
+        "operationId": "source_table_api_v1_sources__chunk_id__table_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chunk_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Chunk Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 500,
+              "minimum": 0,
+              "title": "Before",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 500,
+              "minimum": 0,
+              "title": "After",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Source Table",
+        "tags": [
+          "viewer"
         ]
       }
     },

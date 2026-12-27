@@ -3,12 +3,17 @@
 The file route is the first way an original leaves Atlas, so most of this is about who is refused.
 """
 
+import io
+import re
 import uuid
 
+import openpyxl
 import pytest
 from sqlalchemy import text
 
 from atlas.db.session import request_session
+from atlas.ingestion.parser_client import ParserUnavailable
+from atlas.ingestion.parsers import XLSX_MIME
 from helpers import add_member, make_workspace
 from test_ingestion_api import ingest, upload
 from test_parsing import minimal_pdf
@@ -302,3 +307,125 @@ async def test_results_and_answer_sources_say_what_a_position_is(engine, runtime
     t = org["tenant"]
     found = (await org["kim"].call("POST", "/search", t, json={"query": "leave"})).json()
     assert [h["locator"] for h in found["hits"]] == ["slide"] * len(found["hits"]) != []
+
+
+# -- spreadsheet rows ----------------------------------------------------------------------------
+
+
+def workbook_bytes() -> bytes:
+    """A sheet with a blank row in it, and a hidden sheet."""
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.title = "Q1"
+    sheet.append(["Region", "Units", None])
+    for n in range(2, 62):
+        sheet.append([] if n == 5 else [f"Region {n}", n * 10, None])
+    secret = book.create_sheet("Salaries")
+    secret.append(["Name", "Pay"])
+    secret.append(["Someone", 99999])
+    secret.sheet_state = "hidden"
+    out = io.BytesIO()
+    book.save(out)
+    return out.getvalue()
+
+
+async def table_of(who, tenant, chunk, **params):  # type: ignore[no-untyped-def]
+    return await who.call("GET", f"/sources/{chunk}/table", tenant, params=params)
+
+
+def cited_rows(passage_text: str) -> list[int]:
+    return [int(n) for n in re.findall(r"^Row (\d+):", passage_text, re.M)]
+
+
+async def test_a_passage_from_a_sheet_comes_with_its_rows(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    body = await ready(engine, runtime, org, "sales.xlsx", workbook_bytes())
+    passage = (await passages(org["kim"], t, body))["passages"][1]
+    resp = await table_of(org["kim"], t, passage["chunk_id"])
+    assert resp.status_code == 200, resp.text
+    out = resp.json()
+    assert out["sheet"] == "Sheet Q1" and out["columns"] == ["Region", "Units"]
+    want = cited_rows(passage["text"])
+    assert [r["number"] for r in out["rows"] if r["cited"]] == want
+    assert all(r["cells"] == [f"Region {r['number']}", str(r["number"] * 10)] for r in out["rows"])
+    assert out["more_before"] == (out["rows"][0]["number"] > 2)
+    assert out["more_after"] == (out["rows"][-1]["number"] < 61)
+    assert 5 not in [r["number"] for r in out["rows"]]  # the blank row
+
+
+async def test_more_rows_can_be_asked_for(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    body = await ready(engine, runtime, org, "sales.xlsx", workbook_bytes())
+    chunk = (await passages(org["kim"], t, body))["passages"][0]["chunk_id"]
+    near = (await table_of(org["kim"], t, chunk, before=0, after=0)).json()["rows"]
+    assert all(r["cited"] for r in near)
+    wide = (await table_of(org["kim"], t, chunk, before=500, after=500)).json()
+    assert len(wide["rows"]) == 59 and not wide["more_before"] and not wide["more_after"]
+    assert (await table_of(org["kim"], t, chunk, after=501)).status_code == 422
+
+
+async def test_csv_rows_are_numbered_as_in_the_passages(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    data = b"Region;Units\n\nNorth;1\n\nSouth;2\n"
+    body = await ready(engine, runtime, org, "sales.csv", data)
+    passage = (await passages(org["kim"], t, body))["passages"][0]
+    out = (await table_of(org["kim"], t, passage["chunk_id"])).json()
+    assert out["sheet"] == "Table"
+    assert [r["number"] for r in out["rows"]] == cited_rows(passage["text"])
+    assert [r["cells"] for r in out["rows"]] == [["North", "1"], ["South", "2"]]
+
+
+async def test_a_hidden_sheet_is_not_saved(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    await ready(engine, runtime, org, "sales.xlsx", workbook_bytes())
+    saved = [v for k, v in runtime.store.objects.items() if k.endswith("/tables.json")]
+    assert len(saved) == 1 and b"Salaries" not in saved[0] and b"99999" not in saved[0]
+
+
+@pytest.mark.parametrize("who", ["emma", "alice", "audrey"])
+async def test_rows_are_refused_like_the_passage(engine, runtime, org, who) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    body = await ready(engine, runtime, org, "sales.xlsx", workbook_bytes())
+    chunk = (await passages(org["kim"], t, body))["passages"][0]["chunk_id"]
+    resp = await table_of(org[who], t, chunk)
+    assert resp.status_code == 404 and "Region 2" not in resp.text
+
+
+async def test_a_file_without_saved_rows_says_so(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    """A document, and a spreadsheet processed before rows were saved."""
+    t = org["tenant"]
+    doc = await ready(engine, runtime, org)
+    chunk = (await passages(org["kim"], t, doc))["passages"][0]["chunk_id"]
+    assert (await table_of(org["kim"], t, chunk)).status_code == 404
+    sheet = await ready(engine, runtime, org, "sales.xlsx", workbook_bytes())
+    chunk = (await passages(org["kim"], t, sheet))["passages"][0]["chunk_id"]
+    for key in [k for k in runtime.store.objects if k.endswith("/tables.json")]:
+        del runtime.store.objects[key]
+    assert (await table_of(org["kim"], t, chunk)).status_code == 404
+
+
+async def test_failing_to_read_rows_does_not_fail_the_upload(  # type: ignore[no-untyped-def]
+    engine, runtime, org, monkeypatch
+) -> None:
+    async def broken(*args: object, **kwargs: object) -> list[object]:
+        raise ParserUnavailable("busy")
+
+    monkeypatch.setattr("atlas.ingestion.pipeline.read_tables", broken)
+    body = await ready(engine, runtime, org, "sales.xlsx", workbook_bytes())
+    assert not any(k.endswith("/tables.json") for k in runtime.store.objects)
+    assert (await passages(org["kim"], org["tenant"], body))["total"] > 0
+
+
+async def test_the_parser_service_reads_the_same_rows() -> None:
+    from atlas.ingestion.parsers.tables import tables_of
+    from atlas.parser_service.server import run_child
+
+    data = workbook_bytes()
+    status, body = run_child(XLSX_MIME, "sales.xlsx", data, op="tables")
+    assert status == 200 and body["tables"] == tables_of(XLSX_MIME, data)
+
+
+def test_a_very_large_sheet_is_left_out(monkeypatch: pytest.MonkeyPatch) -> None:
+    from atlas.ingestion.parsers import tables
+
+    monkeypatch.setattr(tables, "MAX_CELLS", 10)
+    assert tables.tables_of(XLSX_MIME, workbook_bytes()) == []

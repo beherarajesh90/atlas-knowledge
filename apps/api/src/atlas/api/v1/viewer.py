@@ -1,11 +1,14 @@
-"""The original files behind cited passages.
+"""The original files behind cited passages, and the rows behind spreadsheet passages.
 
 No database connection is held while a file is read from storage: a file can be 20 MB and the pool
 is small. Permission is checked in one short transaction, the bytes are read, and a second
 transaction checks again and records who got them.
 """
 
+import asyncio
+import json
 import math
+import re
 import time
 import uuid
 from collections import deque
@@ -14,6 +17,7 @@ from urllib.parse import quote
 
 import structlog
 from fastapi import APIRouter, Depends, Query, Response
+from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
@@ -25,7 +29,7 @@ from atlas.authz.membership import may_read_content
 from atlas.db.session import request_session
 from atlas.errors import ProblemError, not_found
 from atlas.ingestion.runtime import Runtime
-from atlas.ingestion.storage import ObjectMissing
+from atlas.ingestion.storage import ObjectMissing, rows_key
 
 router = APIRouter(tags=["viewer"])
 log = structlog.get_logger()
@@ -135,3 +139,88 @@ async def original_file(
         else "application/octet-stream",
         headers={"content-disposition": _attachment(found[1])},
     )
+
+
+class RowOut(BaseModel):
+    number: int
+    cells: list[str]
+    cited: bool
+
+
+class TableOut(BaseModel):
+    sheet: str
+    columns: list[str]
+    rows: list[RowOut]
+    more_before: bool
+    more_after: bool
+
+
+# The heading a spreadsheet passage is stored under, such as "Sheet Q1 (rows 2-21)".
+_ROWS = re.compile(r"^(.*) \(rows (\d+)-(\d+)\)$", re.DOTALL)
+
+
+async def _passage(db: AsyncSession, chunk_id: uuid.UUID) -> Any:
+    """Where a passage's file is, on the same terms as opening the passage."""
+    if not await may_read_content(db):
+        return None
+    return (
+        await db.execute(
+            text(
+                "SELECT c.section, v.storage_key FROM chunks c JOIN documents d"
+                " ON d.id = c.document_id AND d.tenant_id = c.tenant_id"
+                " JOIN document_versions v ON v.id = c.version_id"
+                " WHERE c.id = :c AND c.tenant_id = app_tenant()"
+                f" AND {acl_sql.SHOWN_NOW}"
+            ),
+            {"c": chunk_id},
+        )
+    ).first()
+
+
+@router.get("/sources/{chunk_id}/table", response_model=TableOut)
+async def source_table(
+    chunk_id: uuid.UUID,
+    before: int = Query(10, ge=0, le=500),
+    after: int = Query(10, ge=0, le=500),
+    ctx: RequestContext = Depends(get_context),
+    engine: AsyncEngine = Depends(get_engine),
+    rt: Runtime = Depends(get_runtime),
+) -> TableOut:
+    """The rows a spreadsheet passage was written from, with some on either side. 404 also when
+    the file has no saved rows, and the passage text is shown instead."""
+    _take_slot(ctx.user_id)
+    who = {"user_id": ctx.user_id, "tenant_id": ctx.tenant_id}
+    async with request_session(engine, **who) as db:
+        found = await _passage(db, chunk_id)
+    where = _ROWS.match(found[0] or "") if found is not None else None
+    if where is None:
+        raise not_found("table")
+    try:
+        saved = await rt.store.get(rows_key(found[1]))
+    except ObjectMissing:
+        raise not_found("table") from None
+    async with request_session(engine, **who) as db:
+        # Access can end while the rows are read.
+        if await _passage(db, chunk_id) is None:
+            raise not_found("table")
+    sheets = await asyncio.to_thread(json.loads, saved)
+    sheet, first, last = where[1], int(where[2]), int(where[3])
+    for table in sheets:
+        if table["name"] != sheet:
+            continue
+        rows = table["rows"]
+        cited = [i for i, (number, _) in enumerate(rows) if first <= number <= last]
+        if not cited:
+            break
+        start, end = max(0, cited[0] - before), min(len(rows), cited[-1] + 1 + after)
+        return TableOut(
+            sheet=sheet,
+            columns=table["columns"],
+            rows=[
+                RowOut(number=number, cells=cells, cited=first <= number <= last)
+                for number, cells in rows[start:end]
+            ],
+            more_before=start > 0,
+            more_after=end < len(rows),
+        )
+    raise not_found("table")

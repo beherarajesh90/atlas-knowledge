@@ -144,6 +144,18 @@ def column_name(index: int) -> str:
     return name
 
 
+def numbered_rows(
+    rows: Iterable[list[str]], first_row_number: int = 1
+) -> Iterator[tuple[int, list[str]]]:
+    """The rows that hold something, each with its number in the file."""
+    for number, row in enumerate(rows, start=first_row_number):
+        if not any(row):
+            continue
+        if len(row) > MAX_COLUMNS:
+            raise ParseError("too_many_columns", f"Tables are limited to {MAX_COLUMNS} columns.")
+        yield number, row
+
+
 def table_sections(
     heading: str, rows: Iterable[list[str]], *, first_row_number: int = 1
 ) -> Iterator[Section]:
@@ -158,7 +170,6 @@ def table_sections(
     size = 0
     start = end = first_row_number
     n_rows = 0
-    row_number = first_row_number - 1
 
     def flush() -> Section | None:
         nonlocal batch, size
@@ -168,12 +179,7 @@ def table_sections(
         batch, size = [], 0
         return sec
 
-    for row in rows:
-        row_number += 1
-        if not any(c for c in row):
-            continue
-        if len(row) > MAX_COLUMNS:
-            raise ParseError("too_many_columns", f"Tables are limited to {MAX_COLUMNS} columns.")
+    for row_number, row in numbered_rows(rows, first_row_number):
         if header is None:
             header = [c or column_name(i) for i, c in enumerate(row)]
             continue

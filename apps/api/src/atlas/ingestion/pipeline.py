@@ -6,23 +6,27 @@ retrying cannot fix (corrupt file, unsupported content) marks the job failed wit
 other failure puts the job back in the queue until it runs out of attempts.
 """
 
+import json
 import time
 import uuid
+from collections.abc import Awaitable, Callable
 from typing import Literal
 
 import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from atlas.config import get_settings
+from atlas.config import Settings, get_settings
 from atlas.db.session import request_session
 from atlas.ingestion.chunking import chunk_id, chunk_sections, embed_input, indexed_body, opening_of
 from atlas.ingestion.describe import describe_pictures
 from atlas.ingestion.index import IndexedChunk
 from atlas.ingestion.outbox import document_principals, notify_index
-from atlas.ingestion.parser_client import parse_document
+from atlas.ingestion.parser_client import ParserUnavailable, parse_document, read_tables
 from atlas.ingestion.parsers import PARSER_VERSION, ParseError
+from atlas.ingestion.parsers.tables import TABLE_MIMES
 from atlas.ingestion.runtime import Runtime
+from atlas.ingestion.storage import rows_key
 
 log = structlog.get_logger()
 
@@ -192,6 +196,34 @@ EMBED_BATCH = 64
 INDEX_BATCH = 200
 
 
+async def _save_rows(
+    rt: Runtime,
+    settings: Settings,
+    storage_key: str,
+    mime: str,
+    data: bytes,
+    filename: str,
+    *,
+    progress: Callable[[], Awaitable[None]],
+    deadline: float,
+) -> None:
+    """Keep a spreadsheet's rows for the source viewer. Without them it shows the passages as
+    text, so failing to read them never fails the file."""
+    if mime not in TABLE_MIMES:
+        return
+    try:
+        tables = await read_tables(
+            settings, mime, data, filename, progress=progress, deadline=deadline
+        )
+    except (ParseError, ParserUnavailable) as exc:
+        log.warning("rows_not_saved", reason=str(exc)[:200])
+        return
+    if tables:
+        await rt.store.put(rows_key(storage_key), json.dumps(tables).encode(), "application/json")
+    else:
+        await rt.store.delete(rows_key(storage_key))
+
+
 async def _run(
     engine: AsyncEngine,
     rt: Runtime,
@@ -220,6 +252,16 @@ async def _run(
     deadline = time.monotonic() + settings.ingest_job_budget_seconds
     parsed = await parse_document(
         settings,
+        mime,
+        data,
+        filename,
+        progress=lambda: _renew(engine, tenant_id, job_id, attempt),
+        deadline=deadline,
+    )
+    await _save_rows(
+        rt,
+        settings,
+        storage_key,
         mime,
         data,
         filename,

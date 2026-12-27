@@ -4,6 +4,7 @@ import csv
 import io
 import json
 import re
+from collections.abc import Iterator
 
 from atlas.ingestion.parsers.base import (
     SECTION_BUDGET,
@@ -50,16 +51,19 @@ def parse_plain(data: bytes, filename: str | None = None) -> list[Section]:
     return [Section(decode_text(data), filename)]
 
 
-def parse_csv(data: bytes) -> list[Section]:
+def csv_rows(data: bytes) -> Iterator[list[str]]:
     text = decode_text(data, allow_cp1252=True)
     sample = text[:8192]
     try:
         dialect: type[csv.Dialect] | csv.Dialect = csv.Sniffer().sniff(sample, ",;\t|")
     except csv.Error:
         dialect = csv.excel
+    return ([cell_text(c) for c in row] for row in csv.reader(io.StringIO(text), dialect))
+
+
+def parse_csv(data: bytes) -> list[Section]:
     try:
-        rows = ([cell_text(c) for c in row] for row in csv.reader(io.StringIO(text), dialect))
-        return list(table_sections("Table", rows))
+        return list(table_sections("Table", csv_rows(data)))
     except csv.Error as exc:
         raise ParseError("corrupt_file", "The CSV file could not be read.") from exc
 
