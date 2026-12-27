@@ -11,6 +11,7 @@ final answer, so that the limits last more than a couple of searches.
 import asyncio
 import contextlib
 import json
+import re
 import time
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field, replace
@@ -21,7 +22,7 @@ from langgraph.graph import END, START, StateGraph
 from langsmith.run_helpers import tracing_context
 
 from atlas.rag.context import CHARS_PER_TOKEN
-from atlas.rag.llm import LLM, ChatMessage, ToolCall, ToolSpec, Usage
+from atlas.rag.llm import LLM, ChatMessage, LLMError, ToolCall, ToolSpec, Usage
 from atlas.rag.prompt import Source, evidence_block
 from atlas.rag.tools import AccessLost, calculate
 from atlas.usage import estimate_tokens
@@ -90,6 +91,37 @@ TOOLS: list[ToolSpec] = [
         "Numbers with + - * / and brackets",
     ),
 ]
+
+
+_PARAMETERS = {next(iter(t["parameters"]["properties"])): t["name"] for t in TOOLS}
+_NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
+
+
+def _first_object(text: str) -> dict[str, Any] | None:
+    """The object a call's arguments start with, if they start with one."""
+    try:
+        value, _ = json.JSONDecoder().raw_decode(text.lstrip())
+    except ValueError:
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def _usable(calls: list[ToolCall]) -> list[ToolCall]:
+    """The calls that can be run and sent back. A hosted model mangles some: the tool's name
+    arrives as ordinary text, or copied passage text runs on after the arguments. A nameless
+    call is recognised by its argument, which is different for every tool, and anything after
+    the arguments is dropped. A provider refuses the whole conversation if a call without a
+    proper name is sent back to it, so one that can't be named is left out."""
+    out = []
+    for call in calls:
+        arguments = _first_object(call.arguments)
+        if arguments is not None:
+            call = replace(call, arguments=json.dumps(arguments))
+        if not call.name and arguments and len(arguments) == 1:
+            call = replace(call, name=_PARAMETERS.get(next(iter(arguments)), ""))
+        if _NAME.fullmatch(call.name):
+            out.append(call)
+    return out
 
 
 class Tools(Protocol):
@@ -277,7 +309,11 @@ async def research(
                 outcome.completion_tokens += item.completion_tokens or 0
                 if item.cost is not None:
                     outcome.cost = (outcome.cost or 0.0) + item.cost
-        turn = ChatMessage("assistant", "".join(said), tool_calls=tuple(calls))
+        content = "".join(said)
+        calls = _usable(calls)
+        if calls and content.strip() in _PARAMETERS.values():
+            content = ""  # the name that went astray
+        turn = ChatMessage("assistant", content, tool_calls=tuple(calls))
         return {"messages": [*state["messages"], turn], "calls": calls, "stop": not calls}
 
     async def run_one(call: ToolCall) -> str:
@@ -369,7 +405,12 @@ async def research(
         except AccessLost:
             raise
         except Exception as exc:  # the first search's passages can still be answered from
-            log.warning("research_failed", error=type(exc).__name__)
+            # A model error's message is ours and holds no document text; other messages might.
+            log.warning(
+                "research_failed",
+                error=type(exc).__name__,
+                detail=exc.message if isinstance(exc, LLMError) else None,
+            )
             outcome.failed = True
             note(Step("failed"))
         finally:

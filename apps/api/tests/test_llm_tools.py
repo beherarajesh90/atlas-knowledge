@@ -94,6 +94,19 @@ async def test_ollama_tool_calls_are_read_and_sent_in_its_own_shape() -> None:
     }
 
 
+async def test_arguments_that_are_not_an_object_are_not_sent_back() -> None:
+    sent: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.update(json.loads(request.content))
+        return httpx.Response(200, text="data: [DONE]")
+
+    turn = ChatMessage("assistant", "", tool_calls=(ToolCall("a1", "search", "{not json"),))
+    llm = OpenAICompatLLM(settings(), httpx.MockTransport(handler))
+    [item async for item in llm.stream([turn], [TOOL])]
+    assert sent["messages"][0]["tool_calls"][0]["function"]["arguments"] == "{}"
+
+
 async def test_a_request_without_tools_does_not_mention_them() -> None:
     sent: list[dict[str, Any]] = []
 

@@ -154,6 +154,35 @@ async def test_one_broken_request_is_explained_to_the_model_and_research_goes_on
     assert llm.calls[1][-1].content.startswith("That did not work")
 
 
+async def test_a_call_that_lost_its_name_is_recognised_by_its_arguments() -> None:
+    """Seen with a hosted Mistral model: the tool's name arrives as text and the call without one.
+    A provider refuses the whole conversation if such a call is sent back to it."""
+    tools = StubTools({"ok": [passage("b")]})
+    llm = script([ToolCall("1", "", '{"query": "ok"}')])
+    outcome, _ = await run(llm, tools)
+    assert tools.asked == ["ok"] and not outcome.failed
+    turn = next(m for m in llm.calls[1] if m.tool_calls)
+    assert [c.name for c in turn.tool_calls] == ["search"]
+
+
+@pytest.mark.parametrize("name", ["", "search"], ids=["name lost", "name kept"])
+async def test_text_after_a_calls_arguments_is_ignored(name: str) -> None:
+    """Also seen with the hosted model: copied passage text runs on after the arguments."""
+    tools = StubTools({"ok": [passage("b")]})
+    llm = script(["search", ToolCall("1", name, '{"query": "ok"}```markdown\n[1] team charter')])
+    outcome, _ = await run(llm, tools)
+    assert tools.asked == ["ok"] and not outcome.failed
+    turn = next(m for m in llm.calls[1] if m.tool_calls)
+    assert turn.content == "" and turn.tool_calls[0].arguments == '{"query": "ok"}'
+
+
+@pytest.mark.parametrize("name", ["", "drop tables", "x" * 80], ids=["empty", "spaces", "long"])
+async def test_a_call_no_provider_would_take_back_is_left_out(name: str) -> None:
+    llm = script([ToolCall("1", name, '{"zzz": 1}')])
+    outcome, _ = await run(llm, StubTools())
+    assert len(llm.calls) == 1 and outcome.calls == 0 and not outcome.failed
+
+
 async def test_a_model_that_cannot_be_reached_leaves_the_first_search() -> None:
     def fail(_m: list[ChatMessage]) -> str:
         raise LLMError("llm_unavailable", "no")
@@ -254,7 +283,9 @@ async def test_nothing_is_sent_to_langsmith_even_when_the_environment_asks_for_i
         server.shutdown()
 
 
-async def test_the_default_fake_model_searches_once_so_the_path_can_be_tried_without_a_model() -> None:
+async def test_the_default_fake_model_searches_once_so_the_path_can_be_tried_without_a_model() -> (
+    None
+):
     outcome, _ = await run(FakeLLM(), StubTools())
     assert outcome.trace == [Step("search", "Who?", 0)] and not outcome.failed
 

@@ -297,7 +297,8 @@ class OpenAICompatLLM:
                 {
                     "id": c.id,
                     "type": "function",
-                    "function": {"name": c.name, "arguments": c.arguments},
+                    # Only a proper object goes back: providers refuse anything else.
+                    "function": {"name": c.name, "arguments": json.dumps(_object(c.arguments))},
                 }
                 for c in m.tool_calls
             ]
