@@ -116,6 +116,11 @@ class Served:
         return {"id": self.match.id, "by": self.match.by, "at": self.match.at}
 
 
+class _NoLongerServableError(Exception):
+    """A certified answer stopped being servable while it was being served. Raised so that the
+    transaction, with its usage row, is rolled back."""
+
+
 async def _serve_certified(
     db: AsyncSession,
     ctx: RequestContext,
@@ -131,6 +136,12 @@ async def _serve_certified(
     if found is None:
         return None
     usage_id = await reserve(db, limits, "certified")
+    # The limit check can wait behind the same person's other question, long enough for access
+    # to be taken away or the answer to be withdrawn, so both are looked at again.
+    within = None if scope is None else set(await scoping.documents(db, scope))
+    again = await certified.match(db, question, within)
+    if again is None or again.id != found.id or not await may_read_content(db):
+        raise _NoLongerServableError
     conversation_id, user_message_id, message_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     await db.execute(
         text(
@@ -333,8 +344,10 @@ async def prepare(
                 )
             raise
     if conversation_id is None and mode == "normal" and not skip_certified:
-        async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
-            served = await _serve_certified(db, ctx, question, scope, await load_limits(db))
+        served = None
+        with contextlib.suppress(_NoLongerServableError):
+            async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
+                served = await _serve_certified(db, ctx, question, scope, await load_limits(db))
         if served is not None:
             return served
     rewritten, rewrite = await _rewritten(engine, rt, settings, ctx, question, conversation_id)

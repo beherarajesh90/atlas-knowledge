@@ -7,6 +7,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from atlas.ingestion.pipeline import relay_outbox
+from atlas.rag import service
 from helpers import add_member, make_workspace
 from test_answers import doc_ready, org, parse_sse  # noqa: F401  (org is a fixture)
 from test_ingestion_api import ingest
@@ -201,18 +202,113 @@ async def test_a_replacement_counts_only_for_those_who_can_read_it(leave, engine
     assert (await ask(leave, "kim"))["certified"] is None
 
 
-async def test_two_answers_for_one_wording_serve_neither(leave) -> None:  # type: ignore[no-untyped-def]
-    first = await certified(leave)
-    await certified(leave, message_id=(await ask(leave, skip_certified=True))["message_id"])
+async def test_the_same_words_cannot_be_certified_twice(leave) -> None:  # type: ignore[no-untyped-def]
+    message = (await ask(leave))["message_id"]
+    await certified(leave, message_id=message)
+    again = (await ask(leave, skip_certified=True))["message_id"]
+    for same in (message, again):
+        r = await certify(leave, message_id=same)
+        assert r.status_code == 409 and r.json()["code"] == "duplicate_wording"
+    assert (await ask(leave, "emma"))["certified"] is not None
+
+
+async def test_certifying_again_after_a_change_replaces_the_stale_one(
+    leave, engine, runtime
+) -> None:  # type: ignore[no-untyped-def]
+    old = await certified(leave)
+    await new_version(leave, engine, runtime, b"# Leave\n\nStaff in India receive 26 days.\n")
     assert (await ask(leave, "emma"))["certified"] is None
-    # One of the two going stale must not leave the other to be served.
-    await leave["kim"].call(
-        "PATCH",
-        f"/certified-answers/{first['id']}",
-        leave["tenant"],
-        json={"review_by": later(1)},
+    fresh = await certified(leave, content="Staff in India get 26 days of annual leave. [1]")
+    assert fresh["needs_review"] == []
+    assert (await ask(leave, "emma"))["text"].startswith("Staff in India get 26 days")
+    gone = await leave["kim"].call("GET", f"/certified-answers/{old['id']}", leave["tenant"])
+    assert gone.status_code == 404
+
+
+async def test_two_curators_who_cannot_see_each_other_leave_neither_served(  # type: ignore[no-untyped-def]
+    leave, engine, runtime, actor
+) -> None:
+    mine = await certified(leave)
+    paul = actor("paul")
+    await add_member(
+        leave["alice"], leave["tenant"], paul, "paul@example.test", "knowledge_manager"
     )
+    theirs = {**leave, "kim": paul}
+    other = await doc_ready(
+        engine, runtime, theirs, data=INDIA, title="Paul's leave", share_with=leave["emma"]
+    )
+    await certified(theirs, message_id=(await ask(theirs, skip_certified=True))["message_id"])
     assert (await ask(leave, "emma"))["certified"] is None
+    # A curator who comes to read both is told why, and nobody learns of one they can't read.
+    listed = await leave["kim"].call("GET", "/certified-answers", leave["tenant"])
+    assert [a["needs_review"] for a in listed.json()] == [[]]
+    grants = {
+        "grants": [
+            {
+                "principal_type": "user",
+                "principal_id": await leave["kim"].user_id(),
+                "permission": "read",
+            }
+        ]
+    }
+    r = await paul.call(
+        "PUT", f"/documents/{other['document_id']}/acl", leave["tenant"], json=grants
+    )
+    assert r.status_code < 300, r.text
+    listed = await leave["kim"].call("GET", "/certified-answers", leave["tenant"])
+    assert {a["id"]: a["needs_review"] for a in listed.json()}[mine["id"]] == ["duplicate"]
+
+
+async def test_a_changed_main_question_is_certified_anew(leave) -> None:  # type: ignore[no-untyped-def]
+    made = await certified(leave)
+    path = f"/certified-answers/{made['id']}"
+    r = await leave["kim"].call(
+        "PATCH", path, leave["tenant"], json={"questions": [QUESTION, "Leave in India?"]}
+    )
+    assert r.status_code == 200 and r.json()["id"] == made["id"]
+    r = await leave["kim"].call(
+        "PATCH", path, leave["tenant"], json={"questions": ["Holiday allowance in India?"]}
+    )
+    assert r.status_code == 200 and r.json()["id"] != made["id"]
+    assert r.json()["content"] == made["content"]
+
+
+async def test_withdrawn_while_being_served_is_not_served(leave, engine, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    made = await certified(leave)
+    real = service.reserve
+
+    async def slow(db, limits, kind):  # type: ignore[no-untyped-def]
+        if kind == "certified":  # someone withdraws it while this question waits its turn
+            r = await leave["kim"].call(
+                "DELETE", f"/certified-answers/{made['id']}", leave["tenant"]
+            )
+            assert r.status_code == 204
+        return await real(db, limits, kind)
+
+    monkeypatch.setattr(service, "reserve", slow)
+    got = await ask(leave, "emma")
+    assert got["certified"] is None and got["model"] != "none"
+
+
+async def test_an_answer_certified_after_the_replacement_was_deleted_is_served(  # type: ignore[no-untyped-def]
+    leave, engine, runtime
+) -> None:
+    before = await certified(leave)
+    newer = await doc_ready(
+        engine, runtime, leave, data=INDIA, title="India leave 2", share_with=leave["emma"]
+    )
+    path = f"/documents/{leave['doc']}/freshness"
+    r = await leave["kim"].call(
+        "PATCH", path, leave["tenant"], json={"replaced_by": newer["document_id"]}
+    )
+    assert r.status_code == 200, r.text
+    r = await leave["kim"].call("DELETE", f"/documents/{newer['document_id']}", leave["tenant"])
+    assert r.status_code == 204
+    # What was certified before is still out of date; what is checked now is not.
+    assert (await ask(leave, "emma"))["certified"] is None
+    fresh = await certified(leave)
+    assert fresh["needs_review"] == [] and fresh["id"] != before["id"]
+    assert (await ask(leave, "emma"))["certified"] is not None
 
 
 async def test_not_for_follow_ups_research_or_a_scope_without_its_sources(leave) -> None:  # type: ignore[no-untyped-def]
@@ -260,6 +356,8 @@ async def test_deleting_a_source_deletes_the_certified_answer(leave) -> None:  #
     assert (
         await leave["kim"].call("GET", f"/certified-answers/{made['id']}", t)
     ).status_code == 404
+    events = (await leave["alice"].call("GET", "/admin/audit-events", t)).text
+    assert "certified.delete" in events and made["id"] in events
 
 
 async def test_another_workspace_sees_and_gets_nothing(leave, actor) -> None:  # type: ignore[no-untyped-def]

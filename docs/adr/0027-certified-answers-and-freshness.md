@@ -12,7 +12,9 @@ Both features can leak or mislead. A stored answer is a copy of document text th
 
 A certified answer is served only for its own wording, after lower-casing, collapsing spaces and dropping one closing full stop, question mark or exclamation mark. Matching by embedding similarity was the alternative. "How many days of leave in India" and "in Ireland" sit very close together, and a wrong answer carrying a "Verified" mark is worse than a slower unmarked one. A curator can add up to ten wordings.
 
-It is served to people who can read every passage behind it, checked at the moment of asking. That includes passages the model was shown and didn't cite, because the text may still rest on them. The answer is left out if any of those documents is deleted, replaced by one the reader can read, or past its review date, or if a cited passage has changed. When two certified answers fit the same words, neither is served, even if one of them is stale.
+It is served to people who can read every passage behind it, checked at the moment of asking. That includes passages the model was shown and didn't cite, because the text may still rest on them. The answer is left out if any of those documents is deleted, replaced by one the reader can read, or past its review date, or if a cited passage has changed. When two certified answers fit the same words, neither is served, even if one of them is stale. So certifying words that already have an answer is refused while that answer holds, and replaces it when it needs review. Two curators who can't read each other's sources can still collide, and a curator who can read both is told.
+
+Deleting a replacement keeps answers certified before the deletion out of service, and doesn't affect ones certified afterwards. Changing the main question of a certified answer makes a new one, as changing its text does.
 
 A replacement takes effect only for people who can read the newer document, and only once it has been processed. Everyone else sees the old document as before, with no label. Hiding the old one from everybody was the alternative, and it would have taken information away from people and told them something had changed.
 

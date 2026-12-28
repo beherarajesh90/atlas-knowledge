@@ -110,7 +110,7 @@ export interface CertifiedAnswer {
   by: string | null;
   at: string;
   review_by: string;
-  needs_review: ("changed" | "replaced" | "overdue")[];
+  needs_review: ("changed" | "replaced" | "overdue" | "duplicate")[];
   sources: { n: number; document_id: string; title: string; cited: boolean }[];
 }
 export interface Collection {

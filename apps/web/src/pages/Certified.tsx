@@ -29,7 +29,7 @@ function Entry({ answer, onEdit }: { answer: CertifiedAnswer; onEdit: () => void
       {answer.questions.length > 1 ? <p className="muted small">Also asked as: {answer.questions.slice(1).join(" · ")}</p> : null}
       <p className="answer-text">{answer.content}</p>
       <ol className="certified-sources">
-        {answer.sources.map((s) => <li key={s.n} value={s.n}>{s.title}</li>)}
+        {answer.sources.map((s) => <li key={s.n} value={s.n}>{s.title}{s.cited ? "" : " (read, not cited)"}</li>)}
       </ol>
       <p className="muted small">
         Certified{answer.by ? ` by ${answer.by}` : ""} on {formatDate(answer.at)}. Review by {new Date(`${answer.review_by}T00:00:00`).toLocaleDateString(undefined, { dateStyle: "medium" })}.
@@ -78,7 +78,7 @@ export function CertifiedPage() {
         </ul>
       )}
       {editing ? (
-        <CertifyDialog from={{ existing: editing }} documents={editing.sources.map((s) => s.title)} onClose={() => setEditing(null)} />
+        <CertifyDialog from={{ existing: editing }} documents={[...new Set(editing.sources.map((s) => s.title))]} onClose={() => setEditing(null)} />
       ) : null}
     </>
   );

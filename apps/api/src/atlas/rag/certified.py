@@ -36,11 +36,13 @@ CHANGED = f"""EXISTS (SELECT 1 FROM {_SOURCE_DOCUMENTS}
       WHERE c.id = cs.chunk_id AND c.document_id = d.id AND c.tenant_id = d.tenant_id
         AND c.version_id = d.current_version_id))))"""
 
-# A document behind `ca` was replaced by one this reader can read. It counts even after the
-# newer document is deleted: the answer is still out of date for people who saw the newer one.
+# A document behind `ca` was replaced by one this reader can read. For an answer certified before
+# the newer document was deleted it still counts: it is out of date for people who saw the newer
+# one. One certified after the deletion was checked against what is left.
 SUPERSEDED = f"""EXISTS (SELECT 1 FROM {_SOURCE_DOCUMENTS}
   JOIN documents newer ON newer.id = d.replaced_by AND newer.tenant_id = d.tenant_id
   WHERE cs.certified_id = ca.id AND newer.current_version_id IS NOT NULL
+    AND (newer.status <> 'deleted' OR ca.created_at < newer.deleted_at)
     AND {acl_sql.can_read("newer")})"""
 
 OVERDUE = f"""(ca.review_by < current_date OR EXISTS (SELECT 1 FROM {_SOURCE_DOCUMENTS}
@@ -52,6 +54,45 @@ REASONS = f"{CHANGED}, {SUPERSEDED}, {OVERDUE}"
 def reasons(changed: bool, superseded: bool, overdue: bool) -> list[str]:
     flags = (("changed", changed), ("replaced", superseded), ("overdue", overdue))
     return [name for name, on in flags if on]
+
+
+async def sharing_wording(
+    db: AsyncSession, wordings: list[str], besides: uuid.UUID | None
+) -> list[tuple[uuid.UUID, list[str]]]:
+    """Certified answers the caller can see that claim any of these normalised wordings, each
+    with why it needs review. Two that claim the same words are both left unserved."""
+    rows = (
+        await db.execute(
+            text(
+                f"SELECT ca.id, {REASONS} FROM certified_answers ca"
+                " WHERE ca.tenant_id = app_tenant() AND ca.retired_at IS NULL"
+                " AND ca.id IS DISTINCT FROM CAST(:self AS uuid)"
+                " AND EXISTS (SELECT 1 FROM certified_questions q WHERE q.certified_id = ca.id"
+                " AND q.tenant_id = ca.tenant_id AND q.normalised = ANY(:w))"
+                f" AND {READABLE}"
+            ),
+            {"w": wordings, "self": besides},
+        )
+    ).all()
+    return [(r[0], reasons(r[1], r[2], r[3])) for r in rows]
+
+
+async def duplicated(db: AsyncSession, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Which of these share a wording with another answer the caller can see."""
+    if not ids:
+        return set()
+    rows = await db.execute(
+        text(
+            "SELECT DISTINCT a.certified_id FROM certified_questions a"
+            " JOIN certified_questions b ON b.tenant_id = a.tenant_id"
+            " AND b.normalised = a.normalised AND b.certified_id <> a.certified_id"
+            " JOIN certified_answers ca ON ca.id = b.certified_id AND ca.tenant_id = b.tenant_id"
+            " WHERE a.tenant_id = app_tenant() AND a.certified_id = ANY(:ids)"
+            f" AND ca.retired_at IS NULL AND {READABLE}"
+        ),
+        {"ids": ids},
+    )
+    return set(rows.scalars())
 
 
 def normalise(question: str) -> str:
@@ -128,12 +169,15 @@ async def labels(db: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, dict
     return {r[0]: {"by": r[1], "at": r[2]} for r in rows if not any(r[3:6])}
 
 
-async def forget_document(db: AsyncSession, document_id: uuid.UUID) -> None:
-    """Delete every certified answer that rests on a document being deleted."""
-    await db.execute(
+async def forget_document(db: AsyncSession, document_id: uuid.UUID) -> list[uuid.UUID]:
+    """Delete every certified answer that rests on a document being deleted, and say which. Call
+    it after the document's row has been changed: that waits for anyone certifying from the
+    document, so what they save is seen here."""
+    gone = await db.execute(
         text(
             "DELETE FROM certified_answers WHERE tenant_id = app_tenant() AND id IN"
-            " (SELECT certified_id FROM certified_sources WHERE document_id = :d)"
+            " (SELECT certified_id FROM certified_sources WHERE document_id = :d) RETURNING id"
         ),
         {"d": document_id},
     )
+    return list(gone.scalars())

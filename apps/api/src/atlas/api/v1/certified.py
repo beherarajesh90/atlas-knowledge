@@ -65,7 +65,7 @@ class CertifiedOut(BaseModel):
     by: str | None
     at: datetime
     review_by: date
-    # "changed", "replaced" or "overdue". Empty means it is being served.
+    # "changed", "replaced", "overdue" or "duplicate". Empty means it is being served.
     needs_review: list[str]
     sources: list[CertifiedSourceOut]
 
@@ -127,6 +127,31 @@ async def _questions(db: AsyncSession, certified_id: uuid.UUID, wordings: list[s
         )
     if not seen:
         raise ProblemError(422, "no_question", "No question", "Write the question it answers.")
+
+
+async def _claim(
+    db: AsyncSession, ctx: RequestContext, wordings: list[str], besides: uuid.UUID | None
+) -> None:
+    """Make sure the new wordings can be served: retire answers for the same words that no longer
+    hold, and refuse if one still does. Only answers the caller can see are looked at."""
+    # One claim at a time in a workspace, so two can't both find the words free.
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtext('certify:' || app_tenant()::text))")
+    )
+    wanted = [w for w in (certified.normalise(q) for q in wordings) if w]
+    for other, why in await certified.sharing_wording(db, wanted, besides):
+        if not why:
+            raise ProblemError(
+                409,
+                "duplicate_wording",
+                "Already certified",
+                "These words already have a certified answer. Change or withdraw it on the"
+                " Certified page.",
+            )
+        await db.execute(
+            text("UPDATE certified_answers SET retired_at = now() WHERE id = :c"), {"c": other}
+        )
+        await _audit(db, ctx, "certified.withdraw", other)
 
 
 async def _insert(db: AsyncSession, content: str, review_by: date) -> uuid.UUID:
@@ -192,7 +217,7 @@ async def _read(db: AsyncSession, only: uuid.UUID | None = None) -> list[Certifi
                     "SELECT cs.certified_id, cs.rank, cs.document_id, d.title, cs.cited"
                     " FROM certified_sources cs JOIN documents d ON d.id = cs.document_id"
                     " AND d.tenant_id = cs.tenant_id WHERE cs.certified_id = ANY(:ids)"
-                    f" AND NOT cs.inherited AND {acl_sql.CAN_READ}"
+                    f" AND {acl_sql.CAN_READ}"
                     " ORDER BY cs.certified_id, cs.rank"
                 ),
                 {"ids": ids},
@@ -201,6 +226,7 @@ async def _read(db: AsyncSession, only: uuid.UUID | None = None) -> list[Certifi
             sources.setdefault(c, []).append(
                 CertifiedSourceOut(n=n, document_id=d, title=title, cited=cited)
             )
+    twice = await certified.duplicated(db, ids)
     return [
         CertifiedOut(
             id=r[0],
@@ -208,7 +234,8 @@ async def _read(db: AsyncSession, only: uuid.UUID | None = None) -> list[Certifi
             by=r[2],
             at=r[3],
             review_by=r[4],
-            needs_review=certified.reasons(r[5], r[6], r[7]),
+            needs_review=certified.reasons(r[5], r[6], r[7])
+            + (["duplicate"] if r[0] in twice else []),
             questions=wordings.get(r[0], []),
             sources=sources.get(r[0], []),
         )
@@ -281,6 +308,7 @@ async def certify(
     if not all(s[7] for s in sources):
         raise _stale()
     content, cited = _citations(body.content, sum(1 for s in sources if not s[3]))
+    await _claim(db, ctx, body.questions, None)
     new_id = await _insert(db, content, review_by)
     await _questions(db, new_id, body.questions)
     for rank, document, chunk, inherited, score, similarity, version, _ok in sources:
@@ -333,10 +361,20 @@ async def change_certified(
     db: AsyncSession = DB,
 ) -> CertifiedOut:
     _curator(ctx)
+    # One change at a time: the second of two waits here, then sees what the first did.
+    await db.execute(
+        text("SELECT 1 FROM certified_answers WHERE id = :c FOR UPDATE"), {"c": certified_id}
+    )
     current = await _one(db, certified_id)
     review_by = current.review_by if body.review_by is None else _review_date(body.review_by)
     subject = certified_id
-    if body.content is not None and body.content != current.content:
+    # Different text or a different main question is a different thing to have checked, so it
+    # becomes a new certified answer under the name of whoever checked it.
+    rewritten = body.content is not None and body.content != current.content
+    asks_other = body.questions is not None and certified.normalise(
+        body.questions[0]
+    ) != certified.normalise(current.questions[0])
+    if rewritten or asks_other:
         if "changed" in current.needs_review:
             raise _stale()
         shown = (
@@ -348,7 +386,30 @@ async def change_certified(
                 {"c": certified_id},
             )
         ).scalar_one()
-        content, cited = _citations(body.content, shown)
+        content, cited = _citations(body.content or current.content, shown)
+        # Held until this is saved, so a document can't be deleted underneath the copy.
+        held = (
+            await db.execute(
+                text(
+                    "SELECT d.id FROM documents d WHERE d.status = 'active' AND d.id IN"
+                    " (SELECT document_id FROM certified_sources WHERE certified_id = :c)"
+                    " FOR SHARE OF d"
+                ),
+                {"c": certified_id},
+            )
+        ).all()
+        wanted = (
+            await db.execute(
+                text(
+                    "SELECT count(DISTINCT document_id) FROM certified_sources"
+                    " WHERE certified_id = :c"
+                ),
+                {"c": certified_id},
+            )
+        ).scalar_one()
+        if len(held) != wanted:
+            raise not_found("certified answer")
+        await _claim(db, ctx, body.questions or current.questions, certified_id)
         retired = await db.execute(
             text(
                 "UPDATE certified_answers SET retired_at = now() WHERE id = :c"
@@ -372,6 +433,7 @@ async def change_certified(
         await _questions(db, subject, body.questions or current.questions)
     else:
         if body.questions is not None:
+            await _claim(db, ctx, body.questions, certified_id)
             await _questions(db, certified_id, body.questions)
         if body.review_by is not None:
             await db.execute(

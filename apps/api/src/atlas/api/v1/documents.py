@@ -369,11 +369,24 @@ async def delete_document(
     """Soft delete. Phase 2 adds the verified purge of files, chunks and index entries."""
     await _load_for_access(db, ctx, document_id, level="manage")
     await notify_index(db, [document_id], "delete_document")
-    await certified.forget_document(db, document_id)
+    # The row first: the update waits for anyone certifying from this document.
     await db.execute(
-        text("UPDATE documents SET status = 'deleted' WHERE id = :i AND tenant_id = app_tenant()"),
+        text(
+            "UPDATE documents SET status = 'deleted', deleted_at = now()"
+            " WHERE id = :i AND tenant_id = app_tenant()"
+        ),
         {"i": document_id},
     )
+    for gone in await certified.forget_document(db, document_id):
+        await audit_in(
+            db,
+            tenant_id=ctx.tenant_id,
+            actor_id=ctx.user_id,
+            action="certified.delete",
+            resource_type="certified_answer",
+            resource_id=str(gone),
+            correlation_id=ctx.request_id,
+        )
     await audit_in(
         db,
         tenant_id=ctx.tenant_id,

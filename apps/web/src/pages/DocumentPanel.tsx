@@ -67,10 +67,11 @@ function Freshness({ doc, onChanged }: { doc: Doc; onChanged: (d: Doc) => void }
   const qc = useQueryClient();
   const [date, setDate] = useState(doc.review_by ?? "");
   const [pick, setPick] = useState("");
-  useEffect(() => { setDate(doc.review_by ?? ""); setPick(""); }, [doc.id, doc.review_by]);
+  const [find, setFind] = useState("");
+  useEffect(() => { setDate(doc.review_by ?? ""); setPick(""); setFind(""); }, [doc.id, doc.review_by]);
   const newer = useQuery({
-    queryKey: ["documents", "newer-than", doc.id],
-    queryFn: () => api<{ items: Doc[] }>("/documents?limit=100"),
+    queryKey: ["documents", "newer-than", doc.id, find.trim()],
+    queryFn: () => api<{ items: Doc[] }>(`/documents?limit=100${find.trim() ? `&q=${encodeURIComponent(find.trim())}` : ""}`),
     enabled: doc.can_manage && !doc.replaced_by,
     select: (page) => page.items.filter((d) => d.id !== doc.id && d.created_at > doc.created_at),
   });
@@ -106,6 +107,10 @@ function Freshness({ doc, onChanged }: { doc: Doc; onChanged: (d: Doc) => void }
             <div><Button variant="ghost" busy={save.isPending} onClick={() => save.mutate({ replaced_by: null })}>Remove the replacement</Button></div>
           ) : (
             <div className="inline-form">
+              <div className="field grow">
+                <label htmlFor="find-newer">Find the newer document by title</label>
+                <input id="find-newer" value={find} onChange={(e) => { setFind(e.target.value); setPick(""); }} maxLength={200} />
+              </div>
               <div className="field grow">
                 <label htmlFor="replaced-by">Replaced by</label>
                 <select id="replaced-by" value={pick} onChange={(e) => setPick(e.target.value)}>
