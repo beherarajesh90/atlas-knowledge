@@ -82,14 +82,17 @@ Five features that barely depend on each other, so each is designed and released
 - Multilingual retrieval: a multilingual embedding model and non-English questions in the evaluation set.
 - An optional LLM trace view (Langfuse or similar) for latency and tokens per step.
 
-## Parked until the end
+## Stage 6: what was parked (versions 0.7.0 to 1.0.0)
 
-- Identity: anyone can sign up and create their own workspace, automatic user and group provisioning (SCIM or group claims), service accounts.
-- Lifecycle and security: verified purge of deleted documents, retention and legal hold, upload quotas, PII detection, dependency and malware scanning, encryption at rest, audit export.
-- Connectors to SharePoint, Google Drive and similar systems, with incremental sync and mirrored permissions, and a Slack or Teams bot.
-- Operations: metrics and dashboards, alerts, scheduled backups, infrastructure as code, high availability.
-- A hosted demo.
-- The repo front page (description, topics, badges), a clean-clone test, and a demo recording.
+Designed in `docs/design/0.7.0-data-safety.md` and `docs/design/0.8.0-to-1.0.0.md`.
+
+- 0.7.0: proven permanent deletion, legal hold and retention.
+- 0.7.1: upload limits, personal data hints, malware scanning, encryption of stored files, dependency scans, audit export.
+- 0.8.0: sign-up, group sync from the sign-in token, service accounts.
+- 0.9.0: a folder connector with mirrored permissions.
+- 1.0.0: metrics, alerts, scheduled backups, the repository front page, a clean-clone test and a recorded walkthrough.
+
+Not built, because they need accounts or services the project doesn't have, or are outside what one machine can prove: SharePoint and Google Drive connectors, Slack and Teams bots, SCIM, Kubernetes manifests and high availability, a metrics dashboard and a hosted demo.
 
 ## Left out on purpose
 
