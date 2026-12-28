@@ -131,7 +131,11 @@ class OpenSearchIndex:
         refresh: bool = False,
         model_id: str = "",
         hnsw: dict[str, Any] | None = None,
+        scan_scoped: bool = True,
     ) -> None:
+        # A search limited to some documents scores every passage in them instead of walking the
+        # graph, which loses results when a scope leaves out what is near the question (ADR 0026).
+        self._scan_scoped = scan_scoped
         # Method parameters of the HNSW graph (m, ef_construction, an encoder). The benchmark
         # varies them; None means the values above.
         self._hnsw = HNSW if hnsw is None else hnsw
@@ -389,6 +393,19 @@ class OpenSearchIndex:
             },
         )
 
+    async def _scan(
+        self, matching: dict[str, Any], vector: list[float], k: int
+    ) -> list[tuple[uuid.UUID, float]]:
+        """The nearest passages among all that match, compared one by one."""
+        script = {
+            "lang": "knn",
+            "source": "knn_score",
+            "params": {"field": "embedding", "query_value": vector, "space_type": "cosinesimil"},
+        }
+        return await self._ids(
+            {"size": k, "query": {"script_score": {"query": matching, "script": script}}}
+        )
+
     async def _ids(self, body: dict[str, Any]) -> list[tuple[uuid.UUID, float]]:
         async with self._client() as c:
             r = await c.post(f"/{self._name}/_search", json={**body, "_source": False})
@@ -441,6 +458,8 @@ class OpenSearchIndex:
         """Scores are cosine similarity mapped to 0..1 (OpenSearch's cosinesimil convention)."""
         if not any(vector) or (documents is not None and not documents):
             return []  # a zero vector has no direction, and OpenSearch refuses it with a 400
+        if documents is not None and self._scan_scoped:
+            return await self._scan(_filter(tenant_id, principals, documents), vector, k)
         # Lucene searches as many candidates as `k` asks for, so more search effort is a larger
         # `k` with `size` cutting the reply back to what the caller wanted.
         candidates = max(k, self._ef_search)

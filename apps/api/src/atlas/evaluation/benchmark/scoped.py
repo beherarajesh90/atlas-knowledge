@@ -150,7 +150,7 @@ async def measure_scoped(
 
 def _index(engine: Engine, args: argparse.Namespace) -> SearchIndex:
     if args.engine == "opensearch":
-        return OpenSearchIndex(engine.url, "bench", DIMENSION)
+        return OpenSearchIndex(engine.url, "bench", DIMENSION, scan_scoped=not args.graph)
     # As the application runs it. The lower indexing threshold makes Qdrant build its graph at
     # this size, as the other benchmark runs do.
     settings = QdrantSettings(indexing_threshold=1000, scan_scoped=not args.graph)
@@ -199,7 +199,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--engine", choices=("opensearch", "qdrant"), required=True)
     parser.add_argument("--size", type=int, default=100_000)
     parser.add_argument("--seed", type=int, default=7)
-    parser.add_argument("--graph", action="store_true", help="Qdrant: walk the graph, not scan")
+    parser.add_argument(
+        "--graph", action="store_true", help="walk the graph instead of scanning the scope"
+    )
     parser.add_argument("--name", default="scoped")
     parser.add_argument("--cache", default="evals/synthetic/cache")
     parser.add_argument("--out", type=Path, default=Path("evals/results/benchmark"))

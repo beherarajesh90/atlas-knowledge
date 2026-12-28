@@ -292,3 +292,14 @@ async def test_naming_a_document_does_not_open_it(index: SearchIndex) -> None:
     assert await index.bm25(t, ["user:a"], "salaries", 10, [doc]) == []
     assert await index.knn(t, ["user:a"], NEAR, 10, [doc]) == []
     assert await index.knn(uuid.uuid4(), ["user:owner"], NEAR, 10, [doc]) == []
+
+
+async def test_a_limit_does_not_change_the_score(index: SearchIndex) -> None:
+    """The similarity gate compares this number with a threshold, so a limited search, which may
+    be computed another way, has to score on the same scale."""
+    t, doc = uuid.uuid4(), uuid.uuid4()
+    await index.upsert([chunk(t, doc, v, ["user:a"]) for v in (NEAR, MID, FAR)])
+    wide = await index.knn(t, ["user:a"], NEAR, 3)
+    narrow = await index.knn(t, ["user:a"], NEAR, 3, [doc])
+    assert [i for i, _ in narrow] == [i for i, _ in wide]
+    assert [s for _, s in narrow] == pytest.approx([s for _, s in wide], abs=1e-4)
