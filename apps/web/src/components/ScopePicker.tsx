@@ -23,14 +23,23 @@ interface Props {
   value: ScopeChoice;
   onChange: (choice: ScopeChoice) => void;
   disabled?: boolean;
-  /** Open the list above the control, for a control at the bottom of the screen. */
-  up?: boolean;
 }
 
-export function ScopePicker({ value, onChange, disabled, up }: Props) {
+/** Where the list goes: below the button unless there is more room above, and no taller than
+ * that room, so its search box is never off the screen. */
+function placeList(button: HTMLElement): { up: boolean; room: number } {
+  const { top, bottom } = button.getBoundingClientRect();
+  const below = window.innerHeight - bottom - 12;
+  const above = top - 12;
+  const up = below < 352 && above > below;
+  return { up, room: Math.max(160, Math.min(352, up ? above : below)) };
+}
+
+export function ScopePicker({ value, onChange, disabled }: Props) {
   const { current } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [find, setFind] = useState("");
+  const [place, setPlace] = useState({ up: false, room: 352 });
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -77,7 +86,7 @@ export function ScopePicker({ value, onChange, disabled, up }: Props) {
   const readable = (documents.data?.items ?? []).filter((d) => d.searchable).slice(0, 8);
 
   return (
-    <div className={`scope${up ? " scope-up" : ""}`} ref={root} onKeyDown={onKey}>
+    <div className={`scope${place.up ? " scope-up" : ""}`} ref={root} onKeyDown={onKey}>
       <div className="scope-line" role="group" aria-label="Searching in">
         {chips.map((c) => (
           <span key={c.id} className={`chip${c.name === null ? " chip-gone" : ""}`}>
@@ -95,7 +104,7 @@ export function ScopePicker({ value, onChange, disabled, up }: Props) {
           aria-controls={panelId}
           aria-label={value.kind === "collections" ? "Add another collection" : undefined}
           disabled={disabled}
-          onClick={() => { setFind(""); setOpen(!open); }}
+          onClick={(e) => { setFind(""); setPlace(placeList(e.currentTarget)); setOpen(!open); }}
         >
           {value.kind === "all" ? <>All documents <ChevronDown size={13} aria-hidden="true" /></>
             : value.kind === "collections" ? <><Plus size={13} aria-hidden="true" /> Add</>
@@ -103,7 +112,7 @@ export function ScopePicker({ value, onChange, disabled, up }: Props) {
         </button>
       </div>
       {open ? (
-        <div id={panelId} className="scope-panel" role="group" aria-label="Choose what to search">
+        <div id={panelId} className="scope-panel" role="group" aria-label="Choose what to search" style={{ maxHeight: place.room }}>
           <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a collection or document" aria-label="Find a collection or document" maxLength={200} autoFocus />
           {value.kind !== "all" ? (
             <button type="button" className="scope-option" onClick={() => { onChange(ALL); close(); }}>All documents</button>

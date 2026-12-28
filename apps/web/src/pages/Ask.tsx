@@ -626,7 +626,7 @@ export function AskPage() {
           )}
           <form className="composer" onSubmit={submit}>
             <div className="field grow">
-              <ScopePicker value={choice} onChange={setChoice} disabled={busy || restoring} up />
+              <ScopePicker value={choice} onChange={setChoice} disabled={busy || restoring} />
               <label htmlFor="question">Your question</label>
               <textarea
                 id="question"

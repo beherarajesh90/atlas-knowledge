@@ -14,6 +14,8 @@ async function openDetails(page: Page, title: string) {
 
 async function choose(page: Page, collection: string) {
   await page.getByRole("button", { name: "All documents", exact: true }).click();
+  // Wherever the control sits, the list opens on screen.
+  await expect(page.getByLabel("Find a collection or document")).toBeInViewport({ ratio: 1 });
   await page.getByRole("checkbox", { name: new RegExp(collection) }).check();
   await page.keyboard.press("Escape");
 }
