@@ -32,7 +32,7 @@ test("an unanswered question and a shared report reach the curators, and can bec
     await emma.getByRole("button", { name: "New question" }).click();
     await expect(emma.getByText("Questions Atlas can't answer are shared with your curators.")).toBeVisible();
     await ask(emma, unknown);
-    await expect(emma.getByText("I couldn't find that").last()).toBeVisible();
+    await expect(emma.getByText("I couldn't find an answer").last()).toBeVisible();
     await open(kim, "Quality");
     await kim.getByRole("tab", { name: "Unanswered" }).click();
     const gap = kim.getByRole("listitem").filter({ hasText: unknown }).first();
