@@ -88,7 +88,7 @@ export function UsagePage() {
           ) : null}
           <h3>Questions per day</h3>
           <DayBars days={q.data.by_day} />
-          {q.data.by_kind.some((k) => k.kind === "research") ? (
+          {q.data.by_kind.some((k) => k.kind !== "answer") ? (
             <>
               <h3>Normal and research questions</h3>
               <div className="table-wrap">
@@ -97,7 +97,7 @@ export function UsagePage() {
                   <tbody>
                     {q.data.by_kind.map((k) => (
                       <tr key={k.kind}>
-                        <td>{k.kind === "research" ? "Research" : "Normal"}</td>
+                        <td>{k.kind === "research" ? "Research" : k.kind === "certified" ? "Certified" : "Normal"}</td>
                         <td className="r num">{k.questions}</td>
                         <td className="r num">{k.prompt_tokens.toLocaleString()}</td>
                         <td className="r num">{k.completion_tokens.toLocaleString()}</td>

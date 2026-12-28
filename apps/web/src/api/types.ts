@@ -25,6 +25,10 @@ export interface Doc {
   searchable: boolean;
   /** The caller owns the document or holds a manage grant. */
   can_manage: boolean;
+  review_by: string | null;
+  review_overdue: boolean;
+  /** Only for people who can read the newer document. */
+  replaced_by: { id: string; title: string } | null;
 }
 export interface Version {
   id: string;
@@ -97,6 +101,17 @@ export interface Hit {
   extraction: string | null;
   /** What `page` means for this file. */
   locator: string;
+  review_overdue: boolean;
+}
+export interface CertifiedAnswer {
+  id: string;
+  questions: string[];
+  content: string;
+  by: string | null;
+  at: string;
+  review_by: string;
+  needs_review: ("changed" | "replaced" | "overdue")[];
+  sources: { n: number; document_id: string; title: string; cited: boolean }[];
 }
 export interface Collection {
   id: string;
@@ -179,6 +194,7 @@ export interface AnswerSource {
   cited: boolean;
   /** What `page` means for this file. */
   locator?: string;
+  review_overdue?: boolean;
 }
 export type MessageStatus = "complete" | "abstained" | "ungrounded" | "failed" | "cancelled";
 export type AnswerMode = "normal" | "research";
@@ -202,6 +218,8 @@ export interface ChatMessage {
   trace: ResearchStep[];
   /** On a question that was limited: what to, with the names visible now. */
   scope?: ScopeLabels | null;
+  /** On an answer that was certified when it was given. */
+  certified?: { current: boolean; by: string | null; at: string | null } | null;
 }
 export interface ConversationSummary {
   id: string;

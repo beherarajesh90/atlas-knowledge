@@ -199,7 +199,11 @@ export function DocumentsPage() {
                         <td>
                           <button className="link-btn" aria-pressed={selected?.id === d.id} onClick={() => setSelected(d)}>{d.title}</button>
                         </td>
-                        <td><StatusBadge doc={d} /></td>
+                        <td>
+                          <StatusBadge doc={d} />
+                          {d.replaced_by ? <> <Badge tone="warning" title={`Replaced by ${d.replaced_by.title}`}>Replaced</Badge></> : null}
+                          {d.review_overdue ? <> <Badge tone="warning">Review overdue</Badge></> : null}
+                        </td>
                         <td className="muted">{d.owner_id === me.user_id ? "You" : d.owner_email}</td>
                         <td className="muted nowrap num">{formatDate(d.created_at)}</td>
                       </tr>

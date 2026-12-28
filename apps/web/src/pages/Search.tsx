@@ -76,6 +76,7 @@ export function SearchPage() {
               {[h.section, positionLabel(h.locator, h.page)].filter(Boolean).join(" · ") || "Document"}
             </p>
             {extractionNote(h.extraction) ? <p className="muted small">{extractionNote(h.extraction)}</p> : null}
+            {h.review_overdue ? <p className="muted small">This document's review date has passed.</p> : null}
             <p>{h.text.length > 600 ? `${h.text.slice(0, 600)}…` : h.text}</p>
           </li>
         ))}

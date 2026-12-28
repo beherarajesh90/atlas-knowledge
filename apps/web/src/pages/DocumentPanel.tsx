@@ -53,11 +53,75 @@ export function DocumentPanel({ doc, mode, onClose, onChanged, onDeleted }: Prop
       ) : (
         <>
           <Files doc={doc} />
+          <Freshness doc={doc} onChanged={onChanged} />
           {inCollections.data ? <Collections doc={doc} inside={inCollections.data} /> : null}
           <Sharing doc={doc} onDeleted={onDeleted} collectionNames={inCollections.data?.map((c) => c.name)} />
         </>
       )}
     </aside>
+  );
+}
+
+/** When to look at a document again, and which newer one replaced it. */
+function Freshness({ doc, onChanged }: { doc: Doc; onChanged: (d: Doc) => void }) {
+  const qc = useQueryClient();
+  const [date, setDate] = useState(doc.review_by ?? "");
+  const [pick, setPick] = useState("");
+  useEffect(() => { setDate(doc.review_by ?? ""); setPick(""); }, [doc.id, doc.review_by]);
+  const newer = useQuery({
+    queryKey: ["documents", "newer-than", doc.id],
+    queryFn: () => api<{ items: Doc[] }>("/documents?limit=100"),
+    enabled: doc.can_manage && !doc.replaced_by,
+    select: (page) => page.items.filter((d) => d.id !== doc.id && d.created_at > doc.created_at),
+  });
+  const save = useMutation({
+    mutationFn: (body: { review_by?: string | null; replaced_by?: string | null }) =>
+      api<Doc>(`/documents/${doc.id}/freshness`, { method: "PATCH", body }),
+    onSuccess: (now) => {
+      onChanged(now);
+      void qc.invalidateQueries({ queryKey: ["documents"] });
+    },
+  });
+  if (!doc.can_manage && !doc.review_by && !doc.replaced_by) return null;
+  return (
+    <section aria-labelledby="freshness-h">
+      <h3 id="freshness-h">Freshness</h3>
+      {doc.review_overdue ? <p><Badge tone="warning">Review overdue</Badge></p> : null}
+      {doc.replaced_by ? (
+        <p>
+          Replaced by <strong>{doc.replaced_by.title}</strong>.{" "}
+          <span className="muted small">People who can read that one get it in search and answers instead of this.</span>
+        </p>
+      ) : null}
+      {doc.can_manage ? (
+        <>
+          <form className="inline-form" onSubmit={(e) => { e.preventDefault(); save.mutate({ review_by: date || null }); }}>
+            <div className="field grow">
+              <label htmlFor="review-by">Review by</label>
+              <input id="review-by" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </div>
+            <Button type="submit" disabled={date === (doc.review_by ?? "")} busy={save.isPending}>Save date</Button>
+          </form>
+          {doc.replaced_by ? (
+            <div><Button variant="ghost" busy={save.isPending} onClick={() => save.mutate({ replaced_by: null })}>Remove the replacement</Button></div>
+          ) : (
+            <div className="inline-form">
+              <div className="field grow">
+                <label htmlFor="replaced-by">Replaced by</label>
+                <select id="replaced-by" value={pick} onChange={(e) => setPick(e.target.value)}>
+                  <option value="">{newer.data?.length ? "Choose a newer document" : "No newer document"}</option>
+                  {newer.data?.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
+                </select>
+              </div>
+              <Button disabled={!pick} busy={save.isPending} onClick={() => save.mutate({ replaced_by: pick })}>Mark as replaced</Button>
+            </div>
+          )}
+        </>
+      ) : doc.review_by ? (
+        <p className="muted">Review by {new Date(`${doc.review_by}T00:00:00`).toLocaleDateString(undefined, { dateStyle: "medium" })}.</p>
+      ) : null}
+      {save.isError ? <Banner tone="danger">{errorText(save.error)}</Banner> : null}
+    </section>
   );
 }
 

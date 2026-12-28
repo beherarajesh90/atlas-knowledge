@@ -6,6 +6,7 @@ import { Loading } from "./components/ui";
 import { Shell } from "./components/Shell";
 import { AskPage } from "./pages/Ask";
 import { AuditPage } from "./pages/Audit";
+import { CertifiedPage } from "./pages/Certified";
 import { DocumentsPage } from "./pages/Documents";
 import { GroupsPage } from "./pages/Groups";
 import { Onboarding } from "./pages/Onboarding";
@@ -46,6 +47,7 @@ function WorkspaceRoutes() {
       <Route path="/ask/:conversationId?" element={<AskPage />} />
       <Route path="/documents" element={<DocumentsPage />} />
       <Route path="/search" element={<SearchPage />} />
+      <Route path="/certified" element={<CertifiedPage />} />
       <Route path="/ingestion" element={<IngestionPage />} />
       <Route path="/people" element={<PeoplePage />} />
       <Route path="/groups" element={<GroupsPage />} />

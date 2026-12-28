@@ -511,3 +511,23 @@ mark.wash.faint { background: var(--mark-faint); box-shadow: 0 0 0 3px var(--mar
 .filter-chips { align-items: center; }
 .filter-chips .manage { margin-left: auto; }
 .in-collections { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s2); }
+
+/* Certified answers and freshness */
+.verified { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.verified-mark { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; font-size: 0.857rem; font-weight: 620; color: var(--success); background: var(--success-soft); border-radius: 999px; }
+.verified-gone { font-style: italic; }
+.certify-row { margin-top: var(--s2); }
+.source-row .badge { flex: none; }
+.dialog-wide { width: min(42rem, calc(100vw - 2 * var(--s4))); }
+.certify-form { display: grid; gap: var(--s3); }
+.certify-form .inline-form { margin: 0; }
+.certify-form input.grow { flex: 1; min-width: 0; }
+.certify-form textarea { width: 100%; resize: vertical; }
+.certify-who ul { margin: var(--s1) 0 0; padding-left: 1.2em; }
+.certified-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s4); max-width: 52rem; }
+.certified-entry { padding: var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; display: grid; gap: var(--s2); }
+.certified-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2); }
+.certified-head h2 { overflow-wrap: anywhere; }
+.certified-reasons { margin: 0; padding-left: 1.2em; color: var(--warning); }
+.certified-sources { margin: 0; padding-left: 1.6em; color: var(--muted); }
+

@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { History as HistoryIcon, MessageSquarePlus, Pencil, Send, Square, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { BadgeCheck, History as HistoryIcon, MessageSquarePlus, Pencil, Send, Square, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import { streamAnswer } from "../api/stream";
 import type { AnswerSource, ChatMessage, ConversationDetail, ConversationPage, FeedbackReason, ResearchStep } from "../api/types";
-import { Banner, Button, ErrorState, Loading, PageHeader, PermissionDenied, errorText, formatDate } from "../components/ui";
+import { Badge, Banner, Button, ErrorState, Loading, PageHeader, PermissionDenied, errorText, formatDate } from "../components/ui";
+import { CertifyDialog } from "../components/CertifyDialog";
 import { ScopePicker, refusedChoice } from "../components/ScopePicker";
 import { positionLabel } from "../lib/formats";
 import { describeStep } from "../lib/trace";
@@ -80,6 +81,8 @@ function SourceRow({ s, selected, onPick }: { s: AnswerSource; selected: boolean
         <span className="cite static" aria-hidden="true">{s.n}</span>
         <span className="source-title">{s.title}</span>
         <span className="muted small">{[s.section, positionLabel(s.locator ?? "page", s.page)].filter(Boolean).join(" · ")}</span>
+        {s.text === null ? <Badge tone="warning" title="The passage cited here is no longer in the document.">Has changed</Badge> : null}
+        {s.review_overdue ? <Badge tone="warning">Review overdue</Badge> : null}
       </button>
     </li>
   );
@@ -135,9 +138,27 @@ interface AnswerProps {
   onPick: (s: AnswerSource) => void;
   /** Offered on the latest answer when a limited question found nothing. */
   onWiden?: () => void;
+  /** Offered on the latest answer when it was a certified one. */
+  onAskModel?: () => void;
 }
 
-function AssistantMessage({ m, selected, onPick, onWiden }: AnswerProps) {
+/** Who checked a certified answer, or that it no longer holds. */
+function Verified({ certified, onAskModel }: { certified: NonNullable<ChatMessage["certified"]>; onAskModel?: () => void }) {
+  if (!certified.current) {
+    return <p className="muted small verified-gone">This was a verified answer. It has since been withdrawn or needs review.</p>;
+  }
+  const on = certified.at ? ` on ${new Date(certified.at).toLocaleDateString(undefined, { dateStyle: "medium" })}` : "";
+  return (
+    <div className="verified">
+      <span className="verified-mark">
+        <BadgeCheck size={15} aria-hidden="true" /> Verified{certified.by ? ` by ${certified.by}` : ""}{on}
+      </span>
+      {onAskModel ? <Button variant="ghost" onClick={onAskModel}>Ask the model instead</Button> : null}
+    </div>
+  );
+}
+
+function AssistantMessage({ m, selected, onPick, onWiden, onAskModel }: AnswerProps) {
   if (m.withheld) {
     return <p className="answer-note">{m.content}</p>;
   }
@@ -159,6 +180,7 @@ function AssistantMessage({ m, selected, onPick, onWiden }: AnswerProps) {
           This answer has no citations, so it cannot be checked against a document. Treat it with care.
         </Banner>
       ) : null}
+      {m.certified ? <Verified certified={m.certified} onAskModel={onAskModel} /> : null}
       <AnswerText text={m.content} sources={m.sources} onPick={onPick} />
       <Sources sources={m.sources} selected={selected} onPick={onPick} />
     </>
@@ -361,6 +383,8 @@ export function AskPage() {
   const viewer = useViewer();
   const selected = viewer.target?.chunkId ?? null;
   const [announce, setAnnounce] = useState("");
+  const [certifying, setCertifying] = useState<string | null>(null);
+  const [certifiedId, setCertifiedId] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const idRef = useRef<string | undefined>(conversationId);
@@ -437,7 +461,7 @@ export function AskPage() {
 
   const busy = live !== null;
 
-  async function ask(question: string, within: ScopeChoice = choice) {
+  async function ask(question: string, within: ScopeChoice = choice, skipCertified = false) {
     const controller = new AbortController();
     abort.current = controller;
     liveFor.current = idRef.current;
@@ -452,7 +476,13 @@ export function AskPage() {
     };
     try {
       await streamAnswer(
-        { question, conversation_id: idRef.current, mode: research && canResearch ? "research" : "normal", scope: toRequest(within) },
+        {
+          question,
+          conversation_id: idRef.current,
+          mode: research && canResearch ? "research" : "normal",
+          scope: toRequest(within),
+          ...(skipCertified ? { skip_certified: true } : {}),
+        },
         {
           onMeta: (id) => {
             newId = id;
@@ -518,6 +548,9 @@ export function AskPage() {
   }
 
   const messages = convo.data?.messages ?? [];
+  // Certifying is for a first answer: a follow-up means nothing on its own.
+  const firstAnswer = messages.find((m) => m.role === "assistant");
+  const curator = role === "admin" || role === "knowledge_manager";
   // While an answer is live, hide the saved copy of the question that started it.
   const shown = live ? messages.slice(0, baseCount.current) : messages;
   const empty = !conversationId && !live && !notice;
@@ -578,10 +611,30 @@ export function AskPage() {
                           selected={selected}
                           onPick={(s) => viewer.open(targetFor(s, m.sources))}
                           onWiden={latest && searched && question ? () => widen(question.content) : undefined}
+                          onAskModel={latest && question && !restoring ? () => { viewer.close(); void ask(question.content, choice, true); } : undefined}
                         />
                         {!m.withheld && m.trace.length > 0 ? <Trace steps={m.trace} /> : null}
                         {conversationId && !m.withheld && ["complete", "ungrounded", "abstained"].includes(m.status) ? (
                           <Feedback m={m} conversationId={conversationId} />
+                        ) : null}
+                        {curator && question && m.id === firstAnswer?.id && m.status === "complete" && !m.withheld && !m.certified ? (
+                          <div className="certify-row">
+                            {certifiedId === m.id ? (
+                              <p className="muted small" role="status">Certified. Anyone who can read its sources gets it for the same words.</p>
+                            ) : (
+                              <Button variant="ghost" onClick={() => setCertifying(m.id)}>
+                                <BadgeCheck size={14} aria-hidden="true" /> Certify
+                              </Button>
+                            )}
+                            {certifying === m.id ? (
+                              <CertifyDialog
+                                from={{ messageId: m.id, question: question.content, content: m.content, researched: m.mode === "research" }}
+                                documents={[...new Set(m.sources.map((s) => s.title))]}
+                                onSaved={() => setCertifiedId(m.id)}
+                                onClose={() => setCertifying(null)}
+                              />
+                            ) : null}
+                          </div>
                         ) : null}
                       </>
                     )}
