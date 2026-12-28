@@ -37,6 +37,12 @@ SETUP_ATTEMPTS = 8
 SETUP_PAUSE_SECONDS = 0.25  # times the attempt number: about 7 seconds in all
 
 
+# How widely the graph is searched when documents are left out. The nearest passages are often the
+# left-out ones (an old version says the same things), and at the usual width recall on the
+# 100,000-passage benchmark fell to 0.93.
+EF_SEARCH_EXCLUDING = 256
+
+
 @dataclass(frozen=True)
 class QdrantSettings:
     """What the benchmark varies. The defaults are what measured well (ADR 0019)."""
@@ -358,11 +364,12 @@ class QdrantIndex:
         ranked = sorted(best.items(), key=lambda kv: (-kv[1], kv[0]))[:k]
         return [(uuid.UUID(i), s) for i, s in ranked]
 
-    def _search_params(self, scoped: bool = False) -> dict[str, Any]:
+    def _search_params(self, scoped: bool = False, excluding: bool = False) -> dict[str, Any]:
         cfg = self._cfg
         params: dict[str, Any] = {}
         if cfg.ef_search is not None:
-            params["hnsw_ef"] = cfg.ef_search
+            wider = EF_SEARCH_EXCLUDING if excluding else 0
+            params["hnsw_ef"] = max(cfg.ef_search, wider)
         if cfg.acorn:
             params["acorn"] = {"enable": True}
         if cfg.exact or (scoped and cfg.scan_scoped):
@@ -389,7 +396,7 @@ class QdrantIndex:
             "filter": _match_tenant(tenant_id, principals, documents, without),
             "limit": k,
         }
-        params = self._search_params(scoped=documents is not None)
+        params = self._search_params(scoped=documents is not None, excluding=bool(without))
         if params:
             body["params"] = params
         async with self._client() as c:

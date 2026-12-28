@@ -15,7 +15,9 @@ async function openDetails(page: Page) {
 
 async function setReviewDate(page: Page, date: string) {
   const panel = await openDetails(page);
-  await panel.getByLabel("Review by").fill(date);
+  const field = panel.getByLabel("Review by");
+  if ((await field.inputValue()) === date) return panel; // nothing to save
+  await field.fill(date);
   await panel.getByRole("button", { name: "Save date" }).click();
   await expect(panel.getByRole("button", { name: "Save date" })).toBeDisabled();
   return panel;
@@ -65,14 +67,14 @@ test("a certified answer is served, can be skipped, and stops when its source is
     const emma = await newSession(browser, "emma", WORKSPACE);
     await send(emma, question);
     const thread = emma.getByRole("region", { name: "Conversation" });
-    await expect(thread.getByText(/^Verified by /)).toBeVisible();
+    await expect(thread.getByText(/Verified by /)).toBeVisible();
     await expect(thread.getByText(checked.slice(0, checked.indexOf(" [1]")))).toBeVisible();
     await expect(thread.getByRole("button", { name: "Certify" })).toHaveCount(0);
 
     await thread.getByRole("button", { name: "Ask the model instead" }).click();
     await expect(thread.getByText("Atlas", { exact: true })).toHaveCount(2);
     await expect(emma.getByRole("status").filter({ hasText: "Answer ready" })).toBeAttached();
-    await expect(thread.getByText(/^Verified by /)).toHaveCount(1);
+    await expect(thread.getByText(/Verified by /)).toHaveCount(1);
 
     // A source past its review date takes the answer out of service and says so where it was given.
     const overdue = await setReviewDate(kim, "2020-01-01");
@@ -84,7 +86,7 @@ test("a certified answer is served, can be skipped, and stops when its source is
     await emma.reload();
     await expect(thread.getByText("This was a verified answer.")).toBeVisible();
     await send(emma, question);
-    await expect(thread.getByText(/^Verified by /)).toHaveCount(0);
+    await expect(thread.getByText(/Verified by /)).toHaveCount(0);
     finished = true;
   } finally {
     // Later tests ask the same question and expect the model, and the document as it was.

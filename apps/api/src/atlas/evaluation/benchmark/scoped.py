@@ -1,6 +1,7 @@
 """How much of the true top 10 a search finds when it is limited to some documents.
 
     python -m atlas.evaluation.benchmark.scoped --engine qdrant
+    python -m atlas.evaluation.benchmark.scoped --engine qdrant --excluded --name excluded
 
 A scoped question filters the vector search by document id. Qdrant builds that index without the
 extra graph links that keep filtered search accurate, so this compares what the engine returns
@@ -40,6 +41,7 @@ from atlas.ingestion.index import OpenSearchIndex, SearchIndex
 from atlas.ingestion.qdrant_index import QdrantIndex, QdrantSettings
 
 SIZES = (1, 10, 100, 300, 1000, 3000)
+EXCLUDED_SIZES = (10, 100, 1000, 3000)  # replaced documents left out of an ordinary question
 MODES = ("random", "subject")
 
 
@@ -148,6 +150,71 @@ async def measure_scoped(
     return rows
 
 
+async def measure_excluded(
+    index: SearchIndex,
+    corpus: Corpus,
+    vectors: np.ndarray,
+    query_vectors: np.ndarray,
+    pool: list[TopicQuery],
+    callers: list[Caller],
+    *,
+    sizes: tuple[int, ...] = EXCLUDED_SIZES,
+    draws: int = 5,
+    queries: int = 40,
+    seed: int = 31,
+) -> list[dict[str, Any]]:
+    """Recall when some readable documents are left out, as replaced ones are. With "subject",
+    whole subjects are left out and half the questions are about them, so the nearest passages
+    are the excluded ones."""
+    chunk_index = {corpus.chunk_id(i): i for i in range(len(corpus))}
+    rows: list[dict[str, Any]] = []
+    for caller in callers:
+        readable = readable_documents(corpus, caller)
+        visible = corpus.visible_mask(caller.principals)
+        principals = list(caller.principals)
+        for mode in MODES:
+            for size in sizes:
+                rng = np.random.default_rng([seed, size, MODES.index(mode), len(corpus)])
+                recalls: list[float] = []
+                seconds: list[float] = []
+                left_out: list[int] = []
+                leaks = 0
+                for _ in range(draws):
+                    # Never everything: something has to be left to find.
+                    out = draw_scope(corpus, readable, min(size, len(readable) // 2), mode, rng)
+                    mask = visible & ~np.isin(corpus.chunk_doc, out)
+                    ids: list[uuid.UUID] = [corpus.document_id(int(d)) for d in out]
+                    asked = draw_queries(corpus, pool, out, mode, queries, rng)
+                    q = query_vectors[[t.index for t in asked]]
+                    _, exact_scores = top_k(vectors, mask, q, K)
+                    for n, vector in enumerate(q):
+                        began = time.perf_counter()
+                        got = await index.knn(
+                            corpus.tenant_id, principals, vector.tolist(), K, without=ids
+                        )
+                        seconds.append(time.perf_counter() - began)
+                        found = [chunk_index[i] for i, _ in got]
+                        leaks += sum(1 for i in found if not mask[i])
+                        recalls.append(
+                            recall_with_ties(found, vector, vectors, mask, exact_scores[n], K)
+                        )
+                    left_out.append(len(out))
+                rows.append(
+                    {
+                        "caller": f"{caller.kind}-{int(round(caller.target * 100))}pct",
+                        "excluded": mode,
+                        "size": size,
+                        "documents": int(np.mean(left_out)),
+                        "queries": len(recalls),
+                        "recall_at_10_mean": float(np.mean(recalls)),
+                        "recall_at_10_min": float(np.min(recalls)),
+                        "returned_excluded_or_hidden": leaks,
+                        **percentiles(seconds),
+                    }
+                )
+    return rows
+
+
 def _index(engine: Engine, args: argparse.Namespace) -> SearchIndex:
     if args.engine == "opensearch":
         return OpenSearchIndex(engine.url, "bench", DIMENSION, scan_scoped=not args.graph)
@@ -174,8 +241,18 @@ async def bench(args: argparse.Namespace, engine: Engine) -> dict[str, Any]:
     print("loading", flush=True)
     await load(index, corpus, vectors)
     settle(engine, "bench", len(corpus))
-    rows = await measure_scoped(index, corpus, vectors, query_vectors, pool, callers)
-    for r in rows:
+    if args.excluded:
+        rows = await measure_excluded(index, corpus, vectors, query_vectors, pool, callers)
+        for r in rows:
+            print(
+                f"{r['caller']:<19} {r['excluded']:<8} {r['documents']:>5} left out"
+                f"  recall {r['recall_at_10_mean']:.4f}  p50 {r['p50_ms']:.1f} ms"
+                f"  p95 {r['p95_ms']:.1f} ms  wrong {r['returned_excluded_or_hidden']}",
+                flush=True,
+            )
+    else:
+        rows = await measure_scoped(index, corpus, vectors, query_vectors, pool, callers)
+    for r in [] if args.excluded else rows:
         print(
             f"{r['caller']:<19} {r['scope']:<8} {r['size']:>5} docs {r['passages']:>6} passages"
             f"  recall {r['recall_at_10_mean']:.4f}  p50 {r['p50_ms']:.1f} ms"
@@ -201,6 +278,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument(
         "--graph", action="store_true", help="walk the graph instead of scanning the scope"
+    )
+    parser.add_argument(
+        "--excluded", action="store_true", help="leave documents out instead of keeping to them"
     )
     parser.add_argument("--name", default="scoped")
     parser.add_argument("--cache", default="evals/synthetic/cache")
