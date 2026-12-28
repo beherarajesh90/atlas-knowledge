@@ -68,8 +68,17 @@ function Collections({ doc, inside }: { doc: Doc; inside: Collection[] }) {
   const [pick, setPick] = useState("");
   const all = useQuery({ ...collectionsQuery(current.tenant_id), enabled: canTag });
   const set = useMutation({
-    mutationFn: (ids: string[]) =>
-      api<Collection[]>(`/documents/${doc.id}/collections`, { method: "PUT", body: { collection_ids: ids } }),
+    // The route replaces the whole set, so it is built from what the server has now: a tag added
+    // by someone else since this panel opened survives.
+    mutationFn: async ({ add, remove }: { add?: string; remove?: string }) => {
+      const path = `/documents/${doc.id}/collections`;
+      const ids = (await api<Collection[]>(path)).map((c) => c.id).filter((i) => i !== add && i !== remove);
+      return api<Collection[]>(path, { method: "PUT", body: { collection_ids: add ? [...ids, add] : ids } });
+    },
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: ["collections"] });
+      void qc.invalidateQueries({ queryKey: ["document-collections", doc.id] });
+    },
     onSuccess: (now) => {
       setPick("");
       qc.setQueryData(documentCollectionsQuery(doc.id).queryKey, now);
@@ -88,7 +97,7 @@ function Collections({ doc, inside }: { doc: Doc; inside: Collection[] }) {
             <span key={c.id} className="chip">
               <span>{c.name}</span>
               {canTag ? (
-                <button type="button" disabled={set.isPending} onClick={() => set.mutate(ids.filter((i) => i !== c.id))} aria-label={`Remove from ${c.name}`}>
+                <button type="button" disabled={set.isPending} onClick={() => set.mutate({ remove: c.id })} aria-label={`Remove from ${c.name}`}>
                   <X size={13} aria-hidden="true" />
                 </button>
               ) : null}
@@ -106,7 +115,7 @@ function Collections({ doc, inside }: { doc: Doc; inside: Collection[] }) {
                 {others.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
-            <Button disabled={!pick} busy={set.isPending} onClick={() => set.mutate([...ids, pick])}>Add to collection</Button>
+            <Button disabled={!pick} busy={set.isPending} onClick={() => set.mutate({ add: pick })}>Add to collection</Button>
           </div>
           <p className="muted small">Everyone who can read this document will see the collection's name.</p>
         </>
@@ -230,6 +239,7 @@ const PAGE = 50;
 function ExtractedTextView({ doc }: { doc: Doc }) {
   const viewer = useViewer();
   const nav = useNavigate();
+  const { current } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(PAGE);
   const text = useQuery({
@@ -241,7 +251,7 @@ function ExtractedTextView({ doc }: { doc: Doc }) {
   return (
     <div className="extracted">
       <Button onClick={() => viewer.open({ documentId: doc.id, title: doc.title })}>Open document</Button>
-      <Button onClick={() => nav("/ask", { state: { scope: { kind: "document", id: doc.id, title: doc.title } } })}>Ask about this document</Button>
+      <Button onClick={() => nav("/ask", { state: { workspace: current.tenant_id, scope: { kind: "document", id: doc.id, title: doc.title } } })}>Ask about this document</Button>
       {viewer.target?.documentId === doc.id ? (
         <Viewer sheet target={viewer.target} onOpen={viewer.open} onClose={viewer.close} />
       ) : null}
@@ -437,8 +447,12 @@ function Sharing({ doc, onDeleted, collectionNames }: { doc: Doc; onDeleted: () 
             {added.length > 0 ? <p>Adds: {added.map((g) => label(g)).join(", ")}</p> : null}
             {removed.length > 0 ? <p>Removes: {removed.map((g) => label(g)).join(", ")}</p> : null}
             {removedHint ? <p className="muted small">{removedHint}</p> : null}
-            {added.length > 0 && collectionNames?.length ? (
-              <p className="muted small">People you add will see that this is in {collectionNames.join(", ")}.</p>
+            {added.length > 0 && collectionNames?.length !== 0 ? (
+              <p className="muted small">
+                {collectionNames
+                  ? `People you add will see that this is in ${collectionNames.join(", ")}.`
+                  : "People you add will also see the names of any collections this is in."}
+              </p>
             ) : null}
             <div className="review-actions">
               <Button variant="primary" busy={save.isPending} onClick={() => save.mutate()}>Save sharing</Button>

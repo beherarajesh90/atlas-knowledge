@@ -143,3 +143,26 @@ def test_qdrant_scans_only_when_a_search_is_limited() -> None:
     index = QdrantIndex("http://unused", "unused", 4)
     assert "exact" not in index._search_params()
     assert index._search_params(scoped=True)["exact"] is True
+
+
+async def test_a_scope_in_the_wrong_place_is_refused_not_ignored(two, runtime) -> None:  # type: ignore[no-untyped-def]
+    """A client that gets the field wrong must not find itself searching everything."""
+    t = two["tenant"]
+    for path, asked in (("/search", "query"), ("/answers", "question")):
+        for extra in (
+            {"collection_ids": [two["in"]]},
+            {"scopes": {"collection_ids": [two["in"]]}},
+            {"scope": None},
+        ):
+            r = await two["kim"].call("POST", path, t, json={asked: "annual leave", **extra})
+            assert r.status_code == 422, (path, extra, r.text)
+    assert runtime.llm.calls == []
+
+
+async def test_a_refused_document_on_an_answer_is_audited(two) -> None:  # type: ignore[no-untyped-def]
+    t = two["tenant"]
+    body = {"question": "annual leave", "scope": {"document_id": two["us"]}}
+    assert (await two["emma"].call("POST", "/answers", t, json=body)).status_code == 404
+    events = await two["alice"].call("GET", "/admin/audit-events?limit=100", t)
+    denied = [e for e in events.json()["items"] if e["action"] == "access.denied"]
+    assert two["us"] in [e["resource_id"] for e in denied]

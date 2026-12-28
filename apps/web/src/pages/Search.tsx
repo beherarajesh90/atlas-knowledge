@@ -21,7 +21,11 @@ export function SearchPage() {
   const search = useMutation({
     mutationFn: ({ q, within }: { q: string; within: ScopeChoice }) =>
       api<{ hits: Hit[] }>("/search", { method: "POST", body: { query: q, limit: 10, scope: toRequest(within) } }),
-    onError: async (error, { within }) => setChoice(await refusedChoice(qc, current.tenant_id, within, error)),
+    onError: async (error, { within }) => {
+      const marked = await refusedChoice(qc, current.tenant_id, within, error);
+      // Only mark the choice that was searched with. The person may have picked another since.
+      if (marked !== within) setChoice((now) => (now === within ? marked : now));
+    },
   });
   if (role === "auditor") return <PermissionDenied what="document search" />;
   const submit = (e: FormEvent) => {

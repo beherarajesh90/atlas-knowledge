@@ -381,7 +381,10 @@ export function AskPage() {
   // What questions are limited to. It belongs to one conversation: kept while you ask in it,
   // restored from its last question when you come back, and reset for a new one.
   const location = useLocation();
-  const [choice, setChoice] = useState<ScopeChoice>(() => (location.state as { scope?: ScopeChoice } | null)?.scope ?? ALL);
+  const [choice, setChoice] = useState<ScopeChoice>(() => {
+    const sent = location.state as { scope?: ScopeChoice; workspace?: string } | null;
+    return sent?.workspace === current.tenant_id && sent.scope ? sent.scope : ALL;
+  });
   const [choiceFor, setChoiceFor] = useState<string | undefined>(undefined);
 
   const convo = useQuery({
@@ -389,6 +392,8 @@ export function AskPage() {
     queryFn: () => api<ConversationDetail>(`/conversations/${conversationId}`),
     enabled: Boolean(conversationId),
     retry: false,
+    // It may have been continued elsewhere, and what it was limited to is taken from it.
+    staleTime: 0,
   });
 
   const restoring = Boolean(conversationId) && choiceFor !== conversationId;
@@ -403,10 +408,12 @@ export function AskPage() {
   }, [conversationId]);
   useEffect(() => {
     if (!conversationId || choiceFor === conversationId || convo.data?.id !== conversationId) return;
+    // A cached copy can be older than the last question, which could restore a wider choice.
+    if (convo.isFetching || convo.isError) return;
     const last = [...convo.data.messages].reverse().find((m) => m.role === "user");
     setChoice(fromLabels(last?.scope));
     setChoiceFor(conversationId);
-  }, [conversationId, choiceFor, convo.data]);
+  }, [conversationId, choiceFor, convo.data, convo.isFetching, convo.isError]);
 
   // Stop any answer in progress when the page is left.
   useEffect(() => () => abort.current?.abort(), []);
@@ -473,7 +480,7 @@ export function AskPage() {
       if (!controller.signal.aborted) {
         fail("error", errorText(err));
         const marked = await refusedChoice(qc, current.tenant_id, within, err);
-        if (marked !== within) setChoice(marked);
+        if (marked !== within && abort.current === controller) setChoice(marked);
       }
     }
     // Stopped, or the person moved to another conversation: whoever did that already tidied up.

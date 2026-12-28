@@ -223,3 +223,15 @@ async def test_document_list_filters_by_title_and_collection(org) -> None:  # ty
     assert await titles("kim", f"collection_id={hr}&q=rota") == []
     assert await titles("kim", f"collection_id={uuid.uuid4()}") == []
     assert await titles("emma", f"collection_id={hr}") == []
+
+
+async def test_tagging_with_a_collection_deleted_meanwhile_is_not_found(org, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """The check passes, then the insert finds the collection gone."""
+    document = await _doc(org)
+    gone = uuid.uuid4()
+
+    async def still_there(db, role, ids=None):  # type: ignore[no-untyped-def]
+        return [(i, "Gone", 0) for i in ids or []]
+
+    monkeypatch.setattr("atlas.api.v1.collections.visible", still_there)
+    assert (await _tag(org, document, [str(gone)])).status_code == 404

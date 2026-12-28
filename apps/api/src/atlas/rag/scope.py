@@ -87,6 +87,13 @@ async def check(db: AsyncSession, ctx: RequestContext, scope: Scope) -> None:
         raise not_found("collection")
 
 
+def refuse_null(value: Any) -> Any:
+    """For a request's `scope`: null would read as "search everything", so it has to be left out."""
+    if value is None:
+        raise ValueError("Leave scope out to search everything.")
+    return value
+
+
 class NamedOut(BaseModel):
     id: uuid.UUID
     name: str | None  # None when it is gone, or no longer the reader's to see

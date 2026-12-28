@@ -3,7 +3,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,9 +23,13 @@ RRF_K = 60
 
 
 class SearchIn(BaseModel):
+    # A misplaced scope field must not be dropped and read as "everything".
+    model_config = ConfigDict(extra="forbid")
     query: str = Field(min_length=1, max_length=500)
     limit: int = Field(10, ge=1, le=25)
     scope: scoping.ScopeIn | None = None
+
+    _not_null = field_validator("scope", mode="before")(scoping.refuse_null)
 
 
 class Hit(BaseModel):

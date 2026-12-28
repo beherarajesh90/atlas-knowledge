@@ -20,7 +20,7 @@ import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from atlas.audit import audit_in
+from atlas.audit import audit_in, audit_separately
 from atlas.auth.deps import RequestContext
 from atlas.authz import documents as acl_sql
 from atlas.authz.membership import may_read_content
@@ -196,8 +196,22 @@ async def prepare(
         raise forbidden("Your role cannot ask questions about document content.")
     if scope is not None:
         # Before anything costs money: a scope the caller can't use ends the request here.
-        async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
-            await scoping.check(db, ctx, scope)
+        try:
+            async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
+                await scoping.check(db, ctx, scope)
+        except ProblemError as exc:
+            if exc.audit:  # this session is its own, so `get_db` doesn't record it
+                await audit_separately(
+                    engine,
+                    tenant_id=ctx.tenant_id,
+                    actor_id=ctx.user_id,
+                    action="access.denied",
+                    resource_type="document",
+                    resource_id=str(scope.document_id),
+                    correlation_id=ctx.request_id,
+                    detail={"route": "answers", "status": exc.status},
+                )
+            raise
     rewritten, rewrite = await _rewritten(engine, rt, settings, ctx, question, conversation_id)
     async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
         # First thing: the limit check. A refusal rolls this transaction back, so a rejected

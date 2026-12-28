@@ -11,7 +11,7 @@ from typing import Any, Literal
 import structlog
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
@@ -35,12 +35,16 @@ HEARTBEAT_SECONDS = 10.0
 
 
 class AnswerIn(BaseModel):
+    # A misplaced scope field must not be dropped and read as "everything".
+    model_config = ConfigDict(extra="forbid")
     question: str = Field(min_length=1, max_length=2000)
     conversation_id: uuid.UUID | None = None
     # "research" searches several times before answering. It has to be turned on for the workspace.
     mode: Literal["normal", "research"] = "normal"
     # Collections or one document to answer from. Left out, everything the caller can read.
     scope: scoping.ScopeIn | None = None
+
+    _not_null = field_validator("scope", mode="before")(scoping.refuse_null)
 
     def chosen(self) -> scoping.Scope | None:
         return None if self.scope is None else self.scope.to_scope()

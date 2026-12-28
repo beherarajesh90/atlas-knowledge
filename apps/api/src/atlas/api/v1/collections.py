@@ -201,13 +201,18 @@ async def set_document_collections(
         raise not_found("collection")
     current = {c.id for c in await _of_document(db, ctx, document_id)}
     for added in wanted - current:
-        await db.execute(
-            text(
-                "INSERT INTO collection_documents (tenant_id, collection_id, document_id,"
-                " added_by) VALUES (app_tenant(), :c, :d, app_user()) ON CONFLICT DO NOTHING"
-            ),
-            {"c": added, "d": document_id},
-        )
+        try:
+            async with db.begin_nested():
+                await db.execute(
+                    text(
+                        "INSERT INTO collection_documents (tenant_id, collection_id, document_id,"
+                        " added_by) VALUES (app_tenant(), :c, :d, app_user())"
+                        " ON CONFLICT DO NOTHING"
+                    ),
+                    {"c": added, "d": document_id},
+                )
+        except IntegrityError:  # deleted since the check above
+            raise not_found("collection") from None
         await _audit(
             db,
             ctx,

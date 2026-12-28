@@ -12,7 +12,11 @@ export async function refusedChoice(qc: QueryClient, tenant: string, choice: Sco
   if (!(error instanceof ApiError) || error.status !== 404) return choice;
   if (choice.kind === "document") return error.message.includes("document") ? markDocumentGone(choice) : choice;
   if (choice.kind !== "collections" || !error.message.includes("collection")) return choice;
-  return reconcile(choice, await qc.fetchQuery({ ...collectionsQuery(tenant), staleTime: 0 }));
+  try {
+    return reconcile(choice, await qc.fetchQuery({ ...collectionsQuery(tenant), staleTime: 0 }));
+  } catch {
+    return choice; // the error already on screen is enough
+  }
 }
 
 interface Props {
@@ -33,7 +37,7 @@ export function ScopePicker({ value, onChange, disabled, up }: Props) {
   const collections = useQuery(collectionsQuery(current.tenant_id));
   const documents = useQuery({
     queryKey: ["scope-documents", current.tenant_id, find.trim()],
-    queryFn: () => api<Page<Doc>>(`/documents?limit=8&q=${encodeURIComponent(find.trim())}`),
+    queryFn: () => api<Page<Doc>>(`/documents?limit=50&q=${encodeURIComponent(find.trim())}`),
     enabled: open,
   });
 
@@ -70,7 +74,7 @@ export function ScopePicker({ value, onChange, disabled, up }: Props) {
   const chosen = new Set(value.kind === "collections" ? value.items.map((i) => i.id) : []);
   const wanted = find.trim().toLowerCase();
   const matching = (collections.data ?? []).filter((c) => c.name.toLowerCase().includes(wanted));
-  const readable = (documents.data?.items ?? []).filter((d) => d.searchable);
+  const readable = (documents.data?.items ?? []).filter((d) => d.searchable).slice(0, 8);
 
   return (
     <div className={`scope${up ? " scope-up" : ""}`} ref={root} onKeyDown={onKey}>
