@@ -60,13 +60,16 @@ class QdrantSettings:
     indexing_threshold: int | None = None
 
 
-def _match_tenant(tenant_id: uuid.UUID, principals: list[str]) -> dict[str, Any]:
-    return {
-        "must": [
-            {"key": "tenant_id", "match": {"value": str(tenant_id)}},
-            {"key": "principals", "match": {"any": principals}},
-        ]
-    }
+def _match_tenant(
+    tenant_id: uuid.UUID, principals: list[str], documents: list[uuid.UUID] | None = None
+) -> dict[str, Any]:
+    must: list[dict[str, Any]] = [
+        {"key": "tenant_id", "match": {"value": str(tenant_id)}},
+        {"key": "principals", "match": {"any": principals}},
+    ]
+    if documents is not None:
+        must.append({"key": "document_id", "match": {"any": [str(d) for d in documents]}})
+    return {"must": must}
 
 
 async def _settled(send: Callable[[], Awaitable[httpx.Response]]) -> httpx.Response:
@@ -309,11 +312,16 @@ class QdrantIndex:
             _raise_for_status(r)
 
     async def bm25(
-        self, tenant_id: uuid.UUID, principals: list[str], query: str, k: int
+        self,
+        tenant_id: uuid.UUID,
+        principals: list[str],
+        query: str,
+        k: int,
+        documents: list[uuid.UUID] | None = None,
     ) -> list[tuple[uuid.UUID, float]]:
-        if not principals or not query.strip():
+        if not principals or not query.strip() or (documents is not None and not documents):
             return []
-        flt = _match_tenant(tenant_id, principals)
+        flt = _match_tenant(tenant_id, principals, documents)
 
         def search(field: str) -> dict[str, Any]:
             return {
@@ -354,15 +362,20 @@ class QdrantIndex:
         return params
 
     async def knn(
-        self, tenant_id: uuid.UUID, principals: list[str], vector: list[float], k: int
+        self,
+        tenant_id: uuid.UUID,
+        principals: list[str],
+        vector: list[float],
+        k: int,
+        documents: list[uuid.UUID] | None = None,
     ) -> list[tuple[uuid.UUID, float]]:
         """Scores are cosine similarity mapped to 0..1, as OpenSearch's cosinesimil does."""
-        if not principals or not any(vector):
-            return []  # nobody to match, or a zero vector, which has no direction
+        if not principals or not any(vector) or (documents is not None and not documents):
+            return []  # nobody or nothing to match, or a zero vector, which has no direction
         body: dict[str, Any] = {
             "query": vector,
             "using": DENSE,
-            "filter": _match_tenant(tenant_id, principals),
+            "filter": _match_tenant(tenant_id, principals, documents),
             "limit": k,
         }
         params = self._search_params()

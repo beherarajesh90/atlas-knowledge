@@ -457,7 +457,7 @@ async def _two_turn_setup(engine, runtime, org, monkeypatch):  # type: ignore[no
 
     original = retrieval.search_chunks
 
-    async def only_expenses(db, rt, ctx, query, limit):  # type: ignore[no-untyped-def]
+    async def only_expenses(db, rt, ctx, query, limit, scope=None):  # type: ignore[no-untyped-def]
         return [
             h
             for h in await original(db, rt, ctx, query, limit)

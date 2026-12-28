@@ -14,6 +14,7 @@ from atlas.authz.policy import can_read_content_by_role
 from atlas.errors import forbidden
 from atlas.ingestion.parsers import locator_label
 from atlas.ingestion.runtime import Runtime
+from atlas.rag import scope as scoping
 
 router = APIRouter(tags=["search"])
 
@@ -24,6 +25,7 @@ RRF_K = 60
 class SearchIn(BaseModel):
     query: str = Field(min_length=1, max_length=500)
     limit: int = Field(10, ge=1, le=25)
+    scope: scoping.ScopeIn | None = None
 
 
 class Hit(BaseModel):
@@ -73,13 +75,23 @@ async def caller_principals(db: AsyncSession, ctx: RequestContext) -> list[str]:
 
 
 async def search_chunks(
-    db: AsyncSession, rt: Runtime, ctx: RequestContext, query: str, limit: int
+    db: AsyncSession,
+    rt: Runtime,
+    ctx: RequestContext,
+    query: str,
+    limit: int,
+    scope: scoping.Scope | None = None,
 ) -> list[Hit]:
+    only: list[uuid.UUID] | None = None
+    if scope is not None:
+        only = await scoping.documents(db, scope)
+        if not only:
+            return []
     principals = await caller_principals(db, ctx)
     await rt.index.ensure()
     vector = await rt.embedder.embed_query(query)
-    lexical = await rt.index.bm25(ctx.tenant_id, principals, query, CANDIDATES)
-    semantic = await rt.index.knn(ctx.tenant_id, principals, vector, CANDIDATES)
+    lexical = await rt.index.bm25(ctx.tenant_id, principals, query, CANDIDATES, only)
+    semantic = await rt.index.knn(ctx.tenant_id, principals, vector, CANDIDATES, only)
     similarity = dict(semantic)
     fused = fuse([[i for i, _ in lexical], [i for i, _ in semantic]])
     if not fused:
@@ -87,7 +99,8 @@ async def search_chunks(
     ids = [cid for cid, _ in fused]
     # The index only narrows the candidates. Postgres decides: the caller must still be allowed
     # to read the document, the document must be active, and the chunk must belong to its
-    # current version. A stale index entry therefore cannot leak anything.
+    # current version and be inside the scope. A stale index entry therefore cannot leak anything.
+    inside = "" if only is None else " AND c.document_id = ANY(:docs)"
     rows = (
         await db.execute(
             text(
@@ -96,9 +109,9 @@ async def search_chunks(
                 " AND d.tenant_id = c.tenant_id"
                 " JOIN document_versions v ON v.id = c.version_id"
                 " WHERE c.id = ANY(:ids) AND c.tenant_id = app_tenant() AND d.status = 'active'"
-                f" AND d.current_version_id = c.version_id AND {acl_sql.CAN_READ}"
+                f" AND d.current_version_id = c.version_id AND {acl_sql.CAN_READ}{inside}"
             ),
-            {"ids": ids},
+            {"ids": ids} if only is None else {"ids": ids, "docs": only},
         )
     ).all()
     by_id = {r[0]: r for r in rows}
@@ -134,4 +147,9 @@ async def search(
 ) -> SearchOut:
     if not can_read_content_by_role(ctx.role):
         raise forbidden("Your role can't search document content.")
-    return SearchOut(hits=await search_chunks(db, rt, ctx, body.query.strip(), body.limit))
+    scope = None
+    if body.scope is not None:
+        scope = body.scope.to_scope()
+        await scoping.check(db, ctx, scope)
+    hits = await search_chunks(db, rt, ctx, body.query.strip(), body.limit, scope)
+    return SearchOut(hits=hits)

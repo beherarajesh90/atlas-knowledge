@@ -257,3 +257,38 @@ async def test_a_heading_helps_a_chunk_match(index: SearchIndex) -> None:
     await index.upsert([headed, plain])
     got = await words(index, t, "user:a", "parental")
     assert got == {headed.chunk_id}
+
+
+async def test_a_search_can_be_limited_to_some_documents(index: SearchIndex) -> None:
+    t = uuid.uuid4()
+    wanted, also, other = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    a = chunk(t, wanted, FAR, ["user:a"], text="roadmap review")
+    b = chunk(t, also, FAR, ["user:a"], text="roadmap review")
+    c = chunk(t, other, NEAR, ["user:a"], text="roadmap review")
+    await index.upsert([a, b, c])
+    only = [wanted]
+    assert {i for i, _ in await index.bm25(t, ["user:a"], "roadmap", 10, only)} == {a.chunk_id}
+    # The nearest passage is outside the list, so filtering afterwards would return nothing.
+    assert {i for i, _ in await index.knn(t, ["user:a"], NEAR, 1, only)} == {a.chunk_id}
+    two = [wanted, also]
+    assert {i for i, _ in await index.knn(t, ["user:a"], NEAR, 10, two)} == {
+        a.chunk_id,
+        b.chunk_id,
+    }
+
+
+async def test_an_empty_document_list_finds_nothing(index: SearchIndex) -> None:
+    """None means no limit. An empty list must not be taken for that."""
+    t = uuid.uuid4()
+    await index.upsert([chunk(t, uuid.uuid4(), NEAR, ["user:a"], text="roadmap")])
+    assert await index.bm25(t, ["user:a"], "roadmap", 10, []) == []
+    assert await index.knn(t, ["user:a"], NEAR, 10, []) == []
+    assert len(await index.bm25(t, ["user:a"], "roadmap", 10, None)) == 1
+
+
+async def test_naming_a_document_does_not_open_it(index: SearchIndex) -> None:
+    t, doc = uuid.uuid4(), uuid.uuid4()
+    await index.upsert([chunk(t, doc, NEAR, ["user:owner"], text="salaries")])
+    assert await index.bm25(t, ["user:a"], "salaries", 10, [doc]) == []
+    assert await index.knn(t, ["user:a"], NEAR, 10, [doc]) == []
+    assert await index.knn(uuid.uuid4(), ["user:owner"], NEAR, 10, [doc]) == []

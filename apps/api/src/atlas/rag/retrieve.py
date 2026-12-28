@@ -15,16 +15,22 @@ from atlas.config import Settings
 from atlas.ingestion.runtime import Runtime
 from atlas.rag.context import group_by_document, select_passages
 from atlas.rag.prompt import Source
+from atlas.rag.scope import Scope
 from atlas.rag.surroundings import with_neighbours, with_openings
 
 log = structlog.get_logger()
 
 
 async def retrieve(
-    db: AsyncSession, rt: Runtime, ctx: RequestContext, query: str, settings: Settings
+    db: AsyncSession,
+    rt: Runtime,
+    ctx: RequestContext,
+    query: str,
+    settings: Settings,
+    scope: Scope | None = None,
 ) -> list[Source]:
     """Numbered from 1, best first. Permissions are checked as the passages are read."""
-    results = await search_chunks(db, rt, ctx, query, settings.hits_wanted)
+    results = await search_chunks(db, rt, ctx, query, settings.hits_wanted, scope)
     # When search indexes the opening line, the reranker has to read it too.
     read = results
     if settings.index_opening_chars:
