@@ -277,6 +277,21 @@ async def test_a_search_can_be_limited_to_some_documents(index: SearchIndex) -> 
     }
 
 
+async def test_left_out_documents_do_not_use_up_places(index: SearchIndex) -> None:
+    """Replaced documents are excluded inside the search, so the others still fill the page."""
+    t, old, new = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    outdated = [chunk(t, old, NEAR, ["user:a"], ordinal=i) for i in range(6)]
+    current = [chunk(t, new, MID, ["user:a"], ordinal=i) for i in range(3)]
+    await index.upsert(outdated + current)
+    wanted = {c.chunk_id for c in current}
+    by_vector = await index.knn(t, ["user:a"], NEAR, 3, without=[old])
+    by_words = await index.bm25(t, ["user:a"], "alpha", 3, without=[old])
+    assert {i for i, _ in by_vector} == wanted
+    assert {i for i, _ in by_words} == wanted
+    assert await index.knn(t, ["user:a"], NEAR, 3, documents=[old], without=[old]) == []
+    assert await index.bm25(t, ["user:a"], "alpha", 3, without=[old, new]) == []
+
+
 async def test_an_empty_document_list_finds_nothing(index: SearchIndex) -> None:
     """None means no limit. An empty list must not be taken for that."""
     t = uuid.uuid4()

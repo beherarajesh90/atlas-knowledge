@@ -88,8 +88,9 @@ async def test_an_exact_index_scores_full_recall_in_every_cell(small: Any) -> No
 
 async def test_an_index_that_ignores_the_question_scores_badly(small: Any) -> None:
     class Wrong(MemoryIndex):
-        async def knn(self, tenant_id, principals, vector, k, documents=None):  # type: ignore[no-untyped-def]
-            return await super().knn(tenant_id, principals, [-x for x in vector], k, documents)
+        async def knn(self, tenant_id, principals, vector, k, documents=None, without=None):  # type: ignore[no-untyped-def]
+            turned = [-x for x in vector]
+            return await super().knn(tenant_id, principals, turned, k, documents, without)
 
     rows = await recall_of(Wrong(), small)
     assert rows[0]["recall_at_10_mean"] < 0.1
@@ -99,7 +100,7 @@ async def test_an_index_that_skips_the_permission_filter_loses_recall(small: Any
     """Results the caller may not see push out the ones they may, so a leak shows up here too."""
 
     class Leaky(MemoryIndex):
-        def _visible(self, tenant_id, principals, documents=None):  # type: ignore[no-untyped-def]
+        def _visible(self, tenant_id, principals, documents=None, without=None):  # type: ignore[no-untyped-def]
             return list(self.docs.values())
 
     rows = {r["cell"]: r for r in await recall_of(Leaky(), small)}
@@ -174,7 +175,7 @@ async def test_scoped_measurement_notices_a_filter_that_is_ignored(small: Any) -
     corpus, vectors, queries, pool = small
 
     class Ignores(MemoryIndex):
-        async def knn(self, tenant_id, principals, vector, k, documents=None):  # type: ignore[no-untyped-def]
+        async def knn(self, tenant_id, principals, vector, k, documents=None, without=None):  # type: ignore[no-untyped-def]
             return await super().knn(tenant_id, principals, vector, k)
 
     index = Ignores()
