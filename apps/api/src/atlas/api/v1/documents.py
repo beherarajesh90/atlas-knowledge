@@ -1,3 +1,4 @@
+import re
 import uuid
 from collections.abc import Sequence
 from datetime import datetime
@@ -115,9 +116,15 @@ async def create_document(
     return await _fetch(db, new_id)
 
 
-async def _page(db: AsyncSession, where: str, limit: int, cursor: str | None) -> DocumentPage:
+async def _page(
+    db: AsyncSession,
+    where: str,
+    limit: int,
+    cursor: str | None,
+    extra: dict[str, object] | None = None,
+) -> DocumentPage:
     after = decode_cursor(cursor)
-    params: dict[str, object] = {"n": limit + 1}
+    params: dict[str, object] = {"n": limit + 1, **(extra or {})}
     cond = f"d.tenant_id = app_tenant() AND d.status <> 'deleted' AND {where}"
     if after:
         cond += " AND (d.created_at, d.id) < (:ts, :cid)"
@@ -140,13 +147,30 @@ async def _page(db: AsyncSession, where: str, limit: int, cursor: str | None) ->
 async def list_documents(
     limit: int = Query(50, ge=1, le=100),
     cursor: str | None = None,
+    q: str | None = Query(None, max_length=200),
+    collection_id: uuid.UUID | None = None,
     ctx: RequestContext = Depends(get_context),
     db: AsyncSession = DB,
 ) -> DocumentPage:
-    """Documents the caller may read. Auditors read no content, so they get an empty list."""
+    """Documents the caller may read. Auditors read no content, so they get an empty list.
+
+    `q` matches part of a title. `collection_id` narrows to one collection; a collection the
+    caller cannot see holds nothing they can read, so it answers like one that does not exist."""
     if not can_read_content_by_role(ctx.role):
         return DocumentPage(items=[], next_cursor=None)
-    return await _page(db, acl_sql.CAN_READ, limit, cursor)
+    where = acl_sql.CAN_READ
+    extra: dict[str, object] = {}
+    if q and q.strip():
+        escaped = re.sub(r"([\\%_])", r"\\\1", q.strip())
+        where += " AND d.title ILIKE :q"
+        extra["q"] = f"%{escaped}%"
+    if collection_id is not None:
+        where += (
+            " AND EXISTS (SELECT 1 FROM collection_documents cd WHERE cd.document_id = d.id"
+            " AND cd.tenant_id = d.tenant_id AND cd.collection_id = :col)"
+        )
+        extra["col"] = collection_id
+    return await _page(db, where, limit, cursor, extra)
 
 
 @router.get("/admin/documents", response_model=DocumentPage)

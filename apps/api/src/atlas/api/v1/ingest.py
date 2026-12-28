@@ -240,7 +240,7 @@ async def upload_document(
     return out
 
 
-async def _manageable(db: AsyncSession, ctx: RequestContext, document_id: uuid.UUID) -> None:
+async def manageable(db: AsyncSession, ctx: RequestContext, document_id: uuid.UUID) -> None:
     """Changing content needs ownership or a manage grant. Role alone is not enough."""
     if not can_read_content_by_role(ctx.role):
         raise not_found("document", audit=True)
@@ -268,7 +268,7 @@ async def upload_version(
     db: AsyncSession = DB,
     rt: Runtime = Depends(get_runtime),
 ) -> UploadOut:
-    await _manageable(db, ctx, document_id)
+    await manageable(db, ctx, document_id)
     name, mime, data = await _accept(file)
     out = await _add_version(db, rt, ctx, document_id, name, mime, data)
     background.add_task(rt.dispatch, ctx.tenant_id, out.job_id)
@@ -392,7 +392,7 @@ async def refresh_source(
 ) -> RefreshOut:
     """Fetch the document's web address again. An unchanged page creates no new version."""
     async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
-        await _manageable(db, ctx, document_id)
+        await manageable(db, ctx, document_id)
         url = (
             await db.execute(
                 text(
@@ -413,7 +413,7 @@ async def refresh_source(
     name, mime, data, address, _ = await _fetch_page(rt, ctx, url)
     digest = hashlib.sha256(data).hexdigest()
     async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
-        await _manageable(db, ctx, document_id)
+        await manageable(db, ctx, document_id)
         same = (
             await db.execute(
                 text(
@@ -519,7 +519,7 @@ async def reprocess(
     rt: Runtime = Depends(get_runtime),
 ) -> UploadOut:
     """Run the newest version through the pipeline again, for example after a failure."""
-    await _manageable(db, ctx, document_id)
+    await manageable(db, ctx, document_id)
     r = (
         await db.execute(
             text(

@@ -22,6 +22,11 @@ def can_create_document(role: str) -> bool:
     return role in ("admin", "knowledge_manager")
 
 
+def can_curate_collections(role: str) -> bool:
+    """Creating collections and putting documents in them."""
+    return role in ("admin", "knowledge_manager")
+
+
 def can_view_audit_log(role: str) -> bool:
     return role in ("admin", "auditor")
 
