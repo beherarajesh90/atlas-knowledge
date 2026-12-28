@@ -1,15 +1,11 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { ChevronDown, Plus, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { collectionsQuery } from "../api/collections";
 import { api, ApiError } from "../api/client";
-import type { Collection, Doc, Page } from "../api/types";
+import type { Doc, Page } from "../api/types";
 import { ALL, MAX_COLLECTIONS, markDocumentGone, reconcile, removeItem, toggleCollection, type ScopeChoice } from "../lib/scope";
 import { useWorkspace } from "../workspace/WorkspaceContext";
-
-export const collectionsQuery = (tenant: string) => ({
-  queryKey: ["collections", tenant],
-  queryFn: () => api<Collection[]>("/collections"),
-});
 
 /** After the server refuses a scope, marks what can no longer be used so the person sees which. */
 export async function refusedChoice(qc: QueryClient, tenant: string, choice: ScopeChoice, error: unknown): Promise<ScopeChoice> {

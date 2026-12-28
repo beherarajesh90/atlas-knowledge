@@ -1,10 +1,12 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Upload } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { collectionsQuery } from "../api/collections";
 import { api } from "../api/client";
 import type { Doc, Page } from "../api/types";
 import { ACCEPT, FORMATS_HELP } from "../lib/formats";
 import { Badge, Banner, Button, EmptyState, ErrorState, PageHeader, SkeletonRows, errorText, formatDate } from "../components/ui";
+import { ManageCollections } from "../components/ManageCollections";
 import { useWorkspace } from "../workspace/WorkspaceContext";
 import { DocumentPanel } from "./DocumentPanel";
 
@@ -18,7 +20,7 @@ export function StatusBadge({ doc }: { doc: Doc }) {
 }
 
 export function DocumentsPage() {
-  const { role, me } = useWorkspace();
+  const { role, me, current } = useWorkspace();
   const canCreate = role === "admin" || role === "knowledge_manager";
   const hasMetadataView = role === "admin" || role === "auditor";
   const [view, setView] = useState<View>(role === "auditor" ? "metadata" : "readable");
@@ -29,14 +31,20 @@ export function DocumentsPage() {
   const [address, setAddress] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
+  const [only, setOnly] = useState<string | null>(null); // one collection, or all of them
+  const [managing, setManaging] = useState(false);
+  // Nothing about collections shows in the list of every document: it isn't filtered by access.
+  const collections = useQuery({ ...collectionsQuery(current.tenant_id), enabled: view === "readable" });
+  const filter = view === "readable" && collections.data?.some((c) => c.id === only) ? only : null;
 
   useEffect(() => setSelected(null), [view]);
 
   const path = view === "metadata" ? "/admin/documents" : "/documents";
   const list = useInfiniteQuery({
-    queryKey: ["documents", view],
+    queryKey: ["documents", view, filter],
     initialPageParam: "",
-    queryFn: ({ pageParam }) => api<Page<Doc>>(`${path}?limit=50${pageParam ? `&cursor=${pageParam}` : ""}`),
+    queryFn: ({ pageParam }) =>
+      api<Page<Doc>>(`${path}?limit=50${filter ? `&collection_id=${filter}` : ""}${pageParam ? `&cursor=${pageParam}` : ""}`),
     getNextPageParam: (last) => last.next_cursor ?? undefined,
     // Keep checking while something is still being processed.
     refetchInterval: (q) =>
@@ -151,10 +159,27 @@ export function DocumentsPage() {
       {create.isError ? <Banner tone="danger">{errorText(create.error)}</Banner> : null}
       {fromWeb.isError ? <Banner tone="danger">{errorText(fromWeb.error)}</Banner> : null}
 
+      {view === "readable" && (canCreate || collections.data?.length) ? (
+        <div className="filter-chips" role="group" aria-label="Filter by collection">
+          {collections.data?.length ? (
+            <>
+              <button type="button" className="pill" aria-pressed={filter === null} onClick={() => setOnly(null)}>All</button>
+              {collections.data.map((c) => (
+                <button type="button" key={c.id} className="pill" aria-pressed={filter === c.id} onClick={() => setOnly(c.id)}>{c.name}</button>
+              ))}
+            </>
+          ) : null}
+          {canCreate ? <span className="manage"><Button variant="ghost" onClick={() => setManaging(true)}>Manage collections</Button></span> : null}
+        </div>
+      ) : null}
+      {managing ? <ManageCollections onClose={() => setManaging(false)} /> : null}
+
       <div className={`doc-layout${selected ? " has-panel" : ""}`}>
         <section aria-label="Document list" className="doc-list">
           {list.isPending ? <SkeletonRows rows={6} cols={4} /> : list.isError ? (
             <ErrorState error={list.error} retry={() => void list.refetch()} />
+          ) : docs.length === 0 && filter ? (
+            <EmptyState title="Nothing here for you">No document you can read is in this collection.</EmptyState>
           ) : docs.length === 0 ? (
             <EmptyState title={view === "metadata" ? "No documents in this workspace" : "Nothing shared with you yet"}>
               {view === "metadata"

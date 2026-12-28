@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { collectionsQuery, documentCollectionsQuery } from "../api/collections";
 import { api } from "../api/client";
-import type { Directory, Doc, ExtractedText, Grant, Permission, PrincipalType, Reader, RefreshResult, Version } from "../api/types";
+import type { Collection, Directory, Doc, ExtractedText, Grant, Permission, PrincipalType, Reader, RefreshResult, Version } from "../api/types";
 import { ACCEPT, FORMATS_HELP, extractionBadge, extractionNote, positionLabel } from "../lib/formats";
 import { Badge, Banner, Button, ErrorState, SkeletonRows, errorText, formatDate } from "../components/ui";
 import { useWorkspace } from "../workspace/WorkspaceContext";
@@ -26,6 +28,8 @@ interface Props {
 
 export function DocumentPanel({ doc, mode, onClose, onChanged, onDeleted }: Props) {
   const { role, current } = useWorkspace();
+  // Asked only where the person can read the document. Asking otherwise is refused and logged.
+  const inCollections = useQuery({ ...documentCollectionsQuery(doc.id), enabled: mode === "readable" });
   return (
     <aside className="panel doc-panel" aria-label={`Details for ${doc.title}`}>
       <div className="panel-head">
@@ -49,10 +53,66 @@ export function DocumentPanel({ doc, mode, onClose, onChanged, onDeleted }: Prop
       ) : (
         <>
           <Files doc={doc} />
-          <Sharing doc={doc} onDeleted={onDeleted} />
+          {inCollections.data ? <Collections doc={doc} inside={inCollections.data} /> : null}
+          <Sharing doc={doc} onDeleted={onDeleted} collectionNames={inCollections.data?.map((c) => c.name)} />
         </>
       )}
     </aside>
+  );
+}
+
+function Collections({ doc, inside }: { doc: Doc; inside: Collection[] }) {
+  const { current, role } = useWorkspace();
+  const canTag = doc.can_manage && (role === "admin" || role === "knowledge_manager");
+  const qc = useQueryClient();
+  const [pick, setPick] = useState("");
+  const all = useQuery({ ...collectionsQuery(current.tenant_id), enabled: canTag });
+  const set = useMutation({
+    mutationFn: (ids: string[]) =>
+      api<Collection[]>(`/documents/${doc.id}/collections`, { method: "PUT", body: { collection_ids: ids } }),
+    onSuccess: (now) => {
+      setPick("");
+      qc.setQueryData(documentCollectionsQuery(doc.id).queryKey, now);
+      void qc.invalidateQueries({ queryKey: ["collections"] });
+      void qc.invalidateQueries({ queryKey: ["documents"] });
+    },
+  });
+  const ids = inside.map((c) => c.id);
+  const others = all.data?.filter((c) => !ids.includes(c.id)) ?? [];
+  return (
+    <section aria-labelledby="collections-h">
+      <h3 id="collections-h">Collections</h3>
+      {inside.length === 0 ? <p className="muted">Not in any collection.</p> : (
+        <div className="in-collections">
+          {inside.map((c) => (
+            <span key={c.id} className="chip">
+              <span>{c.name}</span>
+              {canTag ? (
+                <button type="button" disabled={set.isPending} onClick={() => set.mutate(ids.filter((i) => i !== c.id))} aria-label={`Remove from ${c.name}`}>
+                  <X size={13} aria-hidden="true" />
+                </button>
+              ) : null}
+            </span>
+          ))}
+        </div>
+      )}
+      {canTag ? (
+        <>
+          <div className="inline-form">
+            <div className="field grow">
+              <label htmlFor="add-collection">Add to a collection</label>
+              <select id="add-collection" value={pick} onChange={(e) => setPick(e.target.value)}>
+                <option value="">{others.length ? "Choose a collection" : "No other collections"}</option>
+                {others.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+            <Button disabled={!pick} busy={set.isPending} onClick={() => set.mutate([...ids, pick])}>Add</Button>
+          </div>
+          <p className="muted small">Everyone who can read this document will see the collection's name.</p>
+        </>
+      ) : null}
+      {set.isError ? <Banner tone="danger">{errorText(set.error)}</Banner> : null}
+    </section>
   );
 }
 
@@ -169,6 +229,7 @@ const PAGE = 50;
 /** What was read from the current version, so a missing or garbled passage can be seen. */
 function ExtractedTextView({ doc }: { doc: Doc }) {
   const viewer = useViewer();
+  const nav = useNavigate();
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(PAGE);
   const text = useQuery({
@@ -180,6 +241,7 @@ function ExtractedTextView({ doc }: { doc: Doc }) {
   return (
     <div className="extracted">
       <Button onClick={() => viewer.open({ documentId: doc.id, title: doc.title })}>Open document</Button>
+      <Button onClick={() => nav("/ask", { state: { scope: { kind: "document", id: doc.id, title: doc.title } } })}>Ask about this document</Button>
       {viewer.target?.documentId === doc.id ? (
         <Viewer sheet target={viewer.target} onOpen={viewer.open} onClose={viewer.close} />
       ) : null}
@@ -275,7 +337,7 @@ function ReassignOwner({ doc, onChanged }: { doc: Doc; workspaceId: string; onCh
 
 const key = (g: Pick<Grant, "principal_type" | "principal_id" | "permission">) => `${g.principal_type}:${g.principal_id}:${g.permission}`;
 
-function Sharing({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
+function Sharing({ doc, onDeleted, collectionNames }: { doc: Doc; onDeleted: () => void; collectionNames?: string[] }) {
   const { current, role } = useWorkspace();
   const qc = useQueryClient();
   // Only people who can change sharing ask for it. Asking anyway would be refused and logged as
@@ -375,6 +437,9 @@ function Sharing({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
             {added.length > 0 ? <p>Adds: {added.map((g) => label(g)).join(", ")}</p> : null}
             {removed.length > 0 ? <p>Removes: {removed.map((g) => label(g)).join(", ")}</p> : null}
             {removedHint ? <p className="muted small">{removedHint}</p> : null}
+            {added.length > 0 && collectionNames?.length ? (
+              <p className="muted small">People you add will see that this is in {collectionNames.join(", ")}.</p>
+            ) : null}
             <div className="review-actions">
               <Button variant="primary" busy={save.isPending} onClick={() => save.mutate()}>Save sharing</Button>
               <Button variant="ghost" onClick={() => setDraft(acl.data)}>Discard</Button>

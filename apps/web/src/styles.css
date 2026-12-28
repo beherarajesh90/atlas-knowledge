@@ -498,3 +498,12 @@ mark.wash.faint { background: var(--mark-faint); box-shadow: 0 0 0 3px var(--mar
 .search-scope { margin-bottom: var(--s3); max-width: 62rem; }
 .searched { margin-bottom: var(--s1); }
 .filter-chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s3); }
+
+/* Collections in the library */
+.dialog { width: min(34rem, calc(100vw - 2 * var(--s4))); max-height: min(40rem, 85vh); padding: var(--s5); color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 24px 60px -18px oklch(0.24 0.02 260 / 0.35); }
+.dialog::backdrop { background: oklch(0.24 0.02 260 / 0.4); }
+.dialog .row { flex-wrap: wrap; }
+.row-form { width: 100%; margin: 0; }
+.filter-chips { align-items: center; }
+.filter-chips .manage { margin-left: auto; }
+.in-collections { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s2); }
