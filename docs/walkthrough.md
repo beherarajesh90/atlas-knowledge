@@ -103,6 +103,12 @@ A collection is a label. It grants nothing: emma still sees only what she could 
 
 In a document's details, "Ask about this document" starts a question about that one file.
 
+## 9. Certified answers and replaced documents
+
+Sign in as kim, open Documents, open the expenses document and press "Ask about this document". Ask how much is reimbursed for meals per day, check the citation, then press "Certify" under the answer. You can reword it, add other ways of asking and set a review date. Sign in as emma and ask the same words: the answer comes back marked as verified by kim, with no model call, and "Ask the model instead" is there if you want a fresh one. The "Certified" page lists every certified answer you can see and says why any of them needs review.
+
+In a document's details you can set a review date and, when a newer document takes its place, mark it "Replaced by". People who can read the newer one then get it instead of the old one. People who can't see no difference.
+
 ## On a phone
 
 ![The Ask page at phone width](screenshots/10-phone.png)
