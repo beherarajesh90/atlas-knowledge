@@ -1,6 +1,7 @@
 import { ApiError, authHeaders, problemToError } from "./client";
 import { signOutLocal } from "../auth/auth";
 import { parseBlock, type Block } from "./sse";
+import type { ScopeRequest } from "../lib/scope";
 import type { AnswerMode, AnswerSource, MessageStatus, ResearchStep } from "./types";
 
 export interface DoneEvent {
@@ -26,7 +27,7 @@ export interface StreamHandlers {
  * send a POST body, the bearer token or the workspace header. Aborting stops the request, and the
  * server records the answer as cancelled. */
 export async function streamAnswer(
-  body: { question: string; conversation_id?: string; mode?: AnswerMode },
+  body: { question: string; conversation_id?: string; mode?: AnswerMode; scope?: ScopeRequest },
   h: StreamHandlers,
   signal: AbortSignal,
 ): Promise<void> {

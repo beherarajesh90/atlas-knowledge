@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { History as HistoryIcon, MessageSquarePlus, Pencil, Send, Square, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import { streamAnswer } from "../api/stream";
 import type { AnswerSource, ChatMessage, ConversationDetail, ConversationPage, FeedbackReason, ResearchStep } from "../api/types";
 import { Banner, Button, ErrorState, Loading, PageHeader, PermissionDenied, errorText, formatDate } from "../components/ui";
+import { ScopePicker, refusedChoice } from "../components/ScopePicker";
 import { positionLabel } from "../lib/formats";
 import { describeStep } from "../lib/trace";
+import { ALL, describeScope, fromLabels, isBlocked, toLabels, toRequest, type ScopeChoice, type ScopeLabels } from "../lib/scope";
 import { Viewer } from "../viewer/Viewer";
 import { useViewer, type ViewerTarget } from "../viewer/useViewer";
 import { useWorkspace } from "../workspace/WorkspaceContext";
@@ -19,6 +21,7 @@ interface Live {
   text: string;
   phase: "searching" | "researching" | "writing";
   steps: ResearchStep[];
+  scope: ScopeLabels | null;
 }
 
 /** A problem that stopped the answer. The server also keeps a short failed message in the
@@ -126,7 +129,15 @@ function Trace({ steps }: { steps: ResearchStep[] }) {
   );
 }
 
-function AssistantMessage({ m, selected, onPick }: { m: ChatMessage; selected: string | null; onPick: (s: AnswerSource) => void }) {
+interface AnswerProps {
+  m: ChatMessage;
+  selected: string | null;
+  onPick: (s: AnswerSource) => void;
+  /** Offered on the latest answer when a limited question found nothing. */
+  onWiden?: () => void;
+}
+
+function AssistantMessage({ m, selected, onPick, onWiden }: AnswerProps) {
   if (m.withheld) {
     return <p className="answer-note">{m.content}</p>;
   }
@@ -135,6 +146,7 @@ function AssistantMessage({ m, selected, onPick }: { m: ChatMessage; selected: s
       <div className="answer-note">
         <p>{m.content}</p>
         <p className="muted small">Atlas answers only from documents you are allowed to read.</p>
+        {onWiden ? <div><Button onClick={onWiden}>Ask all documents</Button></div> : null}
       </div>
     );
   }
@@ -366,6 +378,11 @@ export function AskPage() {
     enabled: role !== "auditor",
   });
   const canResearch = options.data?.research === true;
+  // What questions are limited to. It belongs to one conversation: kept while you ask in it,
+  // restored from its last question when you come back, and reset for a new one.
+  const location = useLocation();
+  const [choice, setChoice] = useState<ScopeChoice>(() => (location.state as { scope?: ScopeChoice } | null)?.scope ?? ALL);
+  const [choiceFor, setChoiceFor] = useState<string | undefined>(undefined);
 
   const convo = useQuery({
     queryKey: ["conversation", conversationId],
@@ -373,6 +390,23 @@ export function AskPage() {
     enabled: Boolean(conversationId),
     retry: false,
   });
+
+  const restoring = Boolean(conversationId) && choiceFor !== conversationId;
+  // Reset only on leaving a conversation. A new one gets its id in state a moment before the URL.
+  const previousId = useRef(conversationId);
+  useEffect(() => {
+    if (previousId.current && !conversationId) {
+      setChoice(ALL);
+      setChoiceFor(undefined);
+    }
+    previousId.current = conversationId;
+  }, [conversationId]);
+  useEffect(() => {
+    if (!conversationId || choiceFor === conversationId || convo.data?.id !== conversationId) return;
+    const last = [...convo.data.messages].reverse().find((m) => m.role === "user");
+    setChoice(fromLabels(last?.scope));
+    setChoiceFor(conversationId);
+  }, [conversationId, choiceFor, convo.data]);
 
   // Stop any answer in progress when the page is left.
   useEffect(() => () => abort.current?.abort(), []);
@@ -396,13 +430,13 @@ export function AskPage() {
 
   const busy = live !== null;
 
-  async function ask(question: string) {
+  async function ask(question: string, within: ScopeChoice = choice) {
     const controller = new AbortController();
     abort.current = controller;
     liveFor.current = idRef.current;
     baseCount.current = convo.data?.messages.length ?? 0;
     setNotice(null);
-    setLive({ question, sources: [], text: "", phase: "searching", steps: [] });
+    setLive({ question, sources: [], text: "", phase: "searching", steps: [], scope: toLabels(within) });
     setAnnounce("Searching your documents");
     let newId = idRef.current;
     const fail = (code: string, message: string) => {
@@ -411,11 +445,12 @@ export function AskPage() {
     };
     try {
       await streamAnswer(
-        { question, conversation_id: idRef.current, mode: research && canResearch ? "research" : "normal" },
+        { question, conversation_id: idRef.current, mode: research && canResearch ? "research" : "normal", scope: toRequest(within) },
         {
           onMeta: (id) => {
             newId = id;
             liveFor.current = id;
+            setChoiceFor(id); // the new conversation keeps the choice it was asked with
             if (!idRef.current) nav(`/ask/${id}`, { replace: true });
           },
           onSources: (sources) => setLive((l) => (l ? { ...l, sources } : l)),
@@ -435,7 +470,11 @@ export function AskPage() {
         controller.signal,
       );
     } catch (err) {
-      if (!controller.signal.aborted) fail("error", errorText(err));
+      if (!controller.signal.aborted) {
+        fail("error", errorText(err));
+        const marked = await refusedChoice(qc, current.tenant_id, within, err);
+        if (marked !== within) setChoice(marked);
+      }
     }
     // Stopped, or the person moved to another conversation: whoever did that already tidied up.
     if (abort.current !== controller) return;
@@ -458,7 +497,7 @@ export function AskPage() {
   function submit(e?: FormEvent) {
     e?.preventDefault();
     const q = draft.trim();
-    if (!q || busy) return;
+    if (!q || busy || restoring || isBlocked(choice)) return;
     setDraft("");
     viewer.close();
     void ask(q);
@@ -476,6 +515,14 @@ export function AskPage() {
   const shown = live ? messages.slice(0, baseCount.current) : messages;
   const empty = !conversationId && !live && !notice;
 
+  /** The question behind an answer, and what it was limited to. */
+  const askedBefore = (index: number) => shown.slice(0, index).reverse().find((m) => m.role === "user");
+  function widen(question: string) {
+    setChoice(ALL);
+    viewer.close();
+    void ask(question, ALL);
+  }
+
   return (
     <>
       <PageHeader
@@ -483,7 +530,7 @@ export function AskPage() {
         description="Answers come only from documents you can read, and every claim points to its source."
       />
       <div className={`ask${viewer.target ? " with-source" : ""}`}>
-        <History activeId={conversationId} onNew={() => { abort.current?.abort(); abort.current = null; setLive(null); setNotice(null); refreshSoon(qc); nav("/ask"); }} />
+        <History activeId={conversationId} onNew={() => { abort.current?.abort(); abort.current = null; setLive(null); setNotice(null); setChoice(ALL); setChoiceFor(undefined); refreshSoon(qc); nav("/ask"); }} />
         <section className="thread-wrap" aria-label="Conversation">
           {viewer.target ? (
             <Button variant="ghost" className="back-to-history" onClick={viewer.close}>
@@ -507,14 +554,24 @@ export function AskPage() {
                 </div>
               ) : null}
               <ol className="thread" aria-busy={busy}>
-                {shown.map((m) => (
+                {shown.map((m, index) => {
+                  const question = m.role === "assistant" ? askedBefore(index) : undefined;
+                  const searched = describeScope(question?.scope);
+                  const latest = index === shown.length - 1 && !busy;
+                  return (
                   <li key={m.id} className={`msg msg-${m.role}`}>
                     <p className="msg-who">{m.role === "user" ? "You" : "Atlas"}</p>
                     {m.role === "user" ? (
                       <p className="user-text">{m.content}</p>
                     ) : (
                       <>
-                        <AssistantMessage m={m} selected={selected} onPick={(s) => viewer.open(targetFor(s, m.sources))} />
+                        {searched ? <p className="muted small searched">{searched}</p> : null}
+                        <AssistantMessage
+                          m={m}
+                          selected={selected}
+                          onPick={(s) => viewer.open(targetFor(s, m.sources))}
+                          onWiden={latest && searched && question ? () => widen(question.content) : undefined}
+                        />
                         {!m.withheld && m.trace.length > 0 ? <Trace steps={m.trace} /> : null}
                         {conversationId && !m.withheld && ["complete", "ungrounded", "abstained"].includes(m.status) ? (
                           <Feedback m={m} conversationId={conversationId} />
@@ -522,7 +579,8 @@ export function AskPage() {
                       </>
                     )}
                   </li>
-                ))}
+                  );
+                })}
                 {live ? (
                   <>
                     <li className="msg msg-user">
@@ -531,6 +589,7 @@ export function AskPage() {
                     </li>
                     <li className="msg msg-assistant">
                       <p className="msg-who">Atlas</p>
+                      {describeScope(live.scope) ? <p className="muted small searched">{describeScope(live.scope)}</p> : null}
                       {live.text ? (
                         <AnswerText text={live.text} sources={live.sources} onPick={(s) => viewer.open(targetFor(s, citedSoFar(live)))} />
                       ) : (
@@ -560,6 +619,7 @@ export function AskPage() {
           )}
           <form className="composer" onSubmit={submit}>
             <div className="field grow">
+              <ScopePicker value={choice} onChange={setChoice} disabled={busy || restoring} up />
               <label htmlFor="question">Your question</label>
               <textarea
                 id="question"
@@ -581,7 +641,7 @@ export function AskPage() {
             {busy ? (
               <Button onClick={stop}><Square size={14} aria-hidden="true" /> Stop</Button>
             ) : (
-              <Button variant="primary" type="submit" disabled={!draft.trim()}>
+              <Button variant="primary" type="submit" disabled={!draft.trim() || restoring || isBlocked(choice)}>
                 <Send size={14} aria-hidden="true" /> Ask
               </Button>
             )}

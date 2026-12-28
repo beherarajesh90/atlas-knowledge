@@ -1,30 +1,42 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Search as SearchIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import type { Hit } from "../api/types";
 import { Banner, Button, EmptyState, PageHeader, PermissionDenied, errorText } from "../components/ui";
+import { ScopePicker, refusedChoice } from "../components/ScopePicker";
 import { extractionNote, positionLabel } from "../lib/formats";
+import { ALL, describeScope, isBlocked, toLabels, toRequest, type ScopeChoice } from "../lib/scope";
 import { Viewer } from "../viewer/Viewer";
 import { useViewer } from "../viewer/useViewer";
 import { useWorkspace } from "../workspace/WorkspaceContext";
 
 export function SearchPage() {
-  const { role } = useWorkspace();
+  const { role, current } = useWorkspace();
+  const qc = useQueryClient();
+  const [choice, setChoice] = useState<ScopeChoice>(ALL);
   const viewer = useViewer();
   const [query, setQuery] = useState("");
   const [asked, setAsked] = useState("");
   const search = useMutation({
-    mutationFn: (q: string) => api<{ hits: Hit[] }>("/search", { method: "POST", body: { query: q, limit: 10 } }),
+    mutationFn: ({ q, within }: { q: string; within: ScopeChoice }) =>
+      api<{ hits: Hit[] }>("/search", { method: "POST", body: { query: q, limit: 10, scope: toRequest(within) } }),
+    onError: async (error, { within }) => setChoice(await refusedChoice(qc, current.tenant_id, within, error)),
   });
   if (role === "auditor") return <PermissionDenied what="document search" />;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const q = query.trim();
-    if (!q) return;
+    if (!q || isBlocked(choice)) return;
     setAsked(q);
-    search.mutate(q);
+    search.mutate({ q, within: choice });
   };
+  const widen = () => {
+    setChoice(ALL);
+    search.mutate({ q: asked, within: ALL });
+  };
+  // What the results on screen were limited to, which the control may have moved on from.
+  const searched = search.variables ? describeScope(toLabels(search.variables.within)) : null;
   const hits = search.data?.hits ?? [];
   return (
     <>
@@ -34,16 +46,20 @@ export function SearchPage() {
           <label htmlFor="q">What are you looking for?</label>
           <input id="q" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={500} />
         </div>
-        <Button variant="primary" type="submit" busy={search.isPending} disabled={!query.trim()}>
+        <Button variant="primary" type="submit" busy={search.isPending} disabled={!query.trim() || isBlocked(choice)}>
           <SearchIcon size={14} aria-hidden="true" /> Search
         </Button>
       </form>
+      <div className="search-scope">
+        <ScopePicker value={choice} onChange={setChoice} />
+      </div>
       {search.isError ? <Banner tone="danger">{errorText(search.error)}</Banner> : null}
       {search.isSuccess && hits.length === 0 ? (
-        <EmptyState title={`Nothing found for "${asked}"`}>
+        <EmptyState title={`Nothing found for "${asked}"`} action={searched ? <Button onClick={widen}>Search all documents</Button> : undefined}>
           Only documents you can read are searched, and a file is searchable once it has finished processing.
         </EmptyState>
       ) : null}
+      {searched && search.isSuccess ? <p className="muted small" role="status">{searched}</p> : null}
       <ol className="results" aria-live="polite">
         {hits.map((h) => (
           <li key={h.chunk_id} className="result">

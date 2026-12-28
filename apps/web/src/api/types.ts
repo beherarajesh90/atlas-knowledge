@@ -1,3 +1,5 @@
+import type { ScopeLabels } from "../lib/scope";
+
 export type Role = "admin" | "knowledge_manager" | "employee" | "auditor";
 
 export interface Membership {
@@ -96,6 +98,12 @@ export interface Hit {
   /** What `page` means for this file. */
   locator: string;
 }
+export interface Collection {
+  id: string;
+  name: string;
+  /** How many of its documents this person can read. */
+  documents: number;
+}
 export interface Page<T> {
   items: T[];
   next_cursor: string | null;
@@ -192,6 +200,8 @@ export interface ChatMessage {
   feedback: 1 | -1 | null;
   mode: AnswerMode;
   trace: ResearchStep[];
+  /** On a question that was limited: what to, with the names visible now. */
+  scope?: ScopeLabels | null;
 }
 export interface ConversationSummary {
   id: string;
