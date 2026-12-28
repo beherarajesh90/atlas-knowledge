@@ -23,6 +23,7 @@ from atlas.evaluation.benchmark.measure import (
     measure_keywords,
     percentiles,
 )
+from atlas.evaluation.benchmark.scoped import measure_scoped
 from atlas.ingestion.embeddings import HashEmbedder
 from atlas.ingestion.index import MemoryIndex, OpenSearchIndex, SearchIndex
 from atlas.ingestion.qdrant_index import QdrantIndex
@@ -87,8 +88,8 @@ async def test_an_exact_index_scores_full_recall_in_every_cell(small: Any) -> No
 
 async def test_an_index_that_ignores_the_question_scores_badly(small: Any) -> None:
     class Wrong(MemoryIndex):
-        async def knn(self, tenant_id, principals, vector, k):  # type: ignore[no-untyped-def]
-            return await super().knn(tenant_id, principals, [-x for x in vector], k)
+        async def knn(self, tenant_id, principals, vector, k, documents=None):  # type: ignore[no-untyped-def]
+            return await super().knn(tenant_id, principals, [-x for x in vector], k, documents)
 
     rows = await recall_of(Wrong(), small)
     assert rows[0]["recall_at_10_mean"] < 0.1
@@ -98,7 +99,7 @@ async def test_an_index_that_skips_the_permission_filter_loses_recall(small: Any
     """Results the caller may not see push out the ones they may, so a leak shows up here too."""
 
     class Leaky(MemoryIndex):
-        def _visible(self, tenant_id, principals):  # type: ignore[no-untyped-def]
+        def _visible(self, tenant_id, principals, documents=None):  # type: ignore[no-untyped-def]
             return list(self.docs.values())
 
     rows = {r["cell"]: r for r in await recall_of(Leaky(), small)}
@@ -151,3 +152,42 @@ def test_docker_sizes_are_read() -> None:
     assert parse_size("20kB") == 20_000
     with pytest.raises(ValueError):
         parse_size("--")
+
+
+async def test_scoped_search_on_an_exact_index_finds_everything_inside_the_scope(
+    small: Any,
+) -> None:
+    corpus, vectors, queries, pool = small
+    index = MemoryIndex()
+    await load(index, corpus, vectors)
+    callers = [*corpus.callers("all", 1.0, 1), *corpus.callers("spread", 0.25, 1)]
+    rows = await measure_scoped(
+        index, corpus, vectors, queries, pool, callers, sizes=(1, 8), scopes=2, queries=6
+    )
+    assert len(rows) == 2 * 2 * 2  # callers, kinds of scope, sizes
+    assert {r["recall_at_10_mean"] for r in rows} == {1.0}
+    assert {r["outside_scope"] for r in rows} == {0}
+    assert all(r["documents"] <= r["size"] and r["passages"] > 0 for r in rows)
+
+
+async def test_scoped_measurement_notices_a_filter_that_is_ignored(small: Any) -> None:
+    corpus, vectors, queries, pool = small
+
+    class Ignores(MemoryIndex):
+        async def knn(self, tenant_id, principals, vector, k, documents=None):  # type: ignore[no-untyped-def]
+            return await super().knn(tenant_id, principals, vector, k)
+
+    index = Ignores()
+    await load(index, corpus, vectors)
+    rows = await measure_scoped(
+        index,
+        corpus,
+        vectors,
+        queries,
+        pool,
+        corpus.callers("all", 1.0, 1),
+        sizes=(1,),
+        scopes=2,
+        queries=6,
+    )
+    assert all(r["outside_scope"] > 0 and r["recall_at_10_mean"] < 0.5 for r in rows)
