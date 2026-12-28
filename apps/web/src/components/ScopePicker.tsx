@@ -89,6 +89,7 @@ export function ScopePicker({ value, onChange, disabled, up }: Props) {
           className="pill"
           aria-expanded={open}
           aria-controls={panelId}
+          aria-label={value.kind === "collections" ? "Add another collection" : undefined}
           disabled={disabled}
           onClick={() => { setFind(""); setOpen(!open); }}
         >

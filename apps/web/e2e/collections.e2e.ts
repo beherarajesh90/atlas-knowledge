@@ -33,7 +33,7 @@ test("a collection narrows questions and searches without granting anything", as
   try {
     const collections = (await openDetails(kim, "finance-expenses")).getByRole("region", { name: "Collections" });
     await collections.getByLabel("Add to a collection").selectOption({ label: name });
-    await collections.getByRole("button", { name: "Add", exact: true }).click();
+    await collections.getByRole("button", { name: "Add to collection" }).click();
     await expect(collections.getByRole("button", { name: `Remove from ${name}` })).toBeVisible();
 
     // Emma asks within it: the source comes from inside, and the answer says where it looked.
@@ -66,7 +66,7 @@ test("a collection narrows questions and searches without granting anything", as
 
     // The list of choices fits a phone.
     await emma.setViewportSize({ width: 390, height: 844 });
-    await emma.getByRole("button", { name: "Add", exact: true }).click();
+    await emma.getByRole("button", { name: "Add another collection" }).click();
     const box = (await emma.getByRole("group", { name: "Choose what to search" }).boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(390);

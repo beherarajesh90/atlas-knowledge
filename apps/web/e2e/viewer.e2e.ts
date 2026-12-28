@@ -160,7 +160,7 @@ test("an open document is cleared when access to it is taken away", async ({ bro
     if ((await stop.count()) === 0) {
       const option = panel.getByLabel("Share with").locator("option", { hasText: /emma/i });
       await panel.getByLabel("Share with").selectOption((await option.getAttribute("value")) ?? "");
-      await panel.getByRole("button", { name: "Add" }).click();
+      await panel.getByRole("button", { name: "Add", exact: true }).click();
       await save.click();
       await expect(stop).toBeVisible();
     }

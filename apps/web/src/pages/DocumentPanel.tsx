@@ -106,7 +106,7 @@ function Collections({ doc, inside }: { doc: Doc; inside: Collection[] }) {
                 {others.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
-            <Button disabled={!pick} busy={set.isPending} onClick={() => set.mutate([...ids, pick])}>Add</Button>
+            <Button disabled={!pick} busy={set.isPending} onClick={() => set.mutate([...ids, pick])}>Add to collection</Button>
           </div>
           <p className="muted small">Everyone who can read this document will see the collection's name.</p>
         </>
