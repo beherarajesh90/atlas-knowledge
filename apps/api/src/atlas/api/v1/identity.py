@@ -203,6 +203,8 @@ async def change_role(
     if body.role == "auditor":
         # Auditors cannot hold content access, so existing direct grants would be dead weight.
         await _drop_direct_grants(db, user_id)
+        # They lose the page where a shared answer is taken back.
+        await db.execute(text("SELECT atlas_forget_reports(:u)"), {"u": user_id})
     await db.execute(
         text(
             "UPDATE tenant_memberships SET role = :r"
@@ -263,6 +265,7 @@ async def remove_member(
         {"admin": ctx.user_id, "u": user_id},
     )
     await _drop_direct_grants(db, user_id)
+    await db.execute(text("SELECT atlas_forget_reports(:u)"), {"u": user_id})
     await db.execute(
         text("DELETE FROM tenant_memberships WHERE tenant_id = app_tenant() AND user_id = :u"),
         {"u": user_id},

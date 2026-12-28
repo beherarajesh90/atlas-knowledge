@@ -14,6 +14,7 @@ from atlas.rag.llm import FakeLLM
 from atlas.rag.prompt import ABSTAIN_TEXT
 from helpers import add_member, make_workspace
 from test_answers import doc_ready, org, parse_sse  # noqa: F401  (org is a fixture)
+from test_ingestion_api import ingest
 
 QUESTION = "How many days of annual leave do staff in India get?"
 UNKNOWN = "What is the airspeed velocity of an unladen swallow?"
@@ -237,6 +238,86 @@ async def test_a_case_stays_within_what_the_curator_can_read(shop) -> None:  # t
     case = json.loads(line)
     assert case["must_include"] == ["24"] and case["must_cite"] == [shop["doc"]]
     assert case["turns"] == ["q"] and case["should_abstain"] is False
+
+
+async def test_a_phrase_needs_a_document_to_protect_it(shop) -> None:  # type: ignore[no-untyped-def]
+    r = await make_case(shop, question="q", expected="24 days")
+    assert r.status_code == 422 and r.json()["code"] == "documents_required"
+
+
+async def test_a_case_from_a_report_is_protected_by_everything_behind_it(shop) -> None:  # type: ignore[no-untyped-def]
+    await rate(shop, (await ask(shop))["message_id"])
+    (report,) = await listed(shop, "/feedback-reports")
+    # Reworded, and no document ticked: the phrase may still come from the passages.
+    made = await make_case(
+        shop, question="Leave in India?", expected="24 days", report_id=report["id"]
+    )
+    assert made.status_code == 201 and made.json()["documents"] == []
+    assert await listed(shop, "/test-cases", "paul") == []
+    export = await shop["paul"].call("GET", "/test-cases/export", shop["tenant"])
+    assert "24 days" not in export.text
+    await shop["kim"].call("DELETE", f"/documents/{shop['doc']}", shop["tenant"])
+    assert await listed(shop, "/test-cases") == []
+
+
+async def test_a_passage_the_document_no_longer_holds_is_not_shown(shop, engine, runtime) -> None:  # type: ignore[no-untyped-def]
+    await rate(shop, (await ask(shop))["message_id"])
+    r = await shop["kim"].call(
+        "POST",
+        f"/documents/{shop['doc']}/versions",
+        shop["tenant"],
+        files={"file": ("leave.md", b"# Leave\n\nSee the handbook.\n", "text/markdown")},
+    )
+    assert await ingest(engine, runtime, shop["tenant"], r.json()) == "succeeded"
+    (report,) = await listed(shop, "/feedback-reports")
+    assert [s["passage"] for s in report["sources"]] == [None]
+
+
+@pytest.mark.parametrize("how", ["removed", "made an auditor"])
+async def test_a_person_who_cannot_take_a_copy_back_has_it_removed(shop, how) -> None:  # type: ignore[no-untyped-def]
+    await rate(shop, (await ask(shop))["message_id"])
+    emma = await shop["emma"].user_id()
+    if how == "removed":
+        r = await shop["alice"].call("DELETE", f"/members/{emma}", shop["tenant"])
+    else:
+        r = await shop["alice"].call(
+            "PATCH", f"/members/{emma}", shop["tenant"], json={"role": "auditor"}
+        )
+    assert r.status_code < 300, r.text
+    assert await listed(shop, "/feedback-reports") == []
+
+
+async def test_turning_collection_off_stops_questions_already_being_answered(shop, runtime) -> None:  # type: ignore[no-untyped-def]
+    await collect(shop)
+
+    class SlowModel(FakeLLM):
+        async def stream(self, messages, tools=()):  # type: ignore[no-untyped-def]
+            await collect(shop, False)
+            async for item in super().stream(messages, tools):
+                yield item
+
+    runtime.llm = SlowModel(reply=lambda m: "NO_ANSWER")
+    assert (await ask(shop, gap_notice=True))["status"] == "abstained"
+    assert await listed(shop, "/content-gaps") == []
+
+
+async def test_a_case_that_gets_no_answer_fails_alone_and_leaves_no_conversation(  # type: ignore[no-untyped-def]
+    shop, client, runtime
+) -> None:
+    await make_case(shop, question=QUESTION, expected="24", document_ids=[shop["doc"]])
+    await make_case(shop, question=UNKNOWN, should_abstain=True)
+    export = await shop["kim"].call("GET", "/test-cases/export", shop["tenant"])
+    cases = [json.loads(line) for line in export.text.splitlines()]
+    before = (await listed(shop, "/conversations"))["items"]
+    client.headers.update(shop["kim"].headers(shop["tenant"]))
+    runtime.llm = FakeLLM(fail_after=0)  # the unknown question never reaches the model
+    written: list[str] = []
+    rows = await live_run.run(
+        client, cases, prefix="/api/v1", record=lambda row: written.append(row["id"])
+    )
+    assert sorted(r["passed"] for r in rows) == [False, True]
+    assert written == [c["id"] for c in cases]
+    assert (await listed(shop, "/conversations"))["items"] == before
 
 
 async def test_a_case_says_what_passing_means(shop) -> None:  # type: ignore[no-untyped-def]

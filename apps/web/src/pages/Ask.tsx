@@ -202,19 +202,35 @@ function Feedback({ m, conversationId }: { m: ChatMessage; conversationId: strin
   const [reason, setReason] = useState<FeedbackReason>("wrong");
   const [note, setNote] = useState("");
   const [share, setShare] = useState(false);
+  const [unshared, setUnshared] = useState(false);
   const save = useMutation({
     mutationFn: (body: { rating: 1 | -1; reason?: FeedbackReason; comment?: string; share?: boolean }) =>
-      api<void>(`/messages/${m.id}/feedback`, { method: "PUT", body }),
-    onSuccess: () => {
+      api<{ shared: boolean } | undefined>(`/messages/${m.id}/feedback`, { method: "PUT", body }),
+    onSuccess: (data) => {
       setAsking(false);
+      setShare(false);
+      setUnshared(data?.shared === false);
       void qc.invalidateQueries({ queryKey: ["conversation", conversationId] });
     },
   });
   const clear = useMutation({
     mutationFn: () => api<void>(`/messages/${m.id}/feedback`, { method: "DELETE" }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["conversation", conversationId] }),
+    onSuccess: () => {
+      setShare(false);
+      setUnshared(false);
+      void qc.invalidateQueries({ queryKey: ["conversation", conversationId] });
+    },
   });
   const rated = m.feedback;
+  // The answer is hidden now, but a copy shared earlier must still be possible to take back.
+  if (m.withheld) {
+    return rated ? (
+      <div className="feedback">
+        <Button variant="ghost" busy={clear.isPending} onClick={() => clear.mutate()}>Take back my rating</Button>
+        {clear.isError ? <Banner tone="danger">{errorText(clear.error)}</Banner> : null}
+      </div>
+    ) : null;
+  }
   return (
     <div className="feedback">
       <div className="feedback-row" role="group" aria-label="Rate this answer">
@@ -234,11 +250,21 @@ function Feedback({ m, conversationId }: { m: ChatMessage; conversationId: strin
           aria-label="Poor answer"
           title="Poor answer"
           disabled={save.isPending || clear.isPending}
-          onClick={() => (rated === -1 ? clear.mutate() : setAsking((v) => !v))}
+          onClick={() => {
+            if (rated === -1) return clear.mutate();
+            setShare(false); // unticked every time the form opens
+            setAsking((v) => !v);
+          }}
         >
           <ThumbsDown size={15} aria-hidden="true" />
         </button>
-        {rated ? <span className="muted small">Thanks, your rating is saved.</span> : null}
+        {rated ? (
+          <span className="muted small">
+            {unshared
+              ? "Your rating is saved, but nothing was shared: a document behind this answer has just changed."
+              : "Thanks, your rating is saved."}
+          </span>
+        ) : null}
       </div>
       {asking ? (
         <form
@@ -263,9 +289,10 @@ function Feedback({ m, conversationId }: { m: ChatMessage; conversationId: strin
             Share this question and answer with the curators so they can fix it
           </label>
           <p className="muted small">
+            Workspace admins and knowledge managers see the rating, the reason and this note.{" "}
             {share
-              ? "They get a copy of the question, the answer and the passages behind it, without your name. The wording may identify you, and copies a curator exports can't be recalled. Removing your rating takes the copy back."
-              : "Workspace admins and knowledge managers see the rating, the reason and this note. They do not see your question or the answer, so describe the problem in general terms."}
+              ? "They also get a copy of the question, the answer and the passages behind it, without your name. The wording may identify you, and copies a curator exports can't be recalled. Removing your rating takes the copy back."
+              : "They do not see your question or the answer, so describe the problem in general terms."}
           </p>
           {save.isError ? <Banner tone="danger">{errorText(save.error)}</Banner> : null}
           <div className="form-actions">
@@ -624,7 +651,7 @@ export function AskPage() {
                           onAskModel={latest && question && !restoring ? () => { viewer.close(); void ask(question.content, choice, true); } : undefined}
                         />
                         {!m.withheld && m.trace.length > 0 ? <Trace steps={m.trace} /> : null}
-                        {conversationId && !m.withheld && ["complete", "ungrounded", "abstained"].includes(m.status) ? (
+                        {conversationId && (m.withheld || ["complete", "ungrounded", "abstained"].includes(m.status)) ? (
                           <Feedback m={m} conversationId={conversationId} />
                         ) : null}
                         {curator && question && m.id === firstAnswer?.id && m.status === "complete" && !m.withheld && !m.certified ? (

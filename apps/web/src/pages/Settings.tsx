@@ -46,7 +46,8 @@ export function SettingsPage() {
           describe_images: describe,
           describe_images_per_day: Number(perDay),
           confirm_pictures_are_sent: confirmed,
-          collect_gaps: collect,
+          // Sent only when changed here, so saving a limit can't turn collecting back on.
+          collect_gaps: collect === q.data?.collect_gaps ? undefined : collect,
           research_enabled: research,
           // Hidden while research is off, so whatever was left in them isn't sent.
           ...(research

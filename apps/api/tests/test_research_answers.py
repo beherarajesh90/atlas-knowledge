@@ -130,13 +130,19 @@ async def revoke(engine, runtime, org, document_id):  # type: ignore[no-untyped-
 async def test_research_has_to_be_turned_on_for_the_workspace(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
     t = org["tenant"]
     await docs(engine, runtime, org)
-    assert (await org["emma"].call("GET", "/answers/options", t)).json() == {"research": False}
+    assert (await org["emma"].call("GET", "/answers/options", t)).json() == {
+        "research": False,
+        "collect_gaps": False,
+    }
     refused = await research(org["emma"], t)
     assert refused.status_code == 403 and refused.json()["code"] == "research_off"
     # A refused question leaves nothing behind.
     assert (await org["emma"].call("GET", "/conversations", t)).json()["items"] == []
     assert (await switch(org)).status_code == 200
-    assert (await org["emma"].call("GET", "/answers/options", t)).json() == {"research": True}
+    assert (await org["emma"].call("GET", "/answers/options", t)).json() == {
+        "research": True,
+        "collect_gaps": False,
+    }
 
 
 async def test_only_an_admin_can_turn_it_on_and_not_past_the_server_ceilings(org) -> None:  # type: ignore[no-untyped-def]

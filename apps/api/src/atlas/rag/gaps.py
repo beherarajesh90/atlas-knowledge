@@ -10,6 +10,7 @@ import math
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
+import numpy as np
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
@@ -34,10 +35,12 @@ async def collecting(db: AsyncSession) -> bool:
 
 
 async def record(db: AsyncSession, question: str, candidate: Candidate) -> None:
+    # Looked at again here: an admin may have turned collecting off while the answer was written.
     await db.execute(
         text(
             "INSERT INTO content_gaps (tenant_id, question, embedding, model)"
-            " VALUES (app_tenant(), :q, CAST(:e AS real[]), :m)"
+            " SELECT app_tenant(), :q, CAST(:e AS real[]), :m FROM tenant_settings"
+            " WHERE tenant_id = app_tenant() AND collect_gaps"
         ),
         {"q": question, "e": candidate.embedding, "m": candidate.model},
     )
@@ -60,13 +63,18 @@ class Gap:
 def group(gaps: list[Gap]) -> list[list[Gap]]:
     """Newest first: each question joins the first group whose first question is close to it,
     or starts one."""
+    if not gaps:
+        return []
+    vectors = np.asarray([g.embedding for g in gaps], dtype=np.float32)
+    vectors /= np.maximum(np.linalg.norm(vectors, axis=1, keepdims=True), 1e-12)
+    heads: list[int] = []  # the row of each group's first question
     groups: list[list[Gap]] = []
-    for gap in gaps:
-        for members in groups:
-            if cosine(members[0].embedding, gap.embedding) >= SAME_TOPIC:
-                members.append(gap)
-                break
+    for row, gap in enumerate(gaps):
+        near = np.flatnonzero(vectors[heads] @ vectors[row] >= SAME_TOPIC)
+        if near.size:
+            groups[int(near[0])].append(gap)
         else:
+            heads.append(row)
             groups.append([gap])
     return groups
 

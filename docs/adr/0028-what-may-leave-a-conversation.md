@@ -14,6 +14,8 @@ A thumbs down can share the question and answer. The box is unticked each time. 
 
 A curator sees a shared answer only if they can read every document behind it, and a test case only if they can read every document it names. Deleting a document deletes the copies and cases that rest on it, in the delete route, because a soft delete fires no foreign key.
 
+A case's documents are the ones it must cite and, for a case made from a report the curator could read, every document the report rests on, cited or not. A case with an expected phrase needs at least one. A passage a newer version no longer holds is not shown again. Removing a member, or making them an auditor, deletes the copies they shared, since they can no longer take them back.
+
 Cases exported from a workspace run with the person's own access token. Only case ids, pass or fail, timing and token counts are uploaded to the Quality screen, which every curator can read without a document check.
 
 ## What is given up

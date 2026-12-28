@@ -9,8 +9,8 @@ from datetime import datetime
 from typing import Any, Literal
 
 import structlog
-from fastapi import APIRouter, Depends, Query
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, Depends, Query, Response
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
@@ -436,14 +436,15 @@ class FeedbackIn(BaseModel):
     share: bool = False
 
 
-@router.put("/messages/{message_id}/feedback", status_code=204)
+@router.put("/messages/{message_id}/feedback", status_code=204, response_model=None)
 async def rate_answer(
     message_id: uuid.UUID,
     body: FeedbackIn,
     ctx: RequestContext = Depends(get_context),
     db: AsyncSession = DB,
-) -> None:
-    """Rate one of your own answers. Admins see the rating, reason and comment, never the chat."""
+) -> Response | None:
+    """Rate one of your own answers. Admins see the rating, reason and comment, never the chat.
+    When sharing was asked for and nothing could be copied, the reply says so with a 200."""
     row = (
         await db.execute(
             text(
@@ -477,9 +478,11 @@ async def rate_answer(
         },
     )
     if body.share and body.rating == -1:
-        await reports.share(db, message_id)
+        if not await reports.share(db, message_id):
+            return JSONResponse({"shared": False})
     else:
         await reports.remove(db, message_id)
+    return None
 
 
 @router.delete("/messages/{message_id}/feedback", status_code=204)

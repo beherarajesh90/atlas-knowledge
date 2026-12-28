@@ -7,6 +7,8 @@ Design notes
   so that deleting the conversation removes it; the reference is never returned by the API.
 - A test case made from a report or a gap goes when that goes, unless the curator rewrote the
   question, in which case it was never linked.
+- A case's documents decide who may see it. `cite` marks the ones an answer must cite; the
+  others are what a report rested on, which protect the case all the same.
 - Content gaps expire. The app role has no tenant at maintenance time, so expiry goes through one
   narrow function, as usage retention does.
 
@@ -54,6 +56,7 @@ CREATE TABLE report_sources (
   report_id uuid NOT NULL,
   rank int NOT NULL,
   document_id uuid NOT NULL,
+  chunk_id uuid,
   cited boolean NOT NULL DEFAULT false,
   passage text,
   PRIMARY KEY (report_id, rank),
@@ -84,6 +87,7 @@ CREATE TABLE eval_case_documents (
   tenant_id uuid NOT NULL,
   case_id uuid NOT NULL,
   document_id uuid NOT NULL,
+  cite boolean NOT NULL DEFAULT true,
   PRIMARY KEY (case_id, document_id),
   FOREIGN KEY (tenant_id, case_id) REFERENCES eval_cases (tenant_id, id) ON DELETE CASCADE
 );
@@ -112,9 +116,28 @@ LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 $$;
 REVOKE EXECUTE ON FUNCTION atlas_prune_gaps(date) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION atlas_prune_gaps(date) TO atlas_app;
+
+-- Someone who leaves can no longer take a shared copy back, so their copies go. A report has no
+-- owner column and an admin can't read messages, hence a function, which does nothing unless the
+-- caller is an admin of the workspace.
+CREATE FUNCTION atlas_forget_reports(p_user uuid) RETURNS bigint
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  WITH gone AS (
+    DELETE FROM feedback_reports r USING messages m
+    WHERE r.message_id = m.id AND r.tenant_id = m.tenant_id AND m.user_id = p_user
+      AND r.tenant_id = app_tenant()
+      AND EXISTS (SELECT 1 FROM tenant_memberships a WHERE a.tenant_id = app_tenant()
+        AND a.user_id = app_user() AND a.role = 'admin' AND a.status = 'active')
+    RETURNING 1
+  )
+  SELECT count(*) FROM gone
+$$;
+REVOKE EXECUTE ON FUNCTION atlas_forget_reports(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION atlas_forget_reports(uuid) TO atlas_app;
 """
 
 DOWN = """
+DROP FUNCTION atlas_forget_reports(uuid);
 DROP FUNCTION atlas_prune_gaps(date);
 DROP TABLE eval_case_documents, eval_cases, report_sources, feedback_reports, content_gaps;
 ALTER TABLE tenant_settings DROP COLUMN collect_gaps;

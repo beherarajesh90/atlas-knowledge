@@ -8,10 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from atlas.rag.prompt import ABSTAIN_TEXT
 
 
-async def share(db: AsyncSession, message_id: uuid.UUID) -> None:
+async def share(db: AsyncSession, message_id: uuid.UUID) -> bool:
     """Copy one of the caller's own answers into a report: the question before it, the answer and
     every passage behind it. The caller must have checked that the person can still see it.
-    Sharing again replaces the copy."""
+    Sharing again replaces the copy. False when nothing could be copied."""
     found = (
         await db.execute(
             text(
@@ -25,7 +25,7 @@ async def share(db: AsyncSession, message_id: uuid.UUID) -> None:
         )
     ).first()
     if found is None:
-        return
+        return False
     answer, status, question = found
     abstained = status == "abstained"
     if not abstained:
@@ -50,7 +50,8 @@ async def share(db: AsyncSession, message_id: uuid.UUID) -> None:
             )
         ).scalar_one()
         if len(held) != wanted:
-            return
+            await remove(db, message_id)  # an older copy would pass for this one
+            return False
     report_id = uuid.uuid4()
     await remove(db, message_id)
     await db.execute(
@@ -68,17 +69,19 @@ async def share(db: AsyncSession, message_id: uuid.UUID) -> None:
         },
     )
     if abstained:
-        return
+        return True
     await db.execute(
         text(
-            "INSERT INTO report_sources (tenant_id, report_id, rank, document_id, cited, passage)"
-            " SELECT app_tenant(), :i, s.rank, s.document_id, s.cited, c.text"
+            "INSERT INTO report_sources (tenant_id, report_id, rank, document_id, chunk_id,"
+            " cited, passage)"
+            " SELECT app_tenant(), :i, s.rank, s.document_id, s.chunk_id, s.cited, c.text"
             " FROM answer_sources s LEFT JOIN chunks c ON c.id = s.chunk_id"
             " AND c.tenant_id = s.tenant_id AND c.document_id = s.document_id"
             " WHERE s.message_id = :m"
         ),
         {"i": report_id, "m": message_id},
     )
+    return True
 
 
 async def remove(db: AsyncSession, message_id: uuid.UUID) -> None:

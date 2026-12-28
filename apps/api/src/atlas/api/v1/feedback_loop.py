@@ -6,6 +6,7 @@ author chose to share. Document rules still apply: a report's answer and a test 
 only to a curator who can read every document behind them.
 """
 
+import asyncio
 import json
 import uuid
 from datetime import date, datetime
@@ -20,7 +21,7 @@ from atlas.audit import audit_in
 from atlas.auth.deps import DB, RequestContext, get_context
 from atlas.authz import documents as acl_sql
 from atlas.authz.policy import can_read_content_by_role, can_view_quality
-from atlas.errors import forbidden, not_found
+from atlas.errors import ProblemError, forbidden, not_found
 from atlas.rag import gaps
 from atlas.rag.certified import normalise
 
@@ -82,7 +83,8 @@ async def list_gaps(
             question=members[0].question,
             items=[GapOut(id=uuid.UUID(g.id), question=g.question, day=g.day) for g in members],
         )
-        for members in sorted(gaps.group(found), key=len, reverse=True)
+        # Off the event loop: comparing hundreds of vectors would hold every other request.
+        for members in sorted(await asyncio.to_thread(gaps.group, found), key=len, reverse=True)
     ]
 
 
@@ -145,7 +147,11 @@ async def list_reports(
         for s in (
             await db.execute(
                 text(
-                    "SELECT s.report_id, s.rank, s.document_id, d.title, s.cited, s.passage"
+                    "SELECT s.report_id, s.rank, s.document_id, d.title, s.cited,"
+                    # Text the document no longer holds is not shown again.
+                    " CASE WHEN EXISTS (SELECT 1 FROM chunks c WHERE c.id = s.chunk_id"
+                    " AND c.tenant_id = s.tenant_id AND c.version_id = d.current_version_id)"
+                    " THEN s.passage END"
                     " FROM report_sources s JOIN documents d ON d.id = s.document_id"
                     " AND d.tenant_id = s.tenant_id WHERE s.report_id = ANY(:ids)"
                     " ORDER BY s.report_id, s.rank"
@@ -231,7 +237,7 @@ async def _cases(db: AsyncSession, only: uuid.UUID | None = None) -> list[CaseOu
                 text(
                     "SELECT x.case_id, x.document_id, d.title FROM eval_case_documents x"
                     " JOIN documents d ON d.id = x.document_id AND d.tenant_id = x.tenant_id"
-                    " WHERE x.case_id = ANY(:ids) ORDER BY d.title, d.id"
+                    " WHERE x.case_id = ANY(:ids) AND x.cite ORDER BY d.title, d.id"
                 ),
                 {"ids": [r[0] for r in rows]},
             )
@@ -257,6 +263,31 @@ async def list_cases(
 ) -> list[CaseOut]:
     _curator(ctx)
     return await _cases(db)
+
+
+async def _behind(db: AsyncSession, report_id: uuid.UUID) -> list[uuid.UUID]:
+    """The documents a report rests on, cited or not, when this curator can read them all. Then
+    they saw the answer and its passages, and what they type may come from any of them."""
+    named = (
+        await db.execute(
+            text(
+                "SELECT count(DISTINCT document_id) FROM report_sources WHERE report_id = :r"
+                " AND tenant_id = app_tenant()"
+            ),
+            {"r": report_id},
+        )
+    ).scalar_one()
+    held = (
+        await db.execute(
+            text(
+                "SELECT d.id FROM documents d WHERE d.status = 'active' AND d.id IN"
+                " (SELECT document_id FROM report_sources WHERE report_id = :r"
+                f" AND tenant_id = app_tenant()) AND {acl_sql.CAN_READ} FOR SHARE OF d"
+            ),
+            {"r": report_id},
+        )
+    ).all()
+    return [r[0] for r in held] if len(held) == named else []
 
 
 @router.post("/test-cases", response_model=CaseOut, status_code=201)
@@ -287,7 +318,10 @@ async def create_case(
             continue
         asked = (
             await db.execute(
-                text(f"SELECT question FROM {table} WHERE id = :i AND tenant_id = app_tenant()"),
+                text(
+                    f"SELECT question FROM {table} WHERE id = :i AND tenant_id = app_tenant()"
+                    " FOR KEY SHARE"  # so it can't be removed before the case points at it
+                ),
                 {"i": value},
             )
         ).scalar_one_or_none()
@@ -295,6 +329,15 @@ async def create_case(
             raise not_found("report" if name == "report_id" else "question")
         if normalise(asked) == normalise(body.question):
             links[name] = value
+    behind = [] if body.report_id is None else await _behind(db, body.report_id)
+    if body.expected is not None and not wanted and not behind:
+        raise ProblemError(
+            422,
+            "documents_required",
+            "Choose a document",
+            "Choose the document the phrase comes from. The case is shown only to people who can"
+            " read it.",
+        )
     case_id = uuid.uuid4()
     await db.execute(
         text(
@@ -311,13 +354,13 @@ async def create_case(
             "g": links["gap_id"],
         },
     )
-    for document in wanted:
+    for document in dict.fromkeys([*wanted, *behind]):
         await db.execute(
             text(
-                "INSERT INTO eval_case_documents (tenant_id, case_id, document_id)"
-                " VALUES (app_tenant(), :c, :d)"
+                "INSERT INTO eval_case_documents (tenant_id, case_id, document_id, cite)"
+                " VALUES (app_tenant(), :c, :d, :q)"
             ),
-            {"c": case_id, "d": document},
+            {"c": case_id, "d": document, "q": document in wanted},
         )
     await audit_in(
         db,

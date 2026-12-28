@@ -48,7 +48,7 @@ export function GapsTab() {
             <li key={g.items[0]?.id} className="certified-entry">
               <div className="certified-head">
                 <h3>{g.question}</h3>
-                {g.items.length > 1 ? <Badge tone="accent">Asked {g.items.length} times</Badge> : null}
+                {g.items.length > 1 ? <Badge tone="accent">{g.items.length} similar questions</Badge> : null}
               </div>
               <ul className="plain-list">
                 {g.items.map((i) => (
@@ -103,14 +103,19 @@ export function ReportsTab() {
                   {r.sources.map((s) => (
                     <li key={s.n} value={s.n}>
                       {s.title}{s.cited ? " (cited)" : ""}
-                      {s.passage ? <p className="small">{s.passage}</p> : null}
+                      {s.passage ? <p className="small">{s.passage}</p> : <p className="muted small">The document has changed since, so this passage isn't shown.</p>}
                     </li>
                   ))}
                 </ol>
               </details>
             ) : null}
             <div className="form-actions">
-              <Button onClick={() => cases.make({ question: r.question, reportId: r.id, documentIds: [...new Set(r.sources.filter((s) => s.cited).map((s) => s.document_id))] })}>
+              <Button onClick={() => cases.make({
+                question: r.question,
+                reportId: r.id,
+                documents: [...new Map(r.sources.filter((s) => s.cited).map((s) => [s.document_id, { id: s.document_id, title: s.title }])).values()],
+                covered: r.sources.length > 0,
+              })}>
                 Make a test case
               </Button>
             </div>
