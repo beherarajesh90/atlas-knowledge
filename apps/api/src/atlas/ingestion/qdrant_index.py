@@ -56,6 +56,9 @@ class QdrantSettings:
     rescore: bool = True
     oversampling: float = 2.0
     on_disk_vectors: bool = False
+    # A search limited to some documents scans them instead of walking the graph. A scope can leave
+    # out everything near the question, and the graph then loses results (ADR 0026).
+    scan_scoped: bool = True
     # Kilobytes of vectors a segment needs before Qdrant builds a graph for it (default 10,000).
     indexing_threshold: int | None = None
 
@@ -348,14 +351,14 @@ class QdrantIndex:
         ranked = sorted(best.items(), key=lambda kv: (-kv[1], kv[0]))[:k]
         return [(uuid.UUID(i), s) for i, s in ranked]
 
-    def _search_params(self) -> dict[str, Any]:
+    def _search_params(self, scoped: bool = False) -> dict[str, Any]:
         cfg = self._cfg
         params: dict[str, Any] = {}
         if cfg.ef_search is not None:
             params["hnsw_ef"] = cfg.ef_search
         if cfg.acorn:
             params["acorn"] = {"enable": True}
-        if cfg.exact:
+        if cfg.exact or (scoped and cfg.scan_scoped):
             params["exact"] = True
         if cfg.quantization:
             params["quantization"] = {"rescore": cfg.rescore, "oversampling": cfg.oversampling}
@@ -378,7 +381,7 @@ class QdrantIndex:
             "filter": _match_tenant(tenant_id, principals, documents),
             "limit": k,
         }
-        params = self._search_params()
+        params = self._search_params(scoped=documents is not None)
         if params:
             body["params"] = params
         async with self._client() as c:

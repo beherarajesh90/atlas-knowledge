@@ -153,7 +153,7 @@ def _index(engine: Engine, args: argparse.Namespace) -> SearchIndex:
         return OpenSearchIndex(engine.url, "bench", DIMENSION)
     # As the application runs it. The lower indexing threshold makes Qdrant build its graph at
     # this size, as the other benchmark runs do.
-    settings = QdrantSettings(indexing_threshold=1000, exact=args.exact)
+    settings = QdrantSettings(indexing_threshold=1000, scan_scoped=not args.graph)
     return QdrantIndex(engine.url, "bench", DIMENSION, settings=settings)
 
 
@@ -185,7 +185,7 @@ async def bench(args: argparse.Namespace, engine: Engine) -> dict[str, Any]:
     return {
         "engine": args.engine,
         "version": engine.version,
-        "exact": args.exact,
+        "graph": args.graph,
         "size": len(corpus),
         "seed": args.seed,
         "limits": engine.limits(),
@@ -199,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--engine", choices=("opensearch", "qdrant"), required=True)
     parser.add_argument("--size", type=int, default=100_000)
     parser.add_argument("--seed", type=int, default=7)
-    parser.add_argument("--exact", action="store_true", help="Qdrant: scan instead of the graph")
+    parser.add_argument("--graph", action="store_true", help="Qdrant: walk the graph, not scan")
     parser.add_argument("--name", default="scoped")
     parser.add_argument("--cache", default="evals/synthetic/cache")
     parser.add_argument("--out", type=Path, default=Path("evals/results/benchmark"))

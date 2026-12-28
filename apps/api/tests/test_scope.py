@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import text
 
 from atlas.db.session import request_session
+from atlas.ingestion.qdrant_index import QdrantIndex
 from test_answers import doc_ready, org  # noqa: F401  (the fixture)
 
 INDIA = b"# Leave\n\nStaff in India receive 24 days of annual leave.\n"
@@ -136,3 +137,9 @@ async def test_collections_are_invisible_without_a_workspace(two, engine) -> Non
         for table in ("collections", "collection_documents"):
             count = (await db.execute(text(f"SELECT count(*) FROM {table}"))).scalar_one()
             assert count == 0, table
+
+
+def test_qdrant_scans_only_when_a_search_is_limited() -> None:
+    index = QdrantIndex("http://unused", "unused", 4)
+    assert "exact" not in index._search_params()
+    assert index._search_params(scoped=True)["exact"] is True
