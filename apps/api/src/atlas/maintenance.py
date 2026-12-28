@@ -14,6 +14,7 @@ from atlas.config import get_settings
 from atlas.ingestion.pipeline import recover_jobs, relay_outbox
 from atlas.ingestion.runtime import build_runtime
 from atlas.observability.logging import configure_logging
+from atlas.rag import gaps
 from atlas.usage import prune
 
 log = structlog.get_logger()
@@ -35,6 +36,12 @@ async def main(interval: float = 5.0) -> None:
                     log.info("usage_pruned", rows=removed, days=settings.usage_retention_days)
             except Exception:
                 log.warning("usage_prune_error", exc_info=True)
+            try:
+                expired = await gaps.prune(engine)
+                if expired:
+                    log.info("content_gaps_pruned", rows=expired, days=gaps.KEPT_DAYS)
+            except Exception:
+                log.warning("content_gaps_prune_error", exc_info=True)
         try:
             applied = await relay_outbox(engine, rt)
             resent = await recover_jobs(engine, rt)

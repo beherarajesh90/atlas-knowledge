@@ -20,6 +20,7 @@ export function SettingsPage() {
   const [calls, setCalls] = useState("6");
   const [seconds, setSeconds] = useState("60");
   const [tokens, setTokens] = useState("60000");
+  const [collect, setCollect] = useState(false);
   useEffect(() => {
     if (!q.data) return;
     setHour(String(q.data.answers_per_user_hour));
@@ -32,6 +33,7 @@ export function SettingsPage() {
     setCalls(String(q.data.research_max_calls));
     setSeconds(String(q.data.research_max_seconds));
     setTokens(String(q.data.research_max_tokens));
+    setCollect(q.data.collect_gaps);
   }, [q.data]);
   const save = useMutation({
     mutationFn: () =>
@@ -44,6 +46,7 @@ export function SettingsPage() {
           describe_images: describe,
           describe_images_per_day: Number(perDay),
           confirm_pictures_are_sent: confirmed,
+          collect_gaps: collect,
           research_enabled: research,
           // Hidden while research is off, so whatever was left in them isn't sent.
           ...(research
@@ -131,6 +134,17 @@ export function SettingsPage() {
             </div>
           </>
         ) : null}
+        <h2>Unanswered questions</h2>
+        <div className="field">
+          <label className="check">
+            <input type="checkbox" checked={collect} onChange={(e) => setCollect(e.target.checked)} aria-describedby="collect-help" />{" "}
+            Collect questions Atlas couldn't answer
+          </label>
+          <p id="collect-help" className="muted small">
+            Admins and knowledge managers see them under Quality, without names, for 90 days. The Ask page tells people
+            before they send. Turning this off stops new ones; the ones already kept stay until they expire.
+          </p>
+        </div>
         <h2>Pictures</h2>
         <div className="field">
           <label className="check">

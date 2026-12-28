@@ -30,7 +30,7 @@ from atlas.db.session import request_session
 from atlas.errors import ProblemError, forbidden, not_found
 from atlas.ingestion.parsers import locator_label
 from atlas.ingestion.runtime import Runtime
-from atlas.rag import certified
+from atlas.rag import certified, gaps
 from atlas.rag import scope as scoping
 from atlas.rag.citations import check
 from atlas.rag.history import history_for_model, load_messages
@@ -94,6 +94,7 @@ class Prepared:
     spend_estimated: bool = False  # one of them never said what it used
     gathered: bool = False
     certified: "Served | None" = None  # set when a certified answer answers this question
+    gap: gaps.Candidate | None = None  # kept as an unanswered question if the answer abstains
 
     @property
     def mode(self) -> str:
@@ -500,6 +501,8 @@ async def _save_answer(
                 "trace": json.dumps(prep.trace) if prep.trace and not withheld else None,
             },
         )
+        if status == "abstained" and prep.gap is not None and not lost:
+            await gaps.record(db, prep.question, prep.gap)
         if prep.research is not None:
             await audit_in(
                 db,
@@ -913,9 +916,18 @@ async def prepare_and_stream(
     mode: str = "normal",
     scope: scoping.Scope | None = None,
     skip_certified: bool = False,
+    gap_notice: bool = False,
 ) -> tuple[Prepared, AsyncIterator[Event]]:
     started = time.monotonic()
     prep = await prepare(
         engine, rt, settings, ctx, question, conversation_id, mode, scope, skip_certified
     )
+    # A scoped question says little about the library, and a follow-up often means nothing on
+    # its own, so only a first question over everything is ever a candidate.
+    if gap_notice and conversation_id is None and scope is None and prep.certified is None:
+        async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
+            wanted = await gaps.collecting(db)
+        if wanted:
+            vector = await rt.embedder.embed_query(question)
+            prep.gap = gaps.Candidate(vector, rt.embedder.model_id)
     return prep, answer_events(engine, rt.llm_for(prep.model), ctx, prep, mark_started=started)

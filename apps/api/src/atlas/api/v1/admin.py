@@ -214,6 +214,8 @@ class SettingsOut(BaseModel):
     research_ceiling_calls: int = 12
     research_ceiling_seconds: int = 180
     research_ceiling_tokens: int = 150_000
+    # Keep questions that got "I couldn't find that", without the asker's name, for 90 days.
+    collect_gaps: bool = False
 
 
 class SettingsIn(BaseModel):
@@ -230,6 +232,7 @@ class SettingsIn(BaseModel):
     research_max_calls: int | None = Field(default=None, ge=1)
     research_max_seconds: int | None = Field(default=None, ge=5)
     research_max_tokens: int | None = Field(default=None, ge=25_000)
+    collect_gaps: bool | None = None
 
 
 async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
@@ -239,7 +242,7 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
                 "SELECT answers_per_user_hour, answers_per_tenant_day, answer_model,"
                 " describe_images, describe_images_per_day, describe_images_to,"
                 " research_enabled, research_max_calls, research_max_seconds,"
-                " research_max_tokens"
+                " research_max_tokens, collect_gaps"
                 " FROM tenant_settings WHERE tenant_id = app_tenant()"
             )
         )
@@ -255,6 +258,7 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         research_calls,
         research_seconds,
         research_tokens,
+        collect,
     ) = row or (
         DEFAULT_PER_USER_HOUR,
         DEFAULT_PER_TENANT_DAY,
@@ -266,6 +270,7 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         6,
         60,
         60_000,
+        False,
     )
     vision = vision_info(settings)
     confirmed = bool(describe) and confirmed_to == vision_destination(settings)
@@ -293,6 +298,7 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         research_ceiling_calls=settings.research_ceiling_calls,
         research_ceiling_seconds=settings.research_ceiling_seconds,
         research_ceiling_tokens=settings.research_ceiling_tokens,
+        collect_gaps=collect,
     )
 
 
@@ -356,20 +362,22 @@ async def update_workspace_settings(
                 f"This server allows at most {ceiling} for that.",
             )
         research[name] = getattr(before, name) if value is None else value
+    collect = before.collect_gaps if body.collect_gaps is None else body.collect_gaps
     await db.execute(
         text(
             "INSERT INTO tenant_settings (tenant_id, answers_per_user_hour,"
             " answers_per_tenant_day, answer_model, describe_images, describe_images_to,"
             " describe_images_per_day, research_enabled, research_max_calls,"
-            " research_max_seconds, research_max_tokens, updated_by)"
+            " research_max_seconds, research_max_tokens, collect_gaps, updated_by)"
             " VALUES (app_tenant(), :h, :d, :m, :i, :to, :n, :research_enabled,"
-            " :research_max_calls, :research_max_seconds, :research_max_tokens, app_user())"
+            " :research_max_calls, :research_max_seconds, :research_max_tokens, :collect,"
+            " app_user())"
             " ON CONFLICT (tenant_id) DO UPDATE SET"
             " answers_per_user_hour = :h, answers_per_tenant_day = :d, answer_model = :m,"
             " describe_images = :i, describe_images_to = :to, describe_images_per_day = :n,"
             " research_enabled = :research_enabled, research_max_calls = :research_max_calls,"
             " research_max_seconds = :research_max_seconds,"
-            " research_max_tokens = :research_max_tokens,"
+            " research_max_tokens = :research_max_tokens, collect_gaps = :collect,"
             " updated_by = app_user(), updated_at = now()"
         ),
         {
@@ -380,6 +388,7 @@ async def update_workspace_settings(
             # The confirmed destination is the one in force when the switch is on.
             "to": vision_destination(settings) if describe else None,
             "n": describe_day,
+            "collect": collect,
             **research,
         },
     )
@@ -397,6 +406,7 @@ async def update_workspace_settings(
                 "answer_model": before.answer_model,
                 "describe_images": before.describe_images,
                 "describe_images_per_day": before.describe_images_per_day,
+                "collect_gaps": before.collect_gaps,
                 **{name: getattr(before, name) for name in research},
             },
             "after": {
@@ -405,6 +415,7 @@ async def update_workspace_settings(
                 "answer_model": model,
                 "describe_images": describe,
                 "describe_images_per_day": describe_day,
+                "collect_gaps": collect,
                 **research,
             },
             # Said in the record, so it is clear where pictures went when an admin turned it on.

@@ -530,4 +530,10 @@ mark.wash.faint { background: var(--mark-faint); box-shadow: 0 0 0 3px var(--mar
 .certified-head h2 { overflow-wrap: anywhere; }
 .certified-reasons { margin: 0; padding-left: 1.2em; color: var(--warning); }
 .certified-sources { margin: 0; padding-left: 1.6em; color: var(--muted); }
+.choices { border: 0; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.choices legend { padding: 0; margin-bottom: var(--s1); font-weight: 560; }
+.choice-list { max-height: 12rem; overflow: auto; display: grid; gap: var(--s1); }
+.certified-entry .row { flex-wrap: wrap; }
+.certified-entry .row > span:first-child { flex: 1; min-width: 12rem; overflow-wrap: anywhere; }
+.gap-notice { display: block; }
 

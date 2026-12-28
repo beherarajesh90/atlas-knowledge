@@ -166,3 +166,12 @@ A stored answer as a second copy. A certified answer holds text a curator approv
 A wrong answer marked as checked. It is matched by exact wording only, and it stops being served when a source is replaced, past its review date or changed, or when two answers claim the same words. What remains: the curator can write anything, and Atlas can't check that the edited text still says what the sources say. The dialog shows which documents decide who gets it.
 
 Replacements revealing hidden documents. "Replaced by" changes nothing for someone who can't read the newer document: no label, no exclusion, no difference in search. Setting it takes manage rights on the old document and read access to the new one, and a document the person can't read gets the same "not found" as one that doesn't exist. What remains: a manager can mark their document as replaced by one only some readers can open, and those readers stop getting the old one. That is the purpose, and it is audited. Tests: `tests/test_freshness.py`.
+
+## Feedback loop (added in version 0.5.3)
+
+Private questions reaching curators. Nothing leaves a conversation without a choice: collecting unanswered questions is off until an admin turns it on and the page has shown its notice, and sharing an answer is a box that starts unticked. A kept question has no user, message or time of day. The routes are for admins and knowledge managers, under row-level security for the workspace. What remains: wording can identify a person, and in a small team the day may too. Tests: `tests/test_feedback_loop.py`.
+
+Shared copies outliving access. A report's answer and passages, and a test case's phrase, are shown only to a curator who can read every document behind them, checked at each request. Deleting a document removes them. What remains: a case's question and expected phrase are text a curator typed, and an exported file is outside Atlas's control.
+
+Test runs revealing content. Running exported cases uses the runner's own token. The Quality screen receives no question, answer or source.
+

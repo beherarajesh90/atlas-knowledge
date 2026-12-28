@@ -27,7 +27,7 @@ export interface StreamHandlers {
  * send a POST body, the bearer token or the workspace header. Aborting stops the request, and the
  * server records the answer as cancelled. */
 export async function streamAnswer(
-  body: { question: string; conversation_id?: string; mode?: AnswerMode; scope?: ScopeRequest; skip_certified?: boolean },
+  body: { question: string; conversation_id?: string; mode?: AnswerMode; scope?: ScopeRequest; skip_certified?: boolean; gap_notice?: boolean },
   h: StreamHandlers,
   signal: AbortSignal,
 ): Promise<void> {

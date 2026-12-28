@@ -22,7 +22,7 @@ from atlas.authz.policy import (
 from atlas.errors import ProblemError, forbidden, not_found
 from atlas.ingestion.outbox import notify_index
 from atlas.ingestion.parsers import locator_label
-from atlas.rag import certified
+from atlas.rag import certified, reports
 
 router = APIRouter(tags=["documents"])
 
@@ -387,6 +387,7 @@ async def delete_document(
             resource_id=str(gone),
             correlation_id=ctx.request_id,
         )
+    await reports.forget_document(db, document_id)
     await audit_in(
         db,
         tenant_id=ctx.tenant_id,

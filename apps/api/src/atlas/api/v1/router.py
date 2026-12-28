@@ -10,6 +10,7 @@ from atlas.api.v1 import (
     collections,
     directory,
     documents,
+    feedback_loop,
     freshness,
     groups,
     identity,
@@ -32,3 +33,4 @@ router.include_router(answers.router)
 router.include_router(admin.router)
 router.include_router(viewer.router)
 router.include_router(certified.router)
+router.include_router(feedback_loop.router)

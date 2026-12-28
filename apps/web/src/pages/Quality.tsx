@@ -4,9 +4,10 @@ import { api } from "../api/client";
 import type { EvalBlock, EvalCase, EvalRun, EvalRunDetail, FeedbackPage } from "../api/types";
 import { Badge, Banner, Button, EmptyState, ErrorState, Loading, PageHeader, PermissionDenied, formatDate } from "../components/ui";
 import { verdict } from "../lib/compare";
+import { CasesTab, GapsTab, ReportsTab } from "./FeedbackLoop";
 import { useWorkspace } from "../workspace/WorkspaceContext";
 
-type Tab = "runs" | "feedback";
+type Tab = "runs" | "feedback" | "gaps" | "reports" | "cases";
 type Split = "report" | "all";
 
 const pct = (v: number | undefined) => (v == null ? "" : `${(v * 100).toFixed(0)}%`);
@@ -318,14 +319,14 @@ export function QualityPage() {
     <>
       <PageHeader title="Quality" description="How well answers hold up: stored test runs you can compare, and what people say about real answers." />
       <div className="tabs" role="tablist" aria-label="Quality views">
-        {([["runs", "Evaluation runs"], ["feedback", "Feedback"]] as const).map(([id, label]) => (
+        {([["runs", "Evaluation runs"], ["feedback", "Feedback"], ["reports", "Shared reports"], ["gaps", "Unanswered"], ["cases", "Test cases"]] as const).map(([id, label]) => (
           <button key={id} role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`} className={`tab${tab === id ? " active" : ""}`} onClick={() => setTab(id)}>
             {label}
           </button>
         ))}
       </div>
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-        {tab === "runs" ? <RunsTab /> : <FeedbackTab />}
+        {tab === "runs" ? <RunsTab /> : tab === "feedback" ? <FeedbackTab /> : tab === "reports" ? <ReportsTab /> : tab === "gaps" ? <GapsTab /> : <CasesTab />}
       </div>
     </>
   );

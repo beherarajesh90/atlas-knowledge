@@ -303,6 +303,29 @@ export interface WorkspaceSettings {
   research_ceiling_calls: number;
   research_ceiling_seconds: number;
   research_ceiling_tokens: number;
+  collect_gaps: boolean;
+}
+export interface GapGroup {
+  question: string;
+  items: { id: string; question: string; day: string }[];
+}
+export interface Report {
+  id: string;
+  day: string;
+  question: string;
+  status: string;
+  /** Null when it rests on documents the curator can't read. */
+  answer: string | null;
+  sources: { n: number; document_id: string; title: string; cited: boolean; passage: string | null }[];
+}
+export interface TestCase {
+  id: string;
+  question: string;
+  expected: string | null;
+  should_abstain: boolean;
+  documents: { id: string; title: string }[];
+  linked: boolean;
+  created_at: string;
 }
 export type FeedbackReason = "wrong" | "incomplete" | "wrong_source" | "unclear" | "other";
 export interface FeedbackItem {

@@ -109,6 +109,14 @@ Sign in as kim, open Documents, open the expenses document and press "Ask about 
 
 In a document's details you can set a review date and, when a newer document takes its place, mark it "Replaced by". People who can read the newer one then get it instead of the old one. People who can't see no difference.
 
+## Feeding bad answers back
+
+Sign in as alice and turn on "Collect questions Atlas couldn't answer" in Settings. Sign in as emma and ask something the documents don't cover; the Ask page says first that such questions are shared with curators. Then rate any answer as poor and tick the box to share it. Sign in as kim and open Quality: "Unanswered" groups the questions, "Shared reports" shows the shared answer with its passages, and both have "Make a test case". Export the cases from "Test cases" and run them with your own token:
+
+    ATLAS_WORKSPACE_ID=... ATLAS_ACCESS_TOKEN=... python -m atlas.evaluation.live_run --cases cases.jsonl --out results.jsonl --upload
+
+Each case asks the model, so a hosted model costs money.
+
 ## On a phone
 
 ![The Ask page at phone width](screenshots/10-phone.png)

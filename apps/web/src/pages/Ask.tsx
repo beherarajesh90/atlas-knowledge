@@ -201,8 +201,9 @@ function Feedback({ m, conversationId }: { m: ChatMessage; conversationId: strin
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState<FeedbackReason>("wrong");
   const [note, setNote] = useState("");
+  const [share, setShare] = useState(false);
   const save = useMutation({
-    mutationFn: (body: { rating: 1 | -1; reason?: FeedbackReason; comment?: string }) =>
+    mutationFn: (body: { rating: 1 | -1; reason?: FeedbackReason; comment?: string; share?: boolean }) =>
       api<void>(`/messages/${m.id}/feedback`, { method: "PUT", body }),
     onSuccess: () => {
       setAsking(false);
@@ -244,7 +245,7 @@ function Feedback({ m, conversationId }: { m: ChatMessage; conversationId: strin
           className="feedback-form"
           onSubmit={(e) => {
             e.preventDefault();
-            save.mutate({ rating: -1, reason, comment: note.trim() || undefined });
+            save.mutate({ rating: -1, reason, comment: note.trim() || undefined, share });
           }}
         >
           <div className="field">
@@ -257,9 +258,14 @@ function Feedback({ m, conversationId }: { m: ChatMessage; conversationId: strin
             <label htmlFor={`note-${m.id}`}>Note (optional)</label>
             <textarea id={`note-${m.id}`} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
+          <label className="check">
+            <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />{" "}
+            Share this question and answer with the curators so they can fix it
+          </label>
           <p className="muted small">
-            Workspace admins and knowledge managers see the rating, the reason and this note. They do not see your
-            question or the answer, so describe the problem in general terms.
+            {share
+              ? "They get a copy of the question, the answer and the passages behind it, without your name. The wording may identify you, and copies a curator exports can't be recalled. Removing your rating takes the copy back."
+              : "Workspace admins and knowledge managers see the rating, the reason and this note. They do not see your question or the answer, so describe the problem in general terms."}
           </p>
           {save.isError ? <Banner tone="danger">{errorText(save.error)}</Banner> : null}
           <div className="form-actions">
@@ -398,7 +404,7 @@ export function AskPage() {
   const [research, setResearch] = useState(false);
   const options = useQuery({
     queryKey: ["answer-options", current.tenant_id],
-    queryFn: () => api<{ research: boolean }>("/answers/options"),
+    queryFn: () => api<{ research: boolean; collect_gaps: boolean }>("/answers/options"),
     enabled: role !== "auditor",
   });
   const canResearch = options.data?.research === true;
@@ -460,6 +466,9 @@ export function AskPage() {
   if (role === "auditor") return <PermissionDenied what="questions about document content" />;
 
   const busy = live !== null;
+  // Only a first question over everything can be kept, so the notice shows exactly then, and the
+  // server keeps a question only when told the notice was on screen.
+  const noticed = (within: ScopeChoice) => options.data?.collect_gaps === true && !idRef.current && within.kind === "all";
 
   async function ask(question: string, within: ScopeChoice = choice, skipCertified = false) {
     const controller = new AbortController();
@@ -482,6 +491,7 @@ export function AskPage() {
           mode: research && canResearch ? "research" : "normal",
           scope: toRequest(within),
           ...(skipCertified ? { skip_certified: true } : {}),
+          ...(noticed(within) ? { gap_notice: true } : {}),
         },
         {
           onMeta: (id) => {
@@ -691,6 +701,12 @@ export function AskPage() {
                 placeholder={`Ask a question in ${current.name}`}
               />
               <span className="muted small">Enter to send, Shift and Enter for a new line.</span>
+              {noticed(choice) ? (
+                <span className="muted small gap-notice">
+                  Questions Atlas can't answer are shared with your curators. Your name isn't attached, though the wording
+                  may identify you. Copies a curator exports can't be recalled.
+                </span>
+              ) : null}
               {canResearch ? (
                 <label className="check research-toggle">
                   <input type="checkbox" checked={research} disabled={busy} onChange={(e) => setResearch(e.target.checked)} />{" "}

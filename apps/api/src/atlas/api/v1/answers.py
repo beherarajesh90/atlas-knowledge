@@ -24,7 +24,7 @@ from atlas.config import Settings, get_settings
 from atlas.errors import ProblemError, not_found
 from atlas.ingestion.parsers import locator_label
 from atlas.ingestion.runtime import Runtime
-from atlas.rag import certified
+from atlas.rag import certified, gaps, reports
 from atlas.rag import scope as scoping
 from atlas.rag.history import load_messages
 from atlas.rag.service import Event, prepare_and_stream, research_allowance
@@ -49,6 +49,10 @@ class AnswerIn(BaseModel):
 
     # Ask the model even where a certified answer fits these words.
     skip_certified: bool = False
+    # The asking page had the notice about unanswered questions on screen. Without it the
+    # question is never kept, so a page opened before the workspace started collecting shares
+    # nothing.
+    gap_notice: bool = False
 
     def chosen(self) -> scoping.Scope | None:
         return None if self.scope is None else self.scope.to_scope()
@@ -63,6 +67,7 @@ class StepOut(BaseModel):
 
 class OptionsOut(BaseModel):
     research: bool  # whether research mode can be asked for here
+    collect_gaps: bool = False  # the page must then show the notice before sending
 
 
 class SourceOut(BaseModel):
@@ -166,7 +171,10 @@ async def answer_options(
     settings: Settings = Depends(get_settings),
 ) -> OptionsOut:
     allowed = can_read_content_by_role(ctx.role)
-    return OptionsOut(research=allowed and await research_allowance(db, settings) is not None)
+    return OptionsOut(
+        research=allowed and await research_allowance(db, settings) is not None,
+        collect_gaps=allowed and await gaps.collecting(db),
+    )
 
 
 @router.post("/answers/stream")
@@ -189,6 +197,7 @@ async def answer_stream(
         body.mode,
         body.chosen(),
         body.skip_certified,
+        body.gap_notice,
     )
     return StreamingResponse(
         _with_heartbeat(events),
@@ -215,6 +224,7 @@ async def answer(
         body.mode,
         body.chosen(),
         body.skip_certified,
+        body.gap_notice,
     )
     sources: list[dict[str, Any]] = []
     done: dict[str, Any] | None = None
@@ -421,6 +431,9 @@ class FeedbackIn(BaseModel):
     rating: Literal[1, -1]
     reason: Literal["wrong", "incomplete", "wrong_source", "unclear", "other"] | None = None
     comment: str | None = Field(default=None, max_length=500)
+    # Copy this question and answer to the curators. Only with a thumbs down; saving a rating
+    # without it takes an earlier copy back.
+    share: bool = False
 
 
 @router.put("/messages/{message_id}/feedback", status_code=204)
@@ -463,6 +476,10 @@ async def rate_answer(
             "pv": row[2],
         },
     )
+    if body.share and body.rating == -1:
+        await reports.share(db, message_id)
+    else:
+        await reports.remove(db, message_id)
 
 
 @router.delete("/messages/{message_id}/feedback", status_code=204)
@@ -471,6 +488,10 @@ async def clear_feedback(message_id: uuid.UUID, db: AsyncSession = DB) -> None:
         text("DELETE FROM message_feedback WHERE message_id = :m AND user_id = app_user()"),
         {"m": message_id},
     )
+    # Only the author sees the message, so only they can take the shared copy back.
+    mine = await db.execute(text("SELECT 1 FROM messages WHERE id = :m"), {"m": message_id})
+    if mine.first() is not None:
+        await reports.remove(db, message_id)
 
 
 class NeighbourOut(BaseModel):
