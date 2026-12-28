@@ -57,6 +57,11 @@
                 "type": "null"
               }
             ]
+          },
+          "skip_certified": {
+            "default": false,
+            "title": "Skip Certified",
+            "type": "boolean"
           }
         },
         "required": [
@@ -67,6 +72,16 @@
       },
       "AnswerOut": {
         "properties": {
+          "certified": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CertifiedBadge"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "citations": {
             "items": {
               "type": "integer"
@@ -338,6 +353,262 @@
         "title": "Body_upload_version_api_v1_documents__document_id__versions_post",
         "type": "object"
       },
+      "CertifiedBadge": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "by",
+          "at"
+        ],
+        "title": "CertifiedBadge",
+        "type": "object"
+      },
+      "CertifiedOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "needs_review": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Needs Review",
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "review_by": {
+            "format": "date",
+            "title": "Review By",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/CertifiedSourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "questions",
+          "content",
+          "by",
+          "at",
+          "review_by",
+          "needs_review",
+          "sources"
+        ],
+        "title": "CertifiedOut",
+        "type": "object"
+      },
+      "CertifiedPatch": {
+        "additionalProperties": false,
+        "description": "A field left out stays as it is. New content makes a new certified answer.",
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "maxLength": 8000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "questions": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 2000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questions"
+          },
+          "review_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review By"
+          }
+        },
+        "title": "CertifiedPatch",
+        "type": "object"
+      },
+      "CertifiedSourceOut": {
+        "properties": {
+          "cited": {
+            "title": "Cited",
+            "type": "boolean"
+          },
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "n",
+          "document_id",
+          "title",
+          "cited"
+        ],
+        "title": "CertifiedSourceOut",
+        "type": "object"
+      },
+      "CertifiedState": {
+        "description": "On a saved answer that was certified when it was given.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "current"
+        ],
+        "title": "CertifiedState",
+        "type": "object"
+      },
+      "CertifyIn": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "message_id": {
+            "format": "uuid",
+            "title": "Message Id",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Questions",
+            "type": "array"
+          },
+          "review_by": {
+            "format": "date",
+            "title": "Review By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id",
+          "questions",
+          "content",
+          "review_by"
+        ],
+        "title": "CertifyIn",
+        "type": "object"
+      },
       "CollectionIn": {
         "properties": {
           "name": {
@@ -574,6 +845,33 @@
             "format": "uuid",
             "title": "Owner Id",
             "type": "string"
+          },
+          "replaced_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReplacedByOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review By"
+          },
+          "review_overdue": {
+            "default": false,
+            "title": "Review Overdue",
+            "type": "boolean"
           },
           "searchable": {
             "default": false,
@@ -1169,6 +1467,38 @@
         "title": "FeedbackSummary",
         "type": "object"
       },
+      "FreshnessIn": {
+        "additionalProperties": false,
+        "description": "A field left out stays as it is. Null clears it.",
+        "properties": {
+          "replaced_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaced By"
+          },
+          "review_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review By"
+          }
+        },
+        "title": "FreshnessIn",
+        "type": "object"
+      },
       "FromUrlIn": {
         "properties": {
           "title": {
@@ -1377,6 +1707,11 @@
               }
             ],
             "title": "Page"
+          },
+          "review_overdue": {
+            "default": false,
+            "title": "Review Overdue",
+            "type": "boolean"
           },
           "score": {
             "title": "Score",
@@ -1669,6 +2004,16 @@
       },
       "MessageOut": {
         "properties": {
+          "certified": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CertifiedState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "content": {
             "title": "Content",
             "type": "string"
@@ -1945,6 +2290,25 @@
           "title"
         ],
         "title": "RenameIn",
+        "type": "object"
+      },
+      "ReplacedByOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "ReplacedByOut",
         "type": "object"
       },
       "RoleIn": {
@@ -2397,6 +2761,11 @@
               }
             ],
             "title": "Page"
+          },
+          "review_overdue": {
+            "default": false,
+            "title": "Review Overdue",
+            "type": "boolean"
           },
           "section": {
             "anyOf": [
@@ -4057,6 +4426,318 @@
         ]
       }
     },
+    "/api/v1/certified-answers": {
+      "get": {
+        "operationId": "list_certified_api_v1_certified_answers_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CertifiedOut"
+                  },
+                  "title": "Response List Certified Api V1 Certified Answers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Certified",
+        "tags": [
+          "certified answers"
+        ]
+      },
+      "post": {
+        "description": "Certifies the first answer of one of the caller's own conversations.",
+        "operationId": "certify_api_v1_certified_answers_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CertifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertifiedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Certify",
+        "tags": [
+          "certified answers"
+        ]
+      }
+    },
+    "/api/v1/certified-answers/{certified_id}": {
+      "delete": {
+        "operationId": "withdraw_api_v1_certified_answers__certified_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "certified_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Certified Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Withdraw",
+        "tags": [
+          "certified answers"
+        ]
+      },
+      "get": {
+        "operationId": "get_certified_api_v1_certified_answers__certified_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "certified_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Certified Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertifiedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Certified",
+        "tags": [
+          "certified answers"
+        ]
+      },
+      "patch": {
+        "operationId": "change_certified_api_v1_certified_answers__certified_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "certified_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Certified Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CertifiedPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertifiedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change Certified",
+        "tags": [
+          "certified answers"
+        ]
+      }
+    },
     "/api/v1/collections": {
       "get": {
         "operationId": "list_collections_api_v1_collections_get",
@@ -5494,6 +6175,80 @@
         "summary": "Original File",
         "tags": [
           "viewer"
+        ]
+      }
+    },
+    "/api/v1/documents/{document_id}/freshness": {
+      "patch": {
+        "operationId": "set_freshness_api_v1_documents__document_id__freshness_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreshnessIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Freshness",
+        "tags": [
+          "documents"
         ]
       }
     },

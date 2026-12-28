@@ -47,11 +47,16 @@ class Toolbox:
         self.scope = scope
 
     async def _inside(self, db: AsyncSession, column: str) -> tuple[str, dict[str, object]]:
-        """A condition that keeps `column` inside the scope, and its parameter. Resolved on each
-        call, so it follows changes to collections and permissions."""
+        """A condition that keeps `column` inside the scope and leaves out replaced documents,
+        and its parameter. Resolved on each call, so it follows changes to collections,
+        permissions and replacements. Needs `documents` as `d` in the query."""
+        current = ""
+        if self.scope is None or self.scope.document_id is None:
+            current = f" AND NOT {acl_sql.REPLACED}"
         if self.scope is None:
-            return "", {}
-        return f" AND {column} = ANY(:scoped)", {"scoped": await scoping.documents(db, self.scope)}
+            return current, {}
+        scoped: dict[str, object] = {"scoped": await scoping.documents(db, self.scope)}
+        return f"{current} AND {column} = ANY(:scoped)", scoped
 
     @asynccontextmanager
     async def _session(self) -> AsyncIterator[AsyncSession]:
@@ -117,6 +122,7 @@ class Toolbox:
                 score=passage.score,
                 similarity=passage.similarity,
                 locator=passage.locator,
+                review_overdue=passage.review_overdue,
             )
             for r in (before, after)
             if r is not None

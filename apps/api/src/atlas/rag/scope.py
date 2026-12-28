@@ -76,6 +76,20 @@ async def documents(db: AsyncSession, scope: Scope) -> list[uuid.UUID]:
     return list((await db.execute(text(query), params)).scalars())
 
 
+async def replaced(db: AsyncSession, scope: Scope | None) -> list[uuid.UUID]:
+    """The documents to leave out of a search because the caller can read their replacement.
+    Choosing one document by itself asks for that one, replaced or not."""
+    if scope is not None and scope.document_id is not None:
+        return []
+    rows = await db.execute(
+        text(
+            "SELECT d.id FROM documents d WHERE d.tenant_id = app_tenant()"
+            f" AND d.replaced_by IS NOT NULL AND {acl_sql.REPLACED}"
+        )
+    )
+    return list(rows.scalars())
+
+
 async def check(db: AsyncSession, ctx: RequestContext, scope: Scope) -> None:
     """Refuses a scope that names something the caller cannot see, with the same answer as for
     something that does not exist. Called once, when a request starts."""

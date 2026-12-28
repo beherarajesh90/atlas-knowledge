@@ -47,6 +47,8 @@ class Hit(BaseModel):
     extraction: str | None = None
     # What `page` means for this file: page, slide, sheet, table, email, file or section.
     locator: str = "section"
+    # The document's review date has passed.
+    review_overdue: bool = False
 
 
 class SearchOut(BaseModel):
@@ -92,10 +94,11 @@ async def search_chunks(
         if not only:
             return []
     principals = await caller_principals(db, ctx)
+    without = await scoping.replaced(db, scope)
     await rt.index.ensure()
     vector = await rt.embedder.embed_query(query)
-    lexical = await rt.index.bm25(ctx.tenant_id, principals, query, CANDIDATES, only)
-    semantic = await rt.index.knn(ctx.tenant_id, principals, vector, CANDIDATES, only)
+    lexical = await rt.index.bm25(ctx.tenant_id, principals, query, CANDIDATES, only, without)
+    semantic = await rt.index.knn(ctx.tenant_id, principals, vector, CANDIDATES, only, without)
     similarity = dict(semantic)
     fused = fuse([[i for i, _ in lexical], [i for i, _ in semantic]])
     if not fused:
@@ -103,19 +106,23 @@ async def search_chunks(
     ids = [cid for cid, _ in fused]
     # The index only narrows the candidates. Postgres decides: the caller must still be allowed
     # to read the document, the document must be active, and the chunk must belong to its
-    # current version and be inside the scope. A stale index entry therefore cannot leak anything.
+    # current version, be inside the scope and not be replaced. A stale index entry therefore
+    # cannot leak anything.
     inside = "" if only is None else " AND c.document_id = ANY(:docs)"
+    if without:
+        inside += " AND NOT c.document_id = ANY(:without)"
     rows = (
         await db.execute(
             text(
                 "SELECT c.id, c.document_id, d.title, c.section, c.page, c.text, c.extraction,"
-                " v.mime_type FROM chunks c JOIN documents d ON d.id = c.document_id"
+                f" v.mime_type, {acl_sql.OVERDUE} FROM chunks c"
+                " JOIN documents d ON d.id = c.document_id"
                 " AND d.tenant_id = c.tenant_id"
                 " JOIN document_versions v ON v.id = c.version_id"
                 " WHERE c.id = ANY(:ids) AND c.tenant_id = app_tenant() AND d.status = 'active'"
                 f" AND d.current_version_id = c.version_id AND {acl_sql.CAN_READ}{inside}"
             ),
-            {"ids": ids} if only is None else {"ids": ids, "docs": only},
+            {"ids": ids, "docs": only, "without": without},
         )
     ).all()
     by_id = {r[0]: r for r in rows}
@@ -135,6 +142,7 @@ async def search_chunks(
                     similarity=round(similarity[cid], 4) if cid in similarity else None,
                     extraction=r[6],
                     locator=locator_label(r[7]),
+                    review_overdue=r[8],
                 )
             )
         if len(hits) == limit:

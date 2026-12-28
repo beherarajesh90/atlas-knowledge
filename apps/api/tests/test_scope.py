@@ -122,10 +122,10 @@ async def test_the_database_check_applies_the_scope_too(two, runtime, engine) ->
     """An index that ignored the filter would still not widen the answer."""
     real_bm25, real_knn = runtime.index.bm25, runtime.index.knn
 
-    async def bm25(tenant, principals, query, k, documents=None):  # type: ignore[no-untyped-def]
+    async def bm25(tenant, principals, query, k, documents=None, without=None):  # type: ignore[no-untyped-def]
         return await real_bm25(tenant, principals, query, k)
 
-    async def knn(tenant, principals, vector, k, documents=None):  # type: ignore[no-untyped-def]
+    async def knn(tenant, principals, vector, k, documents=None, without=None):  # type: ignore[no-untyped-def]
         return await real_knn(tenant, principals, vector, k)
 
     runtime.index.bm25, runtime.index.knn = bm25, knn

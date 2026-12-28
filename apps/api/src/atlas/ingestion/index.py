@@ -65,6 +65,7 @@ class SearchIndex(Protocol):
     ) -> None: ...
     # `documents` limits a search to those documents, on top of the principals. None means no
     # limit. An empty list finds nothing, so a scope that resolves to nothing cannot widen.
+    # `without` leaves documents out, on top of both.
     async def bm25(
         self,
         tenant_id: uuid.UUID,
@@ -72,6 +73,7 @@ class SearchIndex(Protocol):
         query: str,
         k: int,
         documents: list[uuid.UUID] | None = None,
+        without: list[uuid.UUID] | None = None,
     ) -> list[tuple[uuid.UUID, float]]: ...
     async def knn(
         self,
@@ -80,11 +82,15 @@ class SearchIndex(Protocol):
         vector: list[float],
         k: int,
         documents: list[uuid.UUID] | None = None,
+        without: list[uuid.UUID] | None = None,
     ) -> list[tuple[uuid.UUID, float]]: ...
 
 
 def _filter(
-    tenant_id: uuid.UUID, principals: list[str], documents: list[uuid.UUID] | None = None
+    tenant_id: uuid.UUID,
+    principals: list[str],
+    documents: list[uuid.UUID] | None = None,
+    without: list[uuid.UUID] | None = None,
 ) -> dict[str, Any]:
     clauses: list[dict[str, Any]] = [
         {"term": {"tenant_id": str(tenant_id)}},
@@ -92,6 +98,9 @@ def _filter(
     ]
     if documents is not None:
         clauses.append({"terms": {"document_id": [str(d) for d in documents]}})
+    if without:
+        left_out = {"terms": {"document_id": [str(d) for d in without]}}
+        clauses.append({"bool": {"must_not": [left_out]}})
     return {"bool": {"filter": clauses}}
 
 
@@ -421,6 +430,7 @@ class OpenSearchIndex:
         query: str,
         k: int,
         documents: list[uuid.UUID] | None = None,
+        without: list[uuid.UUID] | None = None,
     ) -> list[tuple[uuid.UUID, float]]:
         if documents is not None and not documents:
             return []
@@ -437,7 +447,9 @@ class OpenSearchIndex:
                                 }
                             }
                         ],
-                        "filter": _filter(tenant_id, principals, documents)["bool"]["filter"],
+                        "filter": _filter(tenant_id, principals, documents, without)["bool"][
+                            "filter"
+                        ],
                     }
                 },
             }
@@ -454,12 +466,14 @@ class OpenSearchIndex:
         vector: list[float],
         k: int,
         documents: list[uuid.UUID] | None = None,
+        without: list[uuid.UUID] | None = None,
     ) -> list[tuple[uuid.UUID, float]]:
         """Scores are cosine similarity mapped to 0..1 (OpenSearch's cosinesimil convention)."""
         if not any(vector) or (documents is not None and not documents):
             return []  # a zero vector has no direction, and OpenSearch refuses it with a 400
         if documents is not None and self._scan_scoped:
-            return await self._scan(_filter(tenant_id, principals, documents), vector, k)
+            matching = _filter(tenant_id, principals, documents, without)
+            return await self._scan(matching, vector, k)
         # Lucene searches as many candidates as `k` asks for, so more search effort is a larger
         # `k` with `size` cutting the reply back to what the caller wanted.
         candidates = max(k, self._ef_search)
@@ -473,7 +487,7 @@ class OpenSearchIndex:
                             "k": candidates,
                             # Inside the k-NN clause, so the filter narrows the candidate set
                             # instead of trimming a fixed top-k afterwards.
-                            "filter": _filter(tenant_id, principals, documents),
+                            "filter": _filter(tenant_id, principals, documents, without),
                         }
                     }
                 },
@@ -542,7 +556,9 @@ class MemoryIndex:
         tenant_id: uuid.UUID,
         principals: list[str],
         documents: list[uuid.UUID] | None,
+        without: list[uuid.UUID] | None,
     ) -> list[IndexedChunk]:
+        left_out = set(without or ())
         want = set(principals)
         only = None if documents is None else set(documents)
         return [
@@ -551,6 +567,7 @@ class MemoryIndex:
             if v.tenant_id == tenant_id
             and want & set(v.principals)
             and (only is None or v.document_id in only)
+            and v.document_id not in left_out
         ]
 
     async def bm25(
@@ -560,6 +577,7 @@ class MemoryIndex:
         query: str,
         k: int,
         documents: list[uuid.UUID] | None = None,
+        without: list[uuid.UUID] | None = None,
     ) -> list[tuple[uuid.UUID, float]]:
         q = set(_words(query))
         # The heading counts for more than the body, as in the OpenSearch query.
@@ -568,7 +586,7 @@ class MemoryIndex:
                 len(q & set(_words(v.text))) + 1.5 * len(q & set(_words(v.section or ""))),
                 v.chunk_id,
             )
-            for v in self._visible(tenant_id, principals, documents)
+            for v in self._visible(tenant_id, principals, documents, without)
         ]
         return [(i, float(s)) for s, i in sorted(scored, key=lambda x: -x[0])[:k] if s > 0]
 
@@ -579,6 +597,7 @@ class MemoryIndex:
         vector: list[float],
         k: int,
         documents: list[uuid.UUID] | None = None,
+        without: list[uuid.UUID] | None = None,
     ) -> list[tuple[uuid.UUID, float]]:
         if not any(vector):
             return []
@@ -590,6 +609,6 @@ class MemoryIndex:
 
         scored = [
             (cos(vector, v.embedding), v.chunk_id)
-            for v in self._visible(tenant_id, principals, documents)
+            for v in self._visible(tenant_id, principals, documents, without)
         ]
         return [(i, (1.0 + s) / 2.0) for s, i in sorted(scored, key=lambda x: -x[0])[:k]]

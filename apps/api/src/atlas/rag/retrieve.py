@@ -71,6 +71,7 @@ async def retrieve(
             similarity=h.similarity,
             context=h.text if h.text != passage[h.chunk_id] else None,
             locator=h.locator,
+            review_overdue=h.review_overdue,
         )
         for i, h in enumerate(chosen)
     ]

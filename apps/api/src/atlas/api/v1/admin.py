@@ -61,7 +61,7 @@ class UsageModel(BaseModel):
 
 
 class UsageKind(BaseModel):
-    kind: str  # "answer" or "research"
+    kind: str  # "answer", "research" or "certified"
     questions: int
     prompt_tokens: int
     completion_tokens: int

@@ -1,7 +1,7 @@
 import re
 import uuid
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -22,12 +22,18 @@ from atlas.authz.policy import (
 from atlas.errors import ProblemError, forbidden, not_found
 from atlas.ingestion.outbox import notify_index
 from atlas.ingestion.parsers import locator_label
+from atlas.rag import certified
 
 router = APIRouter(tags=["documents"])
 
 
 class DocumentIn(BaseModel):
     title: str = Field(min_length=1, max_length=300)
+
+
+class ReplacedByOut(BaseModel):
+    id: uuid.UUID
+    title: str
 
 
 class DocumentOut(BaseModel):
@@ -43,6 +49,10 @@ class DocumentOut(BaseModel):
     searchable: bool = False
     # Whether the caller owns the document or holds a manage grant (content controls).
     can_manage: bool = False
+    review_by: date | None = None
+    review_overdue: bool = False
+    # Set only for a reader of the newer document. To everyone else it is simply absent.
+    replaced_by: ReplacedByOut | None = None
 
 
 class DocumentPage(BaseModel):
@@ -62,6 +72,9 @@ def _row(r: Sequence[Any]) -> DocumentOut:
         ingest_status=r[7] or "none",
         searchable=bool(r[8]),
         can_manage=bool(r[9]),
+        review_by=r[10],
+        review_overdue=bool(r[11]),
+        replaced_by=None if r[12] is None else ReplacedByOut(id=r[12], title=r[13]),
     )
 
 
@@ -69,10 +82,17 @@ _LATEST = (
     "SELECT {c} FROM document_versions v WHERE v.document_id = d.id"
     " ORDER BY v.version_number DESC LIMIT 1"
 )
+_REPLACEMENT = (
+    "SELECT newer.{c} FROM documents newer WHERE newer.id = d.replaced_by"
+    " AND newer.tenant_id = d.tenant_id AND newer.status = 'active' AND "
+    + acl_sql.can_read("newer")
+)
 _COLS = (
     "d.id, d.title, d.owner_id, d.status, d.created_at, o.email,"
     f" ({_LATEST.format(c='v.filename')}), ({_LATEST.format(c='v.status')}),"
-    f" d.current_version_id IS NOT NULL, {acl_sql.CAN_MANAGE}"
+    f" d.current_version_id IS NOT NULL, {acl_sql.CAN_MANAGE},"
+    f" d.review_by, {acl_sql.OVERDUE},"
+    f" ({_REPLACEMENT.format(c='id')}), ({_REPLACEMENT.format(c='title')})"
 )
 _FROM = "documents d JOIN users o ON o.id = d.owner_id"
 
@@ -233,8 +253,8 @@ async def _load_for_access(
     if r is None:
         raise not_found("document", audit=True)
     content_ok = can_read_content_by_role(ctx.role)
-    can_manage = bool(r[10]) and content_ok
-    can_read = bool(r[11]) and content_ok
+    can_manage = bool(r[-3]) and content_ok
+    can_read = bool(r[-2]) and content_ok
     allowed = (
         can_manage or can_manage_workspace(ctx.role) or (level == "view" and ctx.role == "auditor")
     )
@@ -242,7 +262,7 @@ async def _load_for_access(
         if can_read:
             raise forbidden("You can read this document but not manage it.")
         raise not_found("document", audit=True)
-    return _row(r), bool(r[12])
+    return _row(r), bool(r[-1])
 
 
 @router.get("/documents/{document_id}", response_model=DocumentOut)
@@ -349,6 +369,7 @@ async def delete_document(
     """Soft delete. Phase 2 adds the verified purge of files, chunks and index entries."""
     await _load_for_access(db, ctx, document_id, level="manage")
     await notify_index(db, [document_id], "delete_document")
+    await certified.forget_document(db, document_id)
     await db.execute(
         text("UPDATE documents SET status = 'deleted' WHERE id = :i AND tenant_id = app_tenant()"),
         {"i": document_id},

@@ -6,9 +6,11 @@ from atlas.api.v1 import (
     admin,
     answers,
     audit,
+    certified,
     collections,
     directory,
     documents,
+    freshness,
     groups,
     identity,
     ingest,
@@ -20,6 +22,7 @@ router = APIRouter(prefix="/api/v1")
 router.include_router(identity.router)
 router.include_router(groups.router)
 router.include_router(documents.router)
+router.include_router(freshness.router)
 router.include_router(collections.router)
 router.include_router(directory.router)
 router.include_router(audit.router)
@@ -28,3 +31,4 @@ router.include_router(search.router)
 router.include_router(answers.router)
 router.include_router(admin.router)
 router.include_router(viewer.router)
+router.include_router(certified.router)

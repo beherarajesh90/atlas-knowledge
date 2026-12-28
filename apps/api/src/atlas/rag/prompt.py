@@ -58,6 +58,8 @@ class Source:
     context: str | None = None
     # What `page` means for the file the passage is from.
     locator: str = "section"
+    # The document's review date has passed. Shown to the reader, not to the model.
+    review_overdue: bool = False
 
 
 _TAGS = re.compile(r"</?\s*(passages?|question|notes)\b[^>]*>", re.IGNORECASE)

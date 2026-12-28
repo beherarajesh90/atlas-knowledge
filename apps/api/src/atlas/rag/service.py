@@ -28,7 +28,9 @@ from atlas.authz.policy import can_read_content_by_role
 from atlas.config import Settings
 from atlas.db.session import request_session
 from atlas.errors import ProblemError, forbidden, not_found
+from atlas.ingestion.parsers import locator_label
 from atlas.ingestion.runtime import Runtime
+from atlas.rag import certified
 from atlas.rag import scope as scoping
 from atlas.rag.citations import check
 from atlas.rag.history import history_for_model, load_messages
@@ -91,6 +93,7 @@ class Prepared:
     spend: list[tuple[str, Usage]] = field(default_factory=list)  # research's own model calls
     spend_estimated: bool = False  # one of them never said what it used
     gathered: bool = False
+    certified: "Served | None" = None  # set when a certified answer answers this question
 
     @property
     def mode(self) -> str:
@@ -99,6 +102,121 @@ class Prepared:
     @property
     def prompt_version(self) -> str:
         return RESEARCH_PROMPT_VERSION if self.research else PROMPT_VERSION
+
+
+@dataclass(frozen=True)
+class Served:
+    """A certified answer that was served, already saved."""
+
+    message_id: uuid.UUID
+    match: certified.Match
+    cited: list[int]
+
+    def badge(self) -> dict[str, Any]:
+        return {"id": self.match.id, "by": self.match.by, "at": self.match.at}
+
+
+async def _serve_certified(
+    db: AsyncSession,
+    ctx: RequestContext,
+    question: str,
+    scope: scoping.Scope | None,
+    limits: Limits,
+) -> Prepared | None:
+    """Answers from a certified answer when exactly one fits these words, saving the question,
+    the answer and its sources in this transaction. No model is called."""
+    started = time.monotonic()
+    within = None if scope is None else set(await scoping.documents(db, scope))
+    found = await certified.match(db, question, within)
+    if found is None:
+        return None
+    usage_id = await reserve(db, limits, "certified")
+    conversation_id, user_message_id, message_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    await db.execute(
+        text(
+            "INSERT INTO conversations (id, tenant_id, user_id, title)"
+            " VALUES (:c, app_tenant(), app_user(), :t)"
+        ),
+        {"c": conversation_id, "t": _title(question)},
+    )
+    await db.execute(
+        text(
+            "INSERT INTO messages (id, tenant_id, user_id, conversation_id, role, content,"
+            " scope) VALUES (:m, app_tenant(), app_user(), :c, 'user', :q, CAST(:scope AS jsonb))"
+        ),
+        {
+            "m": user_message_id,
+            "c": conversation_id,
+            "q": question,
+            "scope": None if scope is None else json.dumps(scope.as_json()),
+        },
+    )
+    await db.execute(
+        text(
+            "INSERT INTO messages (id, tenant_id, user_id, conversation_id, role, content,"
+            " status, model, certified_id) VALUES (:m, app_tenant(), app_user(), :c,"
+            " 'assistant', :t, 'complete', 'none', :cert)"
+        ),
+        {"m": message_id, "c": conversation_id, "t": found.content, "cert": found.id},
+    )
+    await db.execute(
+        text(
+            "INSERT INTO answer_sources (message_id, tenant_id, user_id, rank, document_id,"
+            " chunk_id, cited, score, similarity, inherited)"
+            " SELECT :m, app_tenant(), app_user(), rank, document_id, chunk_id, cited, score,"
+            " similarity, inherited FROM certified_sources WHERE certified_id = :cert"
+        ),
+        {"m": message_id, "cert": found.id},
+    )
+    rows = (
+        await db.execute(
+            text(
+                "SELECT s.rank, s.document_id, s.chunk_id, s.cited, d.title, c.section, c.page,"
+                " c.text, v.mime_type, s.similarity FROM certified_sources s"
+                " JOIN documents d ON d.id = s.document_id AND d.tenant_id = s.tenant_id"
+                " JOIN chunks c ON c.id = s.chunk_id AND c.tenant_id = s.tenant_id"
+                " JOIN document_versions v ON v.id = c.version_id AND v.tenant_id = c.tenant_id"
+                " WHERE s.certified_id = :cert AND NOT s.inherited ORDER BY s.rank"
+            ),
+            {"cert": found.id},
+        )
+    ).all()
+    sources = [
+        Source(
+            n=r[0],
+            chunk_id=str(r[2]),
+            document_id=str(r[1]),
+            title=r[4],
+            section=r[5],
+            page=r[6],
+            text=r[7],
+            score=0.0,
+            similarity=r[9],
+            locator=locator_label(r[8]),
+        )
+        for r in rows
+    ]
+    await finish(
+        db,
+        usage_id,
+        status="complete",
+        model="none",
+        usage=Usage(0, 0, 0.0),
+        estimated=False,
+        cost=0.0,
+        cost_source="local",
+        latency_ms=int((time.monotonic() - started) * 1000),
+    )
+    return Prepared(
+        conversation_id=conversation_id,
+        user_message_id=user_message_id,
+        question=question,
+        sources=sources,
+        history=[],
+        inherited=[],
+        early_abstain=False,
+        certified=Served(message_id, found, [r[0] for r in rows if r[3]]),
+    )
 
 
 async def research_allowance(db: AsyncSession, settings: Settings) -> ResearchLimits | None:
@@ -144,6 +262,7 @@ def source_event(s: Source) -> dict[str, Any]:
         "text": s.text,
         "context": s.context,
         "similarity": s.similarity,
+        "review_overdue": s.review_overdue,
     }
 
 
@@ -191,6 +310,7 @@ async def prepare(
     conversation_id: uuid.UUID | None,
     mode: str = "normal",
     scope: scoping.Scope | None = None,
+    skip_certified: bool = False,
 ) -> Prepared:
     if not can_read_content_by_role(ctx.role):
         raise forbidden("Your role cannot ask questions about document content.")
@@ -212,6 +332,11 @@ async def prepare(
                     detail={"route": "answers", "status": exc.status},
                 )
             raise
+    if conversation_id is None and mode == "normal" and not skip_certified:
+        async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
+            served = await _serve_certified(db, ctx, question, scope, await load_limits(db))
+        if served is not None:
+            return served
     rewritten, rewrite = await _rewritten(engine, rt, settings, ctx, question, conversation_id)
     async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
         # First thing: the limit check. A refusal rolls this transaction back, so a rejected
@@ -252,6 +377,7 @@ async def prepare(
         query = rewritten or search_query(question, last_question)
         sources = await retrieve(db, rt, ctx, query, settings, scope)
         allowed = None if scope is None else set(await scoping.documents(db, scope))
+        replaced = set(await scoping.replaced(db, scope))
         user_message_id = uuid.uuid4()
         await db.execute(
             text(
@@ -270,7 +396,7 @@ async def prepare(
             text("UPDATE conversations SET updated_at = now() WHERE id = :c"),
             {"c": conversation_id},
         )
-    history, inherited = history_for_model(previous, allowed)
+    history, inherited = history_for_model(previous, allowed, replaced, skip_certified)
     return Prepared(
         conversation_id=conversation_id,
         user_message_id=user_message_id,
@@ -528,6 +654,7 @@ def _done(
             "latency_ms": int((time.monotonic() - started) * 1000),
             "mode": prep.mode,
             "trace": [] if withheld else prep.trace,
+            "certified": None if prep.certified is None else prep.certified.badge(),
         },
     }
 
@@ -553,6 +680,22 @@ async def answer_events(
             "mode": prep.mode,
         },
     }
+    if prep.certified is not None:
+        served = prep.certified
+        yield {"event": "sources", "data": {"sources": [source_event(s) for s in prep.sources]}}
+        yield _done(
+            served.message_id,
+            "complete",
+            served.match.content,
+            prep,
+            served.cited,
+            0,
+            False,
+            Usage(0, 0, 0.0),
+            started,
+            "none",
+        )
+        return
     if prep.early_abstain:
         # Nothing relevant was found, so the model is not asked. Same wording whether the
         # documents do not exist or the caller cannot see them.
@@ -756,7 +899,10 @@ async def prepare_and_stream(
     conversation_id: uuid.UUID | None,
     mode: str = "normal",
     scope: scoping.Scope | None = None,
+    skip_certified: bool = False,
 ) -> tuple[Prepared, AsyncIterator[Event]]:
     started = time.monotonic()
-    prep = await prepare(engine, rt, settings, ctx, question, conversation_id, mode, scope)
+    prep = await prepare(
+        engine, rt, settings, ctx, question, conversation_id, mode, scope, skip_certified
+    )
     return prep, answer_events(engine, rt.llm_for(prep.model), ctx, prep, mark_started=started)

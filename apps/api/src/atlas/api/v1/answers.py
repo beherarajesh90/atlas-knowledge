@@ -24,6 +24,7 @@ from atlas.config import Settings, get_settings
 from atlas.errors import ProblemError, not_found
 from atlas.ingestion.parsers import locator_label
 from atlas.ingestion.runtime import Runtime
+from atlas.rag import certified
 from atlas.rag import scope as scoping
 from atlas.rag.history import load_messages
 from atlas.rag.service import Event, prepare_and_stream, research_allowance
@@ -45,6 +46,9 @@ class AnswerIn(BaseModel):
     scope: scoping.ScopeIn | None = None
 
     _not_null = field_validator("scope", mode="before")(scoping.refuse_null)
+
+    # Ask the model even where a certified answer fits these words.
+    skip_certified: bool = False
 
     def chosen(self) -> scoping.Scope | None:
         return None if self.scope is None else self.scope.to_scope()
@@ -75,6 +79,21 @@ class SourceOut(BaseModel):
     context: str | None = None
     # What `page` means for this file: page, slide, sheet, table, email, file or section.
     locator: str = "section"
+    review_overdue: bool = False
+
+
+class CertifiedBadge(BaseModel):
+    id: uuid.UUID
+    by: str | None  # None when the person who certified it has left
+    at: datetime
+
+
+class CertifiedState(BaseModel):
+    """On a saved answer that was certified when it was given."""
+
+    current: bool  # False once it was withdrawn or changed, or needs review
+    by: str | None = None
+    at: datetime | None = None
 
 
 class AnswerOut(BaseModel):
@@ -92,6 +111,7 @@ class AnswerOut(BaseModel):
     sources: list[SourceOut]
     mode: str = "normal"
     trace: list[StepOut] = []
+    certified: CertifiedBadge | None = None
 
 
 def _sse(event: Event) -> bytes:
@@ -168,6 +188,7 @@ async def answer_stream(
         body.conversation_id,
         body.mode,
         body.chosen(),
+        body.skip_certified,
     )
     return StreamingResponse(
         _with_heartbeat(events),
@@ -193,6 +214,7 @@ async def answer(
         body.conversation_id,
         body.mode,
         body.chosen(),
+        body.skip_certified,
     )
     sources: list[dict[str, Any]] = []
     done: dict[str, Any] | None = None
@@ -226,6 +248,7 @@ async def answer(
         sources=[SourceOut(**{**s, "cited": s["n"] in cited}) for s in shown],
         mode=done.get("mode", "normal"),
         trace=done.get("trace", []),
+        certified=done.get("certified"),
     )
 
 
@@ -254,6 +277,7 @@ class MessageOut(BaseModel):
     trace: list[StepOut] = []
     # On a question that was limited: what to, with the names the reader may see now.
     scope: scoping.ScopeOut | None = None
+    certified: CertifiedState | None = None
 
 
 class ConversationDetail(ConversationOut):
@@ -328,6 +352,9 @@ async def get_conversation(
         ).all()
     }
     scopes = await scoping.labels(db, ctx, [m.scope for m in messages])
+    badges = await certified.labels(
+        db, [m.certified_id for m in messages if m.certified_id and not m.withheld]
+    )
     return ConversationDetail(
         **base.model_dump(),
         messages=[
@@ -342,6 +369,11 @@ async def get_conversation(
                 mode=m.mode,
                 trace=[StepOut(**step) for step in m.trace],
                 scope=scope,
+                certified=None
+                if m.certified_id is None or m.withheld
+                else CertifiedState(current=True, **badges[m.certified_id])
+                if m.certified_id in badges
+                else CertifiedState(current=False),
                 sources=[
                     SourceOut(
                         n=s.rank,
@@ -354,6 +386,7 @@ async def get_conversation(
                         similarity=s.similarity,
                         cited=s.cited,
                         locator=s.locator,
+                        review_overdue=s.review_overdue,
                     )
                     for s in m.sources
                 ],

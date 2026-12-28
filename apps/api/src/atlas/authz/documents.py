@@ -11,9 +11,25 @@ _PRINCIPAL_MATCH = """(
         (SELECT group_id FROM group_memberships WHERE user_id = app_user()))
 )"""
 
-CAN_READ = f"""(d.owner_id = app_user() OR EXISTS (
+
+def can_read(alias: str) -> str:
+    """CAN_READ for a documents table under another alias."""
+    return f"""({alias}.owner_id = app_user() OR EXISTS (
   SELECT 1 FROM document_acl a
-  WHERE a.document_id = d.id AND a.permission IN ('read', 'manage') AND {_PRINCIPAL_MATCH}))"""
+  WHERE a.document_id = {alias}.id AND a.permission IN ('read', 'manage')
+    AND {_PRINCIPAL_MATCH}))"""
+
+
+CAN_READ = can_read("d")
+
+# True when `d` has a replacement the caller can read and that is ready to be used instead. For
+# anyone else it is false, so a hidden newer document changes nothing they see.
+REPLACED = f"""EXISTS (SELECT 1 FROM documents newer
+  WHERE newer.id = d.replaced_by AND newer.tenant_id = d.tenant_id AND newer.status = 'active'
+    AND newer.current_version_id IS NOT NULL AND {can_read("newer")})"""
+
+# The review date of `d` has passed.
+OVERDUE = "COALESCE(d.review_by < current_date, false)"
 
 # The version of a document that may be shown now, to someone who may read it. Also uses
 # v = document_versions.

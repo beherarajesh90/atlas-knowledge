@@ -64,7 +64,10 @@ class QdrantSettings:
 
 
 def _match_tenant(
-    tenant_id: uuid.UUID, principals: list[str], documents: list[uuid.UUID] | None = None
+    tenant_id: uuid.UUID,
+    principals: list[str],
+    documents: list[uuid.UUID] | None = None,
+    without: list[uuid.UUID] | None = None,
 ) -> dict[str, Any]:
     must: list[dict[str, Any]] = [
         {"key": "tenant_id", "match": {"value": str(tenant_id)}},
@@ -72,7 +75,10 @@ def _match_tenant(
     ]
     if documents is not None:
         must.append({"key": "document_id", "match": {"any": [str(d) for d in documents]}})
-    return {"must": must}
+    if not without:
+        return {"must": must}
+    left_out = {"key": "document_id", "match": {"any": [str(d) for d in without]}}
+    return {"must": must, "must_not": [left_out]}
 
 
 async def _settled(send: Callable[[], Awaitable[httpx.Response]]) -> httpx.Response:
@@ -321,10 +327,11 @@ class QdrantIndex:
         query: str,
         k: int,
         documents: list[uuid.UUID] | None = None,
+        without: list[uuid.UUID] | None = None,
     ) -> list[tuple[uuid.UUID, float]]:
         if not principals or not query.strip() or (documents is not None and not documents):
             return []
-        flt = _match_tenant(tenant_id, principals, documents)
+        flt = _match_tenant(tenant_id, principals, documents, without)
 
         def search(field: str) -> dict[str, Any]:
             return {
@@ -371,6 +378,7 @@ class QdrantIndex:
         vector: list[float],
         k: int,
         documents: list[uuid.UUID] | None = None,
+        without: list[uuid.UUID] | None = None,
     ) -> list[tuple[uuid.UUID, float]]:
         """Scores are cosine similarity mapped to 0..1, as OpenSearch's cosinesimil does."""
         if not principals or not any(vector) or (documents is not None and not documents):
@@ -378,7 +386,7 @@ class QdrantIndex:
         body: dict[str, Any] = {
             "query": vector,
             "using": DENSE,
-            "filter": _match_tenant(tenant_id, principals, documents),
+            "filter": _match_tenant(tenant_id, principals, documents, without),
             "limit": k,
         }
         params = self._search_params(scoped=documents is not None)
