@@ -4,6 +4,9 @@ import { newSession, open } from "./helpers";
 const WORKSPACE = "Northwind Demo";
 const DOCUMENT = "finance-expenses";
 
+// A step that cannot find its control should fail there, not at the end of the whole test.
+test.use({ actionTimeout: 20_000 });
+
 async function openDetails(page: Page) {
   await open(page, "Documents");
   await page.getByRole("button", { name: new RegExp(`^${DOCUMENT}$`, "i") }).click();
@@ -43,6 +46,7 @@ test("a certified answer is served, can be skipped, and stops when its source is
   const checked = `Checked by finance, ${Date.now()}: the daily meal limit is in the policy [1].`;
   const kim = await newSession(browser, "kim", WORKSPACE);
 
+  let finished = false;
   try {
     await withdraw(kim, question); // left over from a run that was cut short
     // Kim asks about one document everyone can read, so everyone can read what gets certified.
@@ -81,9 +85,17 @@ test("a certified answer is served, can be skipped, and stops when its source is
     await expect(thread.getByText("This was a verified answer.")).toBeVisible();
     await send(emma, question);
     await expect(thread.getByText(/^Verified by /)).toHaveCount(0);
+    finished = true;
   } finally {
     // Later tests ask the same question and expect the model, and the document as it was.
-    await setReviewDate(kim, "").catch(() => undefined);
-    await withdraw(kim, question);
+    // After a failure, a cleanup error must not replace the one that matters.
+    try {
+      await kim.keyboard.press("Escape"); // an open dialog would block the navigation
+      await setReviewDate(kim, "");
+      await withdraw(kim, question);
+    } catch (err) {
+      if (finished) throw err;
+      console.log(`cleanup failed: ${String(err).split("\n")[0]}`);
+    }
   }
 });
