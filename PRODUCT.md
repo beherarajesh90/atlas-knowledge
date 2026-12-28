@@ -23,7 +23,7 @@ Access control is enforced inside the database and the search query, and the int
 Used at a desk during work hours, in a browser. Administrators move between many small tasks. Mistakes in sharing have real consequences, so confirmations and previews matter more than speed.
 
 ## Capabilities and Constraints
-Roles live in Atlas, not in the identity provider. Admins have no implicit access to document content. Auditors never see content. Anyone who can read a document can download it. The interface must not imply a view-only setting, or that a mark on a page shows everything the model read.
+Roles live in Atlas, not in the identity provider. Admins have no implicit access to document content. Auditors never see content. Anyone who can read a document can download it. A collection is a label for narrowing a question or search and grants nothing; its name is visible to everyone who can read one of its documents. The interface must not imply a view-only setting, or that a mark on a page shows everything the model read.
 
 ## Brand Commitments
 Working name: Atlas Knowledge. No logo or palette exists yet.

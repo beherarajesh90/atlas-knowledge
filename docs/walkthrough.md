@@ -95,6 +95,14 @@ Switch alice to the "Atlas Eval v3" workspace and open Quality.
 
 Each stored run records the model, prompt version, similarity gate and dataset, and any two runs can be compared case by case. The screen warns when two runs used different questions, and when too few cases were compared for a small difference to mean anything.
 
+## 8. Collections and narrower questions
+
+Sign in as kim, open Documents, choose "Manage collections" and create one called "Money". Open the expenses document and add it under "Collections". Then sign in as emma, open Ask, press "All documents", tick "Money" and ask about meal limits while travelling. The answer cites only the expenses document and says where it looked.
+
+A collection is a label. It grants nothing: emma still sees only what she could already read, and a question limited to a collection goes through the same checks as any other. Tagging a document does show the collection's name to everyone who can read that document, and the screen says so before you do it.
+
+In a document's details, "Ask about this document" starts a question about that one file.
+
 ## On a phone
 
 ![The Ask page at phone width](screenshots/10-phone.png)
