@@ -20,6 +20,7 @@ from atlas.authz.membership import may_read_content
 from atlas.config import Settings
 from atlas.db.session import request_session
 from atlas.ingestion.runtime import Runtime
+from atlas.rag import scope as scoping
 from atlas.rag.prompt import Source
 from atlas.rag.retrieve import retrieve
 
@@ -35,9 +36,22 @@ class AccessLost(Exception):
 
 class Toolbox:
     def __init__(
-        self, engine: AsyncEngine, rt: Runtime, ctx: RequestContext, settings: Settings
+        self,
+        engine: AsyncEngine,
+        rt: Runtime,
+        ctx: RequestContext,
+        settings: Settings,
+        scope: scoping.Scope | None = None,
     ) -> None:
         self.engine, self.rt, self.ctx, self.settings = engine, rt, ctx, settings
+        self.scope = scope
+
+    async def _inside(self, db: AsyncSession, column: str) -> tuple[str, dict[str, object]]:
+        """A condition that keeps `column` inside the scope, and its parameter. Resolved on each
+        call, so it follows changes to collections and permissions."""
+        if self.scope is None:
+            return "", {}
+        return f" AND {column} = ANY(:scoped)", {"scoped": await scoping.documents(db, self.scope)}
 
     @asynccontextmanager
     async def _session(self) -> AsyncIterator[AsyncSession]:
@@ -55,12 +69,15 @@ class Toolbox:
 
     async def search(self, query: str) -> list[Source]:
         async with self._session() as db:
-            return await retrieve(db, self.rt, self.ctx, query[:QUERY_CHARS], self.settings)
+            return await retrieve(
+                db, self.rt, self.ctx, query[:QUERY_CHARS], self.settings, self.scope
+            )
 
     async def read_more(self, passage: Source, held: list[Source]) -> list[Source]:
         """The next text before and after `passage` that the model has not been shown. Empty
         when there is none, and equally when the document is no longer the caller's to read."""
         async with self._session() as db:
+            inside, scoped = await self._inside(db, "own.document_id")
             rows = (
                 await db.execute(
                     text(
@@ -74,10 +91,10 @@ class Toolbox:
                         " WHERE own.id = :id AND own.tenant_id = app_tenant()"
                         " AND d.status = 'active' AND d.current_version_id = own.version_id"
                         " AND near.extraction IS DISTINCT FROM 'described'"
-                        f" AND {acl_sql.CAN_READ}"
+                        f" AND {acl_sql.CAN_READ}{inside}"
                         " ORDER BY near.ordinal"
                     ),
-                    {"id": uuid.UUID(passage.chunk_id), "reach": REACH},
+                    {"id": uuid.UUID(passage.chunk_id), "reach": REACH, **scoped},
                 )
             ).all()
         shown = [s.text for s in held if s.document_id == passage.document_id]
@@ -111,6 +128,7 @@ class Toolbox:
         """Titles that contain every word, and whether there are more than were returned."""
         patterns = [f"%{re.sub(r'([\\%_])', r'\\\1', w)}%" for w in words[:QUERY_CHARS].split()]
         async with self._session() as db:
+            inside, scoped = await self._inside(db, "d.id")
             rows = (
                 await db.execute(
                     text(
@@ -118,9 +136,9 @@ class Toolbox:
                         " WHERE d.tenant_id = app_tenant() AND d.status = 'active'"
                         " AND d.current_version_id IS NOT NULL"
                         " AND d.title ILIKE ALL(CAST(:patterns AS text[]))"
-                        f" AND {acl_sql.CAN_READ} ORDER BY d.title, d.id LIMIT :limit"
+                        f" AND {acl_sql.CAN_READ}{inside} ORDER BY d.title, d.id LIMIT :limit"
                     ),
-                    {"patterns": patterns, "limit": limit + 1},
+                    {"patterns": patterns, "limit": limit + 1, **scoped},
                 )
             ).all()
         return [(r[0], r[1]) for r in rows[:limit]], len(rows) > limit

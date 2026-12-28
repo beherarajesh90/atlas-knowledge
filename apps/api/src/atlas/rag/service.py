@@ -29,6 +29,7 @@ from atlas.config import Settings
 from atlas.db.session import request_session
 from atlas.errors import ProblemError, forbidden, not_found
 from atlas.ingestion.runtime import Runtime
+from atlas.rag import scope as scoping
 from atlas.rag.citations import check
 from atlas.rag.history import history_for_model, load_messages
 from atlas.rag.llm import LLM, LLMError, Usage
@@ -189,9 +190,14 @@ async def prepare(
     question: str,
     conversation_id: uuid.UUID | None,
     mode: str = "normal",
+    scope: scoping.Scope | None = None,
 ) -> Prepared:
     if not can_read_content_by_role(ctx.role):
         raise forbidden("Your role cannot ask questions about document content.")
+    if scope is not None:
+        # Before anything costs money: a scope the caller can't use ends the request here.
+        async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
+            await scoping.check(db, ctx, scope)
     rewritten, rewrite = await _rewritten(engine, rt, settings, ctx, question, conversation_id)
     async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
         # First thing: the limit check. A refusal rolls this transaction back, so a rejected
@@ -230,20 +236,27 @@ async def prepare(
         # Retrieval always runs again with the caller's current permissions.
         last_question = next((m.content for m in reversed(previous) if m.role == "user"), None)
         query = rewritten or search_query(question, last_question)
-        sources = await retrieve(db, rt, ctx, query, settings)
+        sources = await retrieve(db, rt, ctx, query, settings, scope)
+        allowed = None if scope is None else set(await scoping.documents(db, scope))
         user_message_id = uuid.uuid4()
         await db.execute(
             text(
-                "INSERT INTO messages (id, tenant_id, user_id, conversation_id, role, content)"
-                " VALUES (:m, app_tenant(), app_user(), :c, 'user', :q)"
+                "INSERT INTO messages (id, tenant_id, user_id, conversation_id, role, content,"
+                " scope) VALUES (:m, app_tenant(), app_user(), :c, 'user', :q,"
+                " CAST(:scope AS jsonb))"
             ),
-            {"m": user_message_id, "c": conversation_id, "q": question},
+            {
+                "m": user_message_id,
+                "c": conversation_id,
+                "q": question,
+                "scope": None if scope is None else json.dumps(scope.as_json()),
+            },
         )
         await db.execute(
             text("UPDATE conversations SET updated_at = now() WHERE id = :c"),
             {"c": conversation_id},
         )
-    history, inherited = history_for_model(previous)
+    history, inherited = history_for_model(previous, allowed)
     return Prepared(
         conversation_id=conversation_id,
         user_message_id=user_message_id,
@@ -255,7 +268,7 @@ async def prepare(
         early_abstain=allowance is None and not _relevant(sources, settings.answer_min_similarity),
         similarity_floor=settings.answer_min_similarity,
         research=allowance,
-        toolbox=Toolbox(engine, rt, ctx, settings) if allowance else None,
+        toolbox=Toolbox(engine, rt, ctx, settings, scope) if allowance else None,
         usage_id=usage_id,
         rewrite=rewrite,
         in_full=rewritten if settings.answer_with_rewritten_question else None,
@@ -728,7 +741,8 @@ async def prepare_and_stream(
     question: str,
     conversation_id: uuid.UUID | None,
     mode: str = "normal",
+    scope: scoping.Scope | None = None,
 ) -> tuple[Prepared, AsyncIterator[Event]]:
     started = time.monotonic()
-    prep = await prepare(engine, rt, settings, ctx, question, conversation_id, mode)
+    prep = await prepare(engine, rt, settings, ctx, question, conversation_id, mode, scope)
     return prep, answer_events(engine, rt.llm_for(prep.model), ctx, prep, mark_started=started)

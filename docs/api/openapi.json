@@ -46,6 +46,16 @@
             "minLength": 1,
             "title": "Question",
             "type": "string"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScopeIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1692,6 +1702,16 @@
             "title": "Role",
             "type": "string"
           },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScopeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/SourceOut"
@@ -1726,6 +1746,32 @@
           "sources"
         ],
         "title": "MessageOut",
+        "type": "object"
+      },
+      "NamedOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "NamedOut",
         "type": "object"
       },
       "NeighbourOut": {
@@ -1945,6 +1991,59 @@
         "title": "RowOut",
         "type": "object"
       },
+      "ScopeIn": {
+        "additionalProperties": false,
+        "description": "As a client sends it: collections or one document. Sending neither is refused, so that a\nclient bug cannot turn \"these documents\" into \"all documents\".",
+        "properties": {
+          "collection_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Collection Ids",
+            "type": "array"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          }
+        },
+        "title": "ScopeIn",
+        "type": "object"
+      },
+      "ScopeOut": {
+        "description": "A saved scope with the names the reader may see today.",
+        "properties": {
+          "collections": {
+            "items": {
+              "$ref": "#/components/schemas/NamedOut"
+            },
+            "title": "Collections",
+            "type": "array"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TitledOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "ScopeOut",
+        "type": "object"
+      },
       "SearchIn": {
         "properties": {
           "limit": {
@@ -1959,6 +2058,16 @@
             "minLength": 1,
             "title": "Query",
             "type": "string"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScopeIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2415,6 +2524,32 @@
           "more_after"
         ],
         "title": "TableOut",
+        "type": "object"
+      },
+      "TitledOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "TitledOut",
         "type": "object"
       },
       "UploadOut": {

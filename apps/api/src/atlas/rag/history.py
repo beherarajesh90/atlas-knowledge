@@ -24,6 +24,8 @@ from atlas.rag.llm import ChatMessage
 from atlas.rag.prompt import WITHHELD_TEXT
 
 HISTORY_TURNS = 4
+# Stands in for an earlier answer that drew on documents outside the current scope.
+OUT_OF_SCOPE = "(Answered from documents outside the current choice.)"
 _CITATION = re.compile(r"\[\d{1,3}(?:\s*[,;]\s*\d{1,3})*\]")
 
 
@@ -56,6 +58,7 @@ class MessageView:
     refs: list[tuple[uuid.UUID, uuid.UUID | None]] = field(default_factory=list)
     mode: str = "normal"
     trace: list[dict[str, Any]] = field(default_factory=list)  # empty when withheld
+    scope: dict[str, Any] | None = None  # what a question was limited to, as ids
 
 
 async def load_messages(
@@ -64,14 +67,15 @@ async def load_messages(
     rows = (
         await db.execute(
             text(
-                "SELECT id, role, content, status, created_at, mode, trace FROM messages"
+                "SELECT id, role, content, status, created_at, mode, trace, scope FROM messages"
                 " WHERE conversation_id = :c ORDER BY seq"
             ),
             {"c": conversation_id},
         )
     ).all()
     messages = [
-        MessageView(r[0], r[1], r[2], r[3], r[4], mode=r[5], trace=r[6] or []) for r in rows
+        MessageView(r[0], r[1], r[2], r[3], r[4], mode=r[5], trace=r[6] or [], scope=r[7])
+        for r in rows
     ]
     ids = [m.id for m in messages if m.role == "assistant"]
     if not ids:
@@ -118,12 +122,16 @@ async def load_messages(
 
 
 def history_for_model(
-    messages: list[MessageView],
+    messages: list[MessageView], allowed: set[uuid.UUID] | None = None
 ) -> tuple[list[ChatMessage], list[tuple[uuid.UUID, uuid.UUID | None]]]:
     """Recent complete turns the caller can still see, without the old passage numbers.
 
     Also returns the passages behind those turns. The model may restate them in its next answer,
     so that answer must be withheld if any of them stops being readable.
+
+    `allowed` is the documents of the current scope. An answer that drew on anything else is
+    replaced by a note, so it can't be repeated, while its question stays so that "and for
+    contractors?" still means something.
     """
     turns: list[tuple[str, str, list[tuple[uuid.UUID, uuid.UUID | None]]]] = []
     pending: str | None = None
@@ -137,6 +145,8 @@ def history_for_model(
     out: list[ChatMessage] = []
     refs: list[tuple[uuid.UUID, uuid.UUID | None]] = []
     for question, answer, turn_refs in turns[-HISTORY_TURNS:]:
+        if allowed is not None and any(document not in allowed for document, _ in turn_refs):
+            answer, turn_refs = OUT_OF_SCOPE, []
         out.append(ChatMessage("user", question[:1000]))
         out.append(ChatMessage("assistant", answer[:1500]))
         refs.extend(turn_refs)

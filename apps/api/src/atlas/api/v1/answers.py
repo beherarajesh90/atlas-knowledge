@@ -24,6 +24,7 @@ from atlas.config import Settings, get_settings
 from atlas.errors import ProblemError, not_found
 from atlas.ingestion.parsers import locator_label
 from atlas.ingestion.runtime import Runtime
+from atlas.rag import scope as scoping
 from atlas.rag.history import load_messages
 from atlas.rag.service import Event, prepare_and_stream, research_allowance
 from atlas.rag.surroundings import is_table
@@ -38,6 +39,11 @@ class AnswerIn(BaseModel):
     conversation_id: uuid.UUID | None = None
     # "research" searches several times before answering. It has to be turned on for the workspace.
     mode: Literal["normal", "research"] = "normal"
+    # Collections or one document to answer from. Left out, everything the caller can read.
+    scope: scoping.ScopeIn | None = None
+
+    def chosen(self) -> scoping.Scope | None:
+        return None if self.scope is None else self.scope.to_scope()
 
 
 class StepOut(BaseModel):
@@ -150,7 +156,14 @@ async def answer_stream(
     # Access, workspace and conversation checks all happen here, before the stream opens, so
     # they return proper status codes. Once it opens, problems arrive as `error` events.
     _prep, events = await prepare_and_stream(
-        engine, rt, settings, ctx, body.question, body.conversation_id, body.mode
+        engine,
+        rt,
+        settings,
+        ctx,
+        body.question,
+        body.conversation_id,
+        body.mode,
+        body.chosen(),
     )
     return StreamingResponse(
         _with_heartbeat(events),
@@ -168,7 +181,14 @@ async def answer(
     settings: Settings = Depends(get_settings),
 ) -> AnswerOut:
     prep, events = await prepare_and_stream(
-        engine, rt, settings, ctx, body.question, body.conversation_id, body.mode
+        engine,
+        rt,
+        settings,
+        ctx,
+        body.question,
+        body.conversation_id,
+        body.mode,
+        body.chosen(),
     )
     sources: list[dict[str, Any]] = []
     done: dict[str, Any] | None = None
@@ -228,6 +248,8 @@ class MessageOut(BaseModel):
     feedback: int | None = None  # this person's rating of the answer: 1, -1 or none
     mode: str = "normal"
     trace: list[StepOut] = []
+    # On a question that was limited: what to, with the names the reader may see now.
+    scope: scoping.ScopeOut | None = None
 
 
 class ConversationDetail(ConversationOut):
@@ -301,6 +323,7 @@ async def get_conversation(
             )
         ).all()
     }
+    scopes = await scoping.labels(db, ctx, [m.scope for m in messages])
     return ConversationDetail(
         **base.model_dump(),
         messages=[
@@ -314,6 +337,7 @@ async def get_conversation(
                 feedback=rated.get(m.id),
                 mode=m.mode,
                 trace=[StepOut(**step) for step in m.trace],
+                scope=scope,
                 sources=[
                     SourceOut(
                         n=s.rank,
@@ -330,7 +354,7 @@ async def get_conversation(
                     for s in m.sources
                 ],
             )
-            for m in messages
+            for m, scope in zip(messages, scopes, strict=True)
         ],
     )
 
