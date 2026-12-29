@@ -23,6 +23,7 @@ from typing import Any, Protocol
 import httpx
 
 from atlas.config import Settings
+from atlas.observability.spans import traced_stream
 
 
 @dataclass(frozen=True)
@@ -78,7 +79,7 @@ class LLM(Protocol):
 async def collect(llm: LLM, messages: list[ChatMessage]) -> tuple[str, Usage]:
     text: list[str] = []
     usage = Usage()
-    async for item in llm.stream(messages):
+    async for item in traced_stream(llm, messages):
         if isinstance(item, Usage):
             usage = item
         elif isinstance(item, str):

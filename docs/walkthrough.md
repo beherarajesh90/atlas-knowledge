@@ -117,6 +117,15 @@ Sign in as alice and turn on "Collect questions Atlas couldn't answer" in Settin
 
 Each case asks the model, so a hosted model costs money.
 
+## Using it from another tool
+
+As alice, turn on "Allow API keys" in Settings. Sign in as emma, open "API keys", make a key and copy it. Point an MCP client at `http://127.0.0.1:8000/mcp` with the header `Authorization: Bearer <key>`, or try it by hand:
+
+    curl -s http://127.0.0.1:8000/mcp -H "Authorization: Bearer $ATLAS_KEY" \
+      -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search","arguments":{"query":"annual leave"}}}'
+
+It returns passages only from documents emma can read. Revoke the key and the same call gets 401.
+
 ## On a phone
 
 ![The Ask page at phone width](screenshots/10-phone.png)

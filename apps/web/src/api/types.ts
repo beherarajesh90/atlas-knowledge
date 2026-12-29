@@ -304,7 +304,27 @@ export interface WorkspaceSettings {
   research_ceiling_seconds: number;
   research_ceiling_tokens: number;
   collect_gaps: boolean;
+  allow_api_keys: boolean;
+  retry_refusals: boolean;
+  /** null: the server has no second model, so the switch does nothing. */
+  strong_model: string | null;
 }
+export interface ApiKey {
+  id: string;
+  name: string;
+  ending: string;
+  created_at: string;
+  expires_at: string;
+  revoked: boolean;
+  expired: boolean;
+  last_used_on: string | null;
+  owner: string | null;
+}
+export interface ApiKeys {
+  allowed: boolean;
+  keys: ApiKey[];
+}
+export type NewApiKey = ApiKey & { key: string };
 export interface GapGroup {
   question: string;
   items: { id: string; question: string; day: string }[];

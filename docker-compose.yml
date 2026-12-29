@@ -36,6 +36,13 @@ x-api-env: &api-env
   # Models workspace admins may pick besides ATLAS_LLM_MODEL (comma separated), and prices in
   # dollars per million tokens as JSON, used for cost estimates when the provider gives none.
   ATLAS_LLM_ALLOWED_MODELS: ${ATLAS_LLM_ALLOWED_MODELS:-}
+  # A larger model asked once when the first can't answer, where an admin turns that on. It must
+  # be one of the allowed models.
+  ATLAS_LLM_STRONG_MODEL: ${ATLAS_LLM_STRONG_MODEL:-}
+  # Text some embedding models expect before a question or a passage. Changing one means
+  # rebuilding the index, and a different model needs its own similarity gate.
+  ATLAS_EMBEDDING_QUERY_PREFIX: ${ATLAS_EMBEDDING_QUERY_PREFIX:-}
+  ATLAS_EMBEDDING_PASSAGE_PREFIX: ${ATLAS_EMBEDDING_PASSAGE_PREFIX:-}
   ATLAS_ANSWER_MIN_SIMILARITY: ${ATLAS_ANSWER_MIN_SIMILARITY:-0.75}
   # "hash" skips the embedding model download. Only for CI and tests: its vectors are not meaningful.
   ATLAS_EMBEDDING_PROVIDER: ${ATLAS_EMBEDDING_PROVIDER:-fastembed}

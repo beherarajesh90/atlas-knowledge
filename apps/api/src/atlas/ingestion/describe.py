@@ -22,6 +22,7 @@ from atlas.ingestion.parser_client import ParserUnavailable, extract_pictures
 from atlas.ingestion.parsers import ParseError
 from atlas.ingestion.parsers.ocr import IMAGE_MIMES
 from atlas.ingestion.runtime import Runtime
+from atlas.observability.spans import span
 from atlas.rag.llm import LLMError
 from atlas.rag.vision import vision_destination
 from atlas.usage import Pricing, cost_of, pricing_from
@@ -155,7 +156,8 @@ async def describe_pictures(
         await renew()
         used += 1
         try:
-            got = await describer.describe(picture.png)
+            with span("model.describe", model=describer.model):
+                got = await describer.describe(picture.png)
         except LLMError as exc:
             failed += 1
             log.info("description_failed", code=exc.code, version_id=str(version_id))
@@ -243,7 +245,8 @@ async def _store(
     opening = opening_of(first or "", characters)
     # A description never is ordinal 0 when there is an opening to take from ordinal 0.
     search_text = [indexed_body(body, 1, opening) for _, body in written]
-    vectors = await rt.embedder.embed_documents(search_text)
+    with span("embed.documents", model=rt.embedder.model_id, texts=len(search_text)):
+        vectors = await rt.embedder.embed_documents(search_text)
     async with request_session(engine, tenant_id=tenant_id) as db:
         current = (
             await db.execute(

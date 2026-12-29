@@ -30,9 +30,10 @@ from atlas.db.session import request_session
 from atlas.errors import ProblemError, forbidden, not_found
 from atlas.ingestion.parsers import locator_label
 from atlas.ingestion.runtime import Runtime
+from atlas.observability.spans import traced_stream
 from atlas.rag import certified, gaps
 from atlas.rag import scope as scoping
-from atlas.rag.citations import check
+from atlas.rag.citations import check, is_abstention
 from atlas.rag.history import history_for_model, load_messages
 from atlas.rag.llm import LLM, LLMError, Usage
 from atlas.rag.prompt import (
@@ -60,6 +61,7 @@ from atlas.usage import (
     load_limits,
     pricing_from,
     reserve,
+    strong_model,
 )
 
 log = structlog.get_logger()
@@ -81,6 +83,7 @@ class Prepared:
     early_abstain: bool
     usage_id: uuid.UUID | None = None
     model: str | None = None  # the workspace's chosen model, if it set one
+    strong: str | None = None  # the model asked next if that one says it can't answer
     pricing: Pricing = field(default_factory=Pricing)
     prompt_chars: int = 0
     rewrite: tuple[str, Usage] | None = None  # model and usage of the follow-up rewrite
@@ -427,6 +430,7 @@ async def prepare(
         rewrite=rewrite,
         in_full=rewritten if settings.answer_with_rewritten_question else None,
         model=limits.model,
+        strong=strong_model(settings) if limits.retry_refusals and allowance is None else None,
         pricing=pricing_from(settings),
         prompt_chars=len(question)
         + sum(len(s.context or s.text) for s in sources)
@@ -608,6 +612,29 @@ def _total(prep: Prepared, answer: Usage) -> Usage:
     )
 
 
+def _keep_first(prep: Prepared, second: str, spent: Usage, parts: list[str]) -> Usage:
+    """The second model failed, so the first one's refusal stands. Counts the failed call, which
+    may still be billed, and gives back the first call's usage."""
+    first = prep.spend.pop()[1]
+    if spent.prompt_tokens is None or spent.completion_tokens is None:
+        prep.spend_estimated = True
+    prep.spend.append(
+        (
+            second,
+            Usage(
+                spent.prompt_tokens
+                if spent.prompt_tokens is not None
+                else estimate_tokens(prep.prompt_chars),
+                spent.completion_tokens
+                if spent.completion_tokens is not None
+                else estimate_tokens(sum(map(len, parts))),
+                spent.cost,
+            ),
+        )
+    )
+    return first
+
+
 def _step(step: Step) -> dict[str, Any]:
     return {"tool": step.tool, "detail": step.detail, "found": step.found}
 
@@ -682,7 +709,9 @@ async def answer_events(
     prep: Prepared,
     *,
     mark_started: float | None = None,
+    second: LLM | None = None,
 ) -> AsyncIterator[Event]:
+    """`second` is asked once, before anything is shown, if `llm` says it can't answer."""
     started = mark_started or time.monotonic()
     model = llm.model
     usage = Usage()
@@ -802,56 +831,88 @@ async def answer_events(
         yield {"event": "sources", "data": {"sources": [source_event(s) for s in prep.sources]}}
         yield {"event": "status", "data": {"state": "generating"}}
         asked = True
-        try:
-            async for item in llm.stream(
-                build_messages(
-                    prep.question,
-                    prep.sources,
-                    prep.history,
-                    prep.in_full,
-                    notes=prep.notes,
-                    research=prep.research is not None,
+        messages = build_messages(
+            prep.question,
+            prep.sources,
+            prep.history,
+            prep.in_full,
+            notes=prep.notes,
+            research=prep.research is not None,
+        )
+        writer: LLM = llm
+        other = second if second is not None and second.model != llm.model else None
+        while True:
+            try:
+                async for item in traced_stream(writer, messages):
+                    if isinstance(item, Usage):
+                        usage = item
+                        continue
+                    if not isinstance(item, str):
+                        continue  # no tools are offered here
+                    parts.append(item)
+                    if held:
+                        so_far = "".join(parts)
+                        if len(so_far.strip().lstrip("`*_ .")) < len(NO_ANSWER) + 1:
+                            continue
+                        held = False
+                        if is_abstention(so_far):
+                            suppress = True
+                            continue
+                        yield {"event": "delta", "data": {"text": so_far}}
+                    elif not suppress:
+                        yield {"event": "delta", "data": {"text": item}}
+            except LLMError as exc:
+                log.warning("llm_failed", code=exc.code)
+                if writer is not llm:
+                    # The first model did answer, that it couldn't. That answer stands.
+                    usage = _keep_first(prep, model, usage, parts)
+                    model, writer, parts = llm.model, llm, [NO_ANSWER]
+                    break
+                mid, _s, _c, _w = await _save_answer(
+                    engine,
+                    ctx,
+                    prep,
+                    content=FAILED_TEXT,
+                    status="failed",
+                    record_sources=True,
+                    cited=[],
+                    usage=usage,
+                    started=started,
+                    model=model,
+                    require_access=False,
+                    generated_chars=sum(map(len, parts)),
                 )
-            ):
-                if isinstance(item, Usage):
-                    usage = item
-                    continue
-                if not isinstance(item, str):
-                    continue  # no tools are offered here
-                parts.append(item)
-                if held:
-                    so_far = "".join(parts).lstrip()
-                    if len(so_far) < len(NO_ANSWER) + 1:
-                        continue
-                    held = False
-                    if so_far.upper().startswith(NO_ANSWER):
-                        suppress = True
-                        continue
-                    yield {"event": "delta", "data": {"text": "".join(parts)}}
-                elif not suppress:
-                    yield {"event": "delta", "data": {"text": item}}
-        except LLMError as exc:
-            log.warning("llm_failed", code=exc.code)
-            mid, _s, _c, _w = await _save_answer(
-                engine,
-                ctx,
-                prep,
-                content=FAILED_TEXT,
-                status="failed",
-                record_sources=True,
-                cited=[],
-                usage=usage,
-                started=started,
-                model=model,
-                require_access=False,
-                generated_chars=sum(map(len, parts)),
+                finished = True
+                yield {
+                    "event": "error",
+                    "data": {"code": exc.code, "message": exc.message, "message_id": mid},
+                }
+                return
+            reply = "".join(parts)
+            if writer is not llm and not reply.strip():  # the second model said nothing at all
+                usage = _keep_first(prep, model, usage, parts)
+                model, writer, parts = llm.model, llm, [NO_ANSWER]
+                break
+            if other is None or writer is other or not is_abstention(reply):
+                break
+            # Asking again sends the passages to a second model, so access is checked again.
+            async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
+                if not await _still_readable(db, prep):
+                    break  # saved below, where the same check withholds it
+            if usage.prompt_tokens is None or usage.completion_tokens is None:
+                prep.spend_estimated = True
+            first = Usage(
+                usage.prompt_tokens
+                if usage.prompt_tokens is not None
+                else estimate_tokens(prep.prompt_chars),
+                usage.completion_tokens
+                if usage.completion_tokens is not None
+                else estimate_tokens(len(reply)),
+                usage.cost,
             )
-            finished = True
-            yield {
-                "event": "error",
-                "data": {"code": exc.code, "message": exc.message, "message_id": mid},
-            }
-            return
+            prep.spend.append((llm.model, first))
+            writer, model, usage = other, other.model, Usage()
+            parts, held, suppress = [], True, False
         raw = "".join(parts)
         cited: list[int]
         checked = check(raw, len(prep.sources))
@@ -930,4 +991,7 @@ async def prepare_and_stream(
         if wanted:
             vector = await rt.embedder.embed_query(question)
             prep.gap = gaps.Candidate(vector, rt.embedder.model_id)
-    return prep, answer_events(engine, rt.llm_for(prep.model), ctx, prep, mark_started=started)
+    second = None if prep.strong is None else rt.llm_for(prep.strong)
+    return prep, answer_events(
+        engine, rt.llm_for(prep.model), ctx, prep, mark_started=started, second=second
+    )

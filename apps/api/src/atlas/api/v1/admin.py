@@ -26,6 +26,7 @@ from atlas.usage import (
     DEFAULT_PER_TENANT_DAY,
     DEFAULT_PER_USER_HOUR,
     allowed_models,
+    strong_model,
 )
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -216,6 +217,11 @@ class SettingsOut(BaseModel):
     research_ceiling_tokens: int = 150_000
     # Keep questions that got "I couldn't find that", without the asker's name, for 90 days.
     collect_gaps: bool = False
+    # Members may make keys for tools of theirs, which then read documents outside Atlas.
+    allow_api_keys: bool = False
+    # Ask the server's larger model when the chosen one says it can't answer.
+    retry_refusals: bool = False
+    strong_model: str | None = None  # None: the server has none, so the switch does nothing
 
 
 class SettingsIn(BaseModel):
@@ -233,6 +239,8 @@ class SettingsIn(BaseModel):
     research_max_seconds: int | None = Field(default=None, ge=5)
     research_max_tokens: int | None = Field(default=None, ge=25_000)
     collect_gaps: bool | None = None
+    allow_api_keys: bool | None = None
+    retry_refusals: bool | None = None
 
 
 async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
@@ -242,7 +250,7 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
                 "SELECT answers_per_user_hour, answers_per_tenant_day, answer_model,"
                 " describe_images, describe_images_per_day, describe_images_to,"
                 " research_enabled, research_max_calls, research_max_seconds,"
-                " research_max_tokens, collect_gaps"
+                " research_max_tokens, collect_gaps, allow_api_keys, retry_refusals"
                 " FROM tenant_settings WHERE tenant_id = app_tenant()"
             )
         )
@@ -259,6 +267,8 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         research_seconds,
         research_tokens,
         collect,
+        keys,
+        retry,
     ) = row or (
         DEFAULT_PER_USER_HOUR,
         DEFAULT_PER_TENANT_DAY,
@@ -270,6 +280,8 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         6,
         60,
         60_000,
+        False,
+        False,
         False,
     )
     vision = vision_info(settings)
@@ -299,6 +311,9 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         research_ceiling_seconds=settings.research_ceiling_seconds,
         research_ceiling_tokens=settings.research_ceiling_tokens,
         collect_gaps=collect,
+        allow_api_keys=keys,
+        retry_refusals=retry,
+        strong_model=strong_model(settings),
     )
 
 
@@ -363,21 +378,25 @@ async def update_workspace_settings(
             )
         research[name] = getattr(before, name) if value is None else value
     collect = before.collect_gaps if body.collect_gaps is None else body.collect_gaps
+    keys = before.allow_api_keys if body.allow_api_keys is None else body.allow_api_keys
+    retry = before.retry_refusals if body.retry_refusals is None else body.retry_refusals
     await db.execute(
         text(
             "INSERT INTO tenant_settings (tenant_id, answers_per_user_hour,"
             " answers_per_tenant_day, answer_model, describe_images, describe_images_to,"
             " describe_images_per_day, research_enabled, research_max_calls,"
-            " research_max_seconds, research_max_tokens, collect_gaps, updated_by)"
+            " research_max_seconds, research_max_tokens, collect_gaps, allow_api_keys,"
+            " retry_refusals, updated_by)"
             " VALUES (app_tenant(), :h, :d, :m, :i, :to, :n, :research_enabled,"
             " :research_max_calls, :research_max_seconds, :research_max_tokens, :collect,"
-            " app_user())"
+            " :keys, :retry, app_user())"
             " ON CONFLICT (tenant_id) DO UPDATE SET"
             " answers_per_user_hour = :h, answers_per_tenant_day = :d, answer_model = :m,"
             " describe_images = :i, describe_images_to = :to, describe_images_per_day = :n,"
             " research_enabled = :research_enabled, research_max_calls = :research_max_calls,"
             " research_max_seconds = :research_max_seconds,"
             " research_max_tokens = :research_max_tokens, collect_gaps = :collect,"
+            " allow_api_keys = :keys, retry_refusals = :retry,"
             " updated_by = app_user(), updated_at = now()"
         ),
         {
@@ -389,6 +408,8 @@ async def update_workspace_settings(
             "to": vision_destination(settings) if describe else None,
             "n": describe_day,
             "collect": collect,
+            "keys": keys,
+            "retry": retry,
             **research,
         },
     )
@@ -407,6 +428,8 @@ async def update_workspace_settings(
                 "describe_images": before.describe_images,
                 "describe_images_per_day": before.describe_images_per_day,
                 "collect_gaps": before.collect_gaps,
+                "allow_api_keys": before.allow_api_keys,
+                "retry_refusals": before.retry_refusals,
                 **{name: getattr(before, name) for name in research},
             },
             "after": {
@@ -416,6 +439,8 @@ async def update_workspace_settings(
                 "describe_images": describe,
                 "describe_images_per_day": describe_day,
                 "collect_gaps": collect,
+                "allow_api_keys": keys,
+                "retry_refusals": retry,
                 **research,
             },
             # Said in the record, so it is clear where pictures went when an admin turned it on.

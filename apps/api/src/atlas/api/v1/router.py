@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from atlas.api.v1 import (
     admin,
     answers,
+    api_keys,
     audit,
     certified,
     collections,
@@ -34,3 +35,4 @@ router.include_router(admin.router)
 router.include_router(viewer.router)
 router.include_router(certified.router)
 router.include_router(feedback_loop.router)
+router.include_router(api_keys.router)

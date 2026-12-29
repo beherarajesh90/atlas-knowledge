@@ -27,6 +27,7 @@ from atlas.ingestion.parsers import PARSER_VERSION, ParseError
 from atlas.ingestion.parsers.tables import TABLE_MIMES
 from atlas.ingestion.runtime import Runtime
 from atlas.ingestion.storage import rows_key
+from atlas.observability.spans import span
 
 log = structlog.get_logger()
 
@@ -284,7 +285,9 @@ async def _run(
     vectors: list[list[float]] = []
     for i in range(0, len(inputs), EMBED_BATCH):
         await _renew(engine, tenant_id, job_id, attempt)
-        vectors += await rt.embedder.embed_documents(inputs[i : i + EMBED_BATCH])
+        batch = inputs[i : i + EMBED_BATCH]
+        with span("embed.documents", model=rt.embedder.model_id, texts=len(batch)):
+            vectors += await rt.embedder.embed_documents(batch)
 
     await _renew(engine, tenant_id, job_id, attempt)
     async with request_session(engine, tenant_id=tenant_id) as db:

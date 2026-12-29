@@ -13,6 +13,7 @@ from atlas.api.v1.search import search_chunks
 from atlas.auth.deps import RequestContext
 from atlas.config import Settings
 from atlas.ingestion.runtime import Runtime
+from atlas.observability.spans import span
 from atlas.rag.context import group_by_document, select_passages
 from atlas.rag.prompt import Source
 from atlas.rag.scope import Scope
@@ -36,9 +37,12 @@ async def retrieve(
     if settings.index_opening_chars:
         read = await with_openings(db, results, settings.index_opening_chars)
     try:
-        hits = await asyncio.wait_for(
-            rt.reranker.rerank(query, read), settings.rerank_timeout_seconds
-        )
+        with span(
+            "rerank", model=getattr(rt.reranker, "model_id", None) or "none", passages=len(read)
+        ):
+            hits = await asyncio.wait_for(
+                rt.reranker.rerank(query, read), settings.rerank_timeout_seconds
+            )
         # The order is the reranker's; the text stays the passage's own.
         own = {h.chunk_id: h for h in results}
         hits = [own[h.chunk_id] for h in hits]

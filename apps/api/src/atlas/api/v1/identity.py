@@ -205,6 +205,7 @@ async def change_role(
         await _drop_direct_grants(db, user_id)
         # They lose the page where a shared answer is taken back.
         await db.execute(text("SELECT atlas_forget_reports(:u)"), {"u": user_id})
+        await _revoke_keys(db, user_id)
     await db.execute(
         text(
             "UPDATE tenant_memberships SET role = :r"
@@ -232,6 +233,17 @@ async def change_role(
         )
     ).one()
     return MemberOut(user_id=row[0], email=row[1], display_name=row[2], role=row[3], status=row[4])
+
+
+async def _revoke_keys(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """A key outlives the membership otherwise, and would work again after a re-invite."""
+    await db.execute(
+        text(
+            "UPDATE api_keys SET revoked_at = now() WHERE tenant_id = app_tenant()"
+            " AND user_id = :u AND revoked_at IS NULL"
+        ),
+        {"u": user_id},
+    )
 
 
 @router.delete("/members/{user_id}", status_code=204)
@@ -266,6 +278,7 @@ async def remove_member(
     )
     await _drop_direct_grants(db, user_id)
     await db.execute(text("SELECT atlas_forget_reports(:u)"), {"u": user_id})
+    await _revoke_keys(db, user_id)
     await db.execute(
         text("DELETE FROM tenant_memberships WHERE tenant_id = app_tenant() AND user_id = :u"),
         {"u": user_id},

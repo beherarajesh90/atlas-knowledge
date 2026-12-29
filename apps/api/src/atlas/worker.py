@@ -14,8 +14,10 @@ from dramatiq.brokers.redis import RedisBroker
 from atlas.config import get_settings
 from atlas.ingestion.pipeline import process_job
 from atlas.ingestion.runtime import build_runtime
+from atlas.observability.tracing import setup_provider
 
 settings = get_settings()
+setup_provider(settings.model_copy(update={"otel_service_name": "atlas-worker"}))
 dramatiq.set_broker(RedisBroker(url=settings.redis_url or "redis://localhost:6379/0"))  # type: ignore[no-untyped-call]
 log = structlog.get_logger()
 

@@ -95,7 +95,7 @@ async def test_limits_can_only_be_changed_by_an_admin_and_are_audited(engine, ru
     assert (await org["alice"].call("PUT", "/admin/settings", t, json=body)).status_code == 200
     got = (await org["alice"].call("GET", "/admin/settings", t)).json()
     assert got["answers_per_user_hour"] == 5 and got["default_model"]
-    assert "key" not in json.dumps(got).replace("key_configured", "")
+    assert "key" not in json.dumps(got).replace("key_configured", "").replace("allow_api_keys", "")
     assert "api_key" not in got and "provider_host" in got
     bad = await org["alice"].call(
         "PUT", "/admin/settings", t, json={**body, "answer_model": "not-on-the-list"}

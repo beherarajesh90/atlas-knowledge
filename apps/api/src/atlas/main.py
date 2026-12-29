@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from atlas import __version__, health
+from atlas.api import mcp
 from atlas.api.v1.router import router as v1_router
 from atlas.config import get_settings
 from atlas.db.session import make_engine
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
     install_error_handlers(app)
     app.include_router(health.router)
     app.include_router(v1_router)
+    app.include_router(mcp.router)
     setup_tracing(app, settings)
     return app
 

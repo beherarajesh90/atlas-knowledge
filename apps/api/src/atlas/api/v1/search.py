@@ -14,6 +14,7 @@ from atlas.authz.policy import can_read_content_by_role
 from atlas.errors import forbidden
 from atlas.ingestion.parsers import locator_label
 from atlas.ingestion.runtime import Runtime
+from atlas.observability.spans import span
 from atlas.rag import scope as scoping
 
 router = APIRouter(tags=["search"])
@@ -96,9 +97,11 @@ async def search_chunks(
     principals = await caller_principals(db, ctx)
     without = await scoping.replaced(db, scope)
     await rt.index.ensure()
-    vector = await rt.embedder.embed_query(query)
-    lexical = await rt.index.bm25(ctx.tenant_id, principals, query, CANDIDATES, only, without)
-    semantic = await rt.index.knn(ctx.tenant_id, principals, vector, CANDIDATES, only, without)
+    with span("embed.query", model=rt.embedder.model_id):
+        vector = await rt.embedder.embed_query(query)
+    with span("search.index"):
+        lexical = await rt.index.bm25(ctx.tenant_id, principals, query, CANDIDATES, only, without)
+        semantic = await rt.index.knn(ctx.tenant_id, principals, vector, CANDIDATES, only, without)
     similarity = dict(semantic)
     fused = fuse([[i for i, _ in lexical], [i for i, _ in semantic]])
     if not fused:

@@ -19,6 +19,14 @@ from typing import Any, Protocol
 from atlas.config import Settings
 
 
+def index_model_id(name: str, query_prefix: str, passage_prefix: str) -> str:
+    """What the index records. Vectors made with other prefixes must not be mixed in."""
+    if not query_prefix and not passage_prefix:
+        return name
+    both = f"{query_prefix}\0{passage_prefix}".encode()
+    return f"{name}+prefix-{hashlib.sha256(both).hexdigest()[:12]}"
+
+
 class Embedder(Protocol):
     model_id: str
     dimension: int
@@ -28,9 +36,10 @@ class Embedder(Protocol):
 
 
 class HashEmbedder:
-    def __init__(self, dimension: int) -> None:
+    def __init__(self, dimension: int, query_prefix: str = "", passage_prefix: str = "") -> None:
         self.dimension = dimension
-        self.model_id = f"hash-{dimension}"
+        self.query_prefix, self.passage_prefix = query_prefix, passage_prefix
+        self.model_id = index_model_id(f"hash-{dimension}", query_prefix, passage_prefix)
 
     def _vec(self, text: str) -> list[float]:
         v = [0.0] * self.dimension
@@ -41,10 +50,10 @@ class HashEmbedder:
         return [x / norm for x in v]
 
     async def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        return [self._vec(t) for t in texts]
+        return [self._vec(self.passage_prefix + t) for t in texts]
 
     async def embed_query(self, text: str) -> list[float]:
-        return self._vec(text)
+        return self._vec(self.query_prefix + text)
 
 
 class FastEmbedder:
@@ -64,8 +73,12 @@ class FastEmbedder:
         threads: int = 2,
         concurrency: int = 4,
         cache_size: int = 512,
+        query_prefix: str = "",
+        passage_prefix: str = "",
     ) -> None:
-        self.model_id = model_name
+        self.model_name = model_name
+        self.model_id = index_model_id(model_name, query_prefix, passage_prefix)
+        self.query_prefix, self.passage_prefix = query_prefix, passage_prefix
         self.dimension = dimension
         self._threads = threads
         self._model: Any = None
@@ -81,7 +94,7 @@ class FastEmbedder:
             if self._model is None:
                 from fastembed import TextEmbedding
 
-                self._model = TextEmbedding(self.model_id, threads=self._threads)
+                self._model = TextEmbedding(self.model_name, threads=self._threads)
             return self._model
 
     @contextlib.asynccontextmanager
@@ -94,6 +107,8 @@ class FastEmbedder:
             self._slots.release()
 
     async def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        texts = [self.passage_prefix + t for t in texts]
+
         def run() -> list[list[float]]:
             return [[float(x) for x in v] for v in self._load().embed(texts, batch_size=32)]
 
@@ -108,7 +123,9 @@ class FastEmbedder:
             return hit
 
         def run() -> list[float]:
-            return [float(x) for x in next(iter(self._load().query_embed([text])))]
+            return [
+                float(x) for x in next(iter(self._load().query_embed([self.query_prefix + text])))
+            ]
 
         async with self._slot():
             vector = await asyncio.to_thread(run)
@@ -120,10 +137,16 @@ class FastEmbedder:
 
 def make_embedder(settings: Settings) -> Embedder:
     if settings.embedding_provider == "hash":
-        return HashEmbedder(settings.embedding_dimension)
+        return HashEmbedder(
+            settings.embedding_dimension,
+            settings.embedding_query_prefix,
+            settings.embedding_passage_prefix,
+        )
     return FastEmbedder(
         settings.embedding_model,
         settings.embedding_dimension,
         threads=settings.embedding_threads,
         concurrency=settings.embedding_concurrency,
+        query_prefix=settings.embedding_query_prefix,
+        passage_prefix=settings.embedding_passage_prefix,
     )

@@ -4,6 +4,7 @@ import { useAuth } from "./auth/AuthProvider";
 import { userManager } from "./auth/auth";
 import { Loading } from "./components/ui";
 import { Shell } from "./components/Shell";
+import { ApiKeysPage } from "./pages/ApiKeys";
 import { AskPage } from "./pages/Ask";
 import { AuditPage } from "./pages/Audit";
 import { CertifiedPage } from "./pages/Certified";
@@ -48,6 +49,7 @@ function WorkspaceRoutes() {
       <Route path="/documents" element={<DocumentsPage />} />
       <Route path="/search" element={<SearchPage />} />
       <Route path="/certified" element={<CertifiedPage />} />
+      <Route path="/keys" element={<ApiKeysPage />} />
       <Route path="/ingestion" element={<IngestionPage />} />
       <Route path="/people" element={<PeoplePage />} />
       <Route path="/groups" element={<GroupsPage />} />

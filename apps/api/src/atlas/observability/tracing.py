@@ -12,7 +12,8 @@ from atlas import __version__
 from atlas.config import Settings
 
 
-def setup_tracing(app: FastAPI, settings: Settings) -> None:
+def setup_provider(settings: Settings) -> TracerProvider:
+    """Used by the API and the worker."""
     resource = Resource.create(
         {
             "service.name": settings.otel_service_name,
@@ -27,5 +28,10 @@ def setup_tracing(app: FastAPI, settings: Settings) -> None:
     # The global provider can be set once per process. create_app() may run more than once in tests.
     if not isinstance(trace.get_tracer_provider(), TracerProvider):
         trace.set_tracer_provider(provider)
+    return provider
+
+
+def setup_tracing(app: FastAPI, settings: Settings) -> None:
+    provider = setup_provider(settings)
     # Liveness is excluded from traces. Readiness stays in: the Phase 0 exit check uses it.
     FastAPIInstrumentor.instrument_app(app, tracer_provider=provider, excluded_urls="health/live")

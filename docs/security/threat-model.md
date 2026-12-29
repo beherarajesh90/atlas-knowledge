@@ -175,3 +175,13 @@ Shared copies outliving access. A report's answer and passages, and a test case'
 
 Test runs revealing content. Running exported cases uses the runner's own token. The Quality screen receives no question, answer or source.
 
+## API keys and MCP (added in version 0.6.0)
+
+A stolen key. It reads what its holder can read, through the MCP endpoint only, until it expires (90 days at most), is revoked, or the holder, their membership, their role or the workspace switch changes; each is checked on every call, and again when a tool runs. Removing a member or making them an auditor revokes their keys, so a re-invite doesn't bring them back. Only the hash is stored. Disabling someone at your identity provider doesn't reach their keys: Atlas only hears from the provider when the person signs in, so offboarding has to remove the member or revoke the keys. What remains: whoever holds a live key is the holder as far as Atlas can tell, and the only limit on how fast they read is 600 calls an hour. Requests with a made-up key still cost one database lookup, so limit requests per address at your proxy. Tests: `tests/test_api_keys_mcp.py`.
+
+A web page reaching the endpoint through someone's browser (DNS rebinding). Any request with an `Origin` header is refused, and there is no cookie to ride on.
+
+Instructions hidden in documents reaching another model. Replies say the text is document content. The tools can only read, so a fooled model can't change anything in Atlas. What it does elsewhere is outside Atlas.
+
+Text in traces. The spans added for embedding, search, reranking and model calls carry names, counts, time and an error code, never text and never an exception message. The web framework's request spans are not changed by this and include request addresses, so a title search typed into the document list appears there.
+

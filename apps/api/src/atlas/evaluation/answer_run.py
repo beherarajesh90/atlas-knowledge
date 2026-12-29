@@ -109,7 +109,12 @@ def all_documents(stack: Stack) -> list[dict[str, Any]]:
 
 
 def setup(
-    stack: Stack, root: Path, name: str, model: str | None = None, mode: str = "normal"
+    stack: Stack,
+    root: Path,
+    name: str,
+    model: str | None = None,
+    mode: str = "normal",
+    retry: bool = False,
 ) -> None:
     corpus: dict[str, dict[str, Any]] = json.loads((root / "corpus.json").read_text("utf-8"))
     me = stack.call("alice", "GET", "/me")
@@ -133,7 +138,7 @@ def setup(
         for user in ("kim", "emma", "finn", "eve"):
             stack.call(user, "GET", "/me")  # signing in claims the invitation
     # The evaluation asks many questions in a minute, so give this workspace room to do it.
-    stack.call(
+    saved = stack.call(
         "alice",
         "PUT",
         "/admin/settings",
@@ -141,9 +146,16 @@ def setup(
             "answers_per_user_hour": 5000,
             "answers_per_tenant_day": 100000,
             "answer_model": model,
+            # Set either way, so a run never uses a second model that was left on.
+            "retry_refusals": retry,
             **({"research_enabled": True} if mode == "research" else {}),
         },
     )
+    if retry and not saved.get("strong_model"):
+        raise SystemExit(
+            "--retry-refusals needs ATLAS_LLM_STRONG_MODEL on the server; without it the"
+            " switch does nothing and the run would be labelled as routed."
+        )
     groups = {g["name"]: g["id"] for g in stack.call("alice", "GET", "/groups")}
     for group, members in GROUP_MEMBERS.items():
         if group not in groups:
@@ -572,6 +584,11 @@ def main() -> None:
         "--model",
         help="answer with this model; it must be in ATLAS_LLM_ALLOWED_MODELS on the server",
     )
+    ap.add_argument(
+        "--retry-refusals",
+        action="store_true",
+        help="ask ATLAS_LLM_STRONG_MODEL when the model says it can't answer (version 0.6.0)",
+    )
     args = ap.parse_args()
     root = Path(args.dataset)
     if args.rescore:
@@ -579,7 +596,7 @@ def main() -> None:
             rescore(Path(f), root)
         return
     stack = Stack()
-    setup(stack, root, f"Atlas Eval {root.name}", args.model, args.mode)
+    setup(stack, root, f"Atlas Eval {root.name}", args.model, args.mode, args.retry_refusals)
     if args.publish:
         for f in args.publish:
             saved = json.loads(Path(f).read_text("utf-8"))
@@ -593,6 +610,8 @@ def main() -> None:
     rows = run_cases(stack, cases, args.split, args.mode, args.database_url)
     by_id = {c["id"]: c for c in cases}
     summary = summarise(rows, by_id)
+    if args.retry_refusals:
+        summary["routing"] = "retry_refusals"  # stored with the run, so two runs can be told apart
     faithfulness = None
     if args.judge_model:
         judge_llm = make_llm(get_settings(), args.judge_model)
@@ -602,12 +621,12 @@ def main() -> None:
     # reports "none". Two runs against one workspace would change each other's model setting, so a
     # mixed run is refused instead of being saved under one name.
     used = {r["model"] for r in rows if r.get("model") not in (None, "none")}
-    if len(used) > 1:
+    if len(used) > (2 if args.retry_refusals else 1):
         raise SystemExit(
             f"The model changed during the run ({', '.join(sorted(used))}). "
             "Is another evaluation using this workspace? Nothing was saved."
         )
-    model = used.pop() if used else None
+    model = " + ".join(sorted(used)) if used else None
     report = {
         "dataset": root.name,
         "label": args.label,

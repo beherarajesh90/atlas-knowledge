@@ -1,0 +1,178 @@
+"""Making and revoking API keys. A member manages their own; an admin can list and revoke them
+all. Nobody can read a key after it was made, because only its hash is kept."""
+
+import uuid
+from datetime import date, datetime
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from atlas.audit import audit_in
+from atlas.auth import api_keys
+from atlas.auth.deps import DB, RequestContext, get_context
+from atlas.authz.policy import can_manage_workspace, can_read_content_by_role
+from atlas.errors import ProblemError, forbidden, not_found
+
+router = APIRouter(tags=["api keys"])
+
+PER_PERSON = 10
+
+
+class KeyOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    ending: str  # the last characters, to tell keys apart
+    created_at: datetime
+    expires_at: datetime
+    revoked: bool
+    expired: bool
+    last_used_on: date | None
+    owner: str | None = None  # the owner's address, shown to admins only
+
+
+class KeysOut(BaseModel):
+    allowed: bool  # the workspace's switch
+    keys: list[KeyOut]
+
+
+class KeyIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=100)
+    days: int = Field(30, ge=1, le=api_keys.MAX_DAYS)
+
+
+class NewKeyOut(KeyOut):
+    key: str  # shown this once
+
+
+_COLUMNS = (
+    "k.id, k.name, k.ending, k.created_at, k.expires_at, k.revoked_at IS NOT NULL,"
+    " k.expires_at <= now(), k.last_used_on"
+)
+
+
+def _out(row: tuple, owner: str | None = None) -> KeyOut:  # type: ignore[type-arg]
+    return KeyOut(
+        id=row[0],
+        name=row[1],
+        ending=row[2],
+        created_at=row[3],
+        expires_at=row[4],
+        revoked=row[5],
+        expired=row[6],
+        last_used_on=row[7],
+        owner=owner,
+    )
+
+
+async def _allowed(db: AsyncSession) -> bool:
+    return bool(
+        (
+            await db.execute(
+                text("SELECT allow_api_keys FROM tenant_settings WHERE tenant_id = app_tenant()")
+            )
+        ).scalar_one_or_none()
+    )
+
+
+async def _audit(db: AsyncSession, ctx: RequestContext, action: str, key_id: uuid.UUID) -> None:
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action=action,
+        resource_type="api_key",
+        resource_id=str(key_id),
+        correlation_id=ctx.request_id,
+    )
+
+
+# So that a pile of old keys can never push one that still works off the list.
+_LIVE_FIRST = "(k.revoked_at IS NULL AND k.expires_at > now()) DESC, k.created_at DESC"
+
+
+@router.get("/api-keys", response_model=KeysOut)
+async def own_keys(ctx: RequestContext = Depends(get_context), db: AsyncSession = DB) -> KeysOut:
+    rows = (
+        await db.execute(
+            text(
+                f"SELECT {_COLUMNS} FROM api_keys k WHERE k.tenant_id = app_tenant()"
+                f" AND k.user_id = app_user() ORDER BY {_LIVE_FIRST} LIMIT 100"
+            )
+        )
+    ).all()
+    return KeysOut(allowed=await _allowed(db), keys=[_out(tuple(r)) for r in rows])
+
+
+@router.post("/api-keys", response_model=NewKeyOut, status_code=201)
+async def create_key(
+    body: KeyIn, ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
+) -> NewKeyOut:
+    if not can_read_content_by_role(ctx.role):
+        raise forbidden("Your role can't read document content, so it can't have a key for it.")
+    if not await _allowed(db):
+        raise forbidden("This workspace doesn't allow API keys.")
+    await db.execute(text("SELECT pg_advisory_xact_lock(hashtext('keys:' || app_user()::text))"))
+    live = (
+        await db.execute(
+            text(
+                "SELECT count(*) FROM api_keys WHERE tenant_id = app_tenant()"
+                " AND user_id = app_user() AND revoked_at IS NULL AND expires_at > now()"
+            )
+        )
+    ).scalar_one()
+    if live >= PER_PERSON:
+        raise ProblemError(
+            409, "too_many_keys", "Too many keys", "Revoke a key you don't use, then try again."
+        )
+    key = api_keys.new_key()
+    row = (
+        await db.execute(
+            text(
+                "INSERT INTO api_keys AS k (tenant_id, user_id, name, key_hash, ending,"
+                " expires_at) VALUES (app_tenant(), app_user(), :n, :h, :e,"
+                f" now() + make_interval(days => :d)) RETURNING {_COLUMNS}"
+            ),
+            {"n": body.name, "h": api_keys.digest(key), "e": key[-4:], "d": body.days},
+        )
+    ).one()
+    await _audit(db, ctx, "api_key.create", row[0])
+    return NewKeyOut(**_out(tuple(row)).model_dump(), key=key)
+
+
+@router.delete("/api-keys/{key_id}", status_code=204)
+async def revoke_key(
+    key_id: uuid.UUID, ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
+) -> None:
+    """A person's own key, or any key of the workspace for an admin."""
+    mine = "" if can_manage_workspace(ctx.role) else " AND user_id = app_user()"
+    done = await db.execute(
+        text(
+            "UPDATE api_keys SET revoked_at = COALESCE(revoked_at, now())"
+            f" WHERE id = :k AND tenant_id = app_tenant(){mine} RETURNING id"
+        ),
+        {"k": key_id},
+    )
+    if done.first() is None:
+        raise not_found("key")
+    await _audit(db, ctx, "api_key.revoke", key_id)
+
+
+@router.get("/admin/api-keys", response_model=list[KeyOut])
+async def all_keys(
+    ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
+) -> list[KeyOut]:
+    if not can_manage_workspace(ctx.role):
+        raise forbidden()
+    rows = (
+        await db.execute(
+            text(
+                f"SELECT {_COLUMNS}, u.email FROM api_keys k LEFT JOIN users u"
+                " ON u.id = k.user_id WHERE k.tenant_id = app_tenant()"
+                f" ORDER BY {_LIVE_FIRST} LIMIT 500"
+            )
+        )
+    ).all()
+    return [_out(tuple(r)[:8], r[8]) for r in rows]

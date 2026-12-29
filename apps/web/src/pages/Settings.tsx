@@ -21,6 +21,8 @@ export function SettingsPage() {
   const [seconds, setSeconds] = useState("60");
   const [tokens, setTokens] = useState("60000");
   const [collect, setCollect] = useState(false);
+  const [keys, setKeys] = useState(false);
+  const [retry, setRetry] = useState(false);
   useEffect(() => {
     if (!q.data) return;
     setHour(String(q.data.answers_per_user_hour));
@@ -34,6 +36,8 @@ export function SettingsPage() {
     setSeconds(String(q.data.research_max_seconds));
     setTokens(String(q.data.research_max_tokens));
     setCollect(q.data.collect_gaps);
+    setKeys(q.data.allow_api_keys);
+    setRetry(q.data.retry_refusals);
   }, [q.data]);
   const save = useMutation({
     mutationFn: () =>
@@ -46,8 +50,10 @@ export function SettingsPage() {
           describe_images: describe,
           describe_images_per_day: Number(perDay),
           confirm_pictures_are_sent: confirmed,
-          // Sent only when changed here, so saving a limit can't turn collecting back on.
+          // Switches are sent only when changed here, so saving a limit can't undo another admin.
           collect_gaps: collect === q.data?.collect_gaps ? undefined : collect,
+          allow_api_keys: keys === q.data?.allow_api_keys ? undefined : keys,
+          retry_refusals: retry === q.data?.retry_refusals ? undefined : retry,
           research_enabled: research,
           // Hidden while research is off, so whatever was left in them isn't sent.
           ...(research
@@ -100,6 +106,18 @@ export function SettingsPage() {
             <p className="muted small">The server offers one model. Whoever runs the server can allow more in its configuration.</p>
           ) : null}
         </div>
+        {s.strong_model ? (
+          <div className="field">
+            <label className="check">
+              <input type="checkbox" checked={retry} onChange={(e) => setRetry(e.target.checked)} aria-describedby="retry-help" />{" "}
+              Ask {s.strong_model} when the model says it can't answer
+            </label>
+            <p id="retry-help" className="muted small">
+              Every "I couldn't find that" from the first model then costs a second call, including the correct ones.
+              How much this improves answers hasn't been measured. Research questions aren't affected.
+            </p>
+          </div>
+        ) : null}
         <h2>Research mode</h2>
         <div className="field">
           <label className="check">
@@ -144,6 +162,18 @@ export function SettingsPage() {
           <p id="collect-help" className="muted small">
             Admins and knowledge managers see them under Quality, without names, for 90 days. The Ask page tells people
             before they send. Turning this off stops new ones; the ones already kept stay until they expire.
+          </p>
+        </div>
+        <h2>API keys</h2>
+        <div className="field">
+          <label className="check">
+            <input type="checkbox" checked={keys} onChange={(e) => setKeys(e.target.checked)} aria-describedby="keys-help" />{" "}
+            Allow API keys
+          </label>
+          <p id="keys-help" className="muted small">
+            Members can then make keys for tools that read documents over MCP. A key reads what its owner can read, and
+            that text leaves Atlas for the tool. Turning this off stops every key at once. Disabling someone at your
+            identity provider doesn't stop their keys: remove the member or revoke the keys.
           </p>
         </div>
         <h2>Pictures</h2>

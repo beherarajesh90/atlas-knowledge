@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     # Embeddings and the search index. The vector size must match the model.
     embedding_provider: str = "fastembed"  # "fastembed" runs locally; "hash" is for tests
     embedding_model: str = "BAAI/bge-small-en-v1.5"
+    # Text some models expect in front of a question or a passage. Both are part of the index's
+    # model id, so changing one means `python -m atlas.reindex --wipe`.
+    embedding_query_prefix: str = ""
+    embedding_passage_prefix: str = ""
     usage_retention_days: int = 400  # usage rows older than this are deleted; 0 keeps them
     embedding_threads: int = 2  # math threads one embedding call may use
     embedding_concurrency: int = 4  # embedding calls allowed to run at the same moment
@@ -129,6 +133,9 @@ class Settings(BaseSettings):
     # prices in dollars per million tokens as JSON {"model": [input, output]} for cost estimates
     # when the provider does not report a cost.
     llm_allowed_models: str = ""
+    # A larger model asked once when llm_model says it can't answer, in workspaces that turn that
+    # on. It must be one of the allowed models. Empty: no second model.
+    llm_strong_model: str = ""
     llm_prices: str = "{}"
     answer_min_similarity: float = 0.75
 

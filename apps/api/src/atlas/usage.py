@@ -33,6 +33,7 @@ class Limits:
     per_user_hour: int = DEFAULT_PER_USER_HOUR
     per_tenant_day: int = DEFAULT_PER_TENANT_DAY
     model: str | None = None  # the workspace's chosen model, if any
+    retry_refusals: bool = False  # ask the server's larger model when the first can't answer
 
 
 @dataclass(frozen=True)
@@ -81,12 +82,18 @@ async def load_limits(db: AsyncSession) -> Limits:
     row = (
         await db.execute(
             text(
-                "SELECT answers_per_user_hour, answers_per_tenant_day, answer_model"
-                " FROM tenant_settings WHERE tenant_id = app_tenant()"
+                "SELECT answers_per_user_hour, answers_per_tenant_day, answer_model,"
+                " retry_refusals FROM tenant_settings WHERE tenant_id = app_tenant()"
             )
         )
     ).first()
-    return Limits() if row is None else Limits(row[0], row[1], row[2])
+    return Limits() if row is None else Limits(row[0], row[1], row[2], row[3])
+
+
+def strong_model(settings: Settings) -> str | None:
+    """The larger model for refused questions, if the server has one that may be used."""
+    name = settings.llm_strong_model.strip()
+    return name if name and name in allowed_models(settings) else None
 
 
 def _wait_words(seconds: int) -> str:

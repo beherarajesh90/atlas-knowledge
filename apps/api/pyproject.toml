@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "atlas-api"
-version = "0.5.3"
+version = "0.6.0"
 description = "Atlas Knowledge API and worker (modular monolith)"
 requires-python = ">=3.12"
 license = { text = "Apache-2.0" }
@@ -76,6 +76,7 @@ ignore = ["S101", "B008"]
 "tests/*" = ["S"]
 # SQL is composed only from module-level constants (authz predicates, column lists); every
 # caller-supplied value is a bound parameter.
+"src/atlas/api/mcp.py" = ["S608"]
 "src/atlas/api/v1/*.py" = ["S608"]
 "src/atlas/authz/documents.py" = ["S608"]
 "src/atlas/authz/collections.py" = ["S608"]

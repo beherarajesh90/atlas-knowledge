@@ -21,6 +21,7 @@ import structlog
 from langgraph.graph import END, START, StateGraph
 from langsmith.run_helpers import tracing_context
 
+from atlas.observability.spans import traced_stream
 from atlas.rag.context import CHARS_PER_TOKEN
 from atlas.rag.llm import LLM, ChatMessage, LLMError, ToolCall, ToolSpec, Usage
 from atlas.rag.prompt import Source, evidence_block
@@ -325,7 +326,7 @@ async def research(
         unreported, unpriced = unreported + 1, unpriced + 1
         calls: list[ToolCall] = []
         said: list[str] = []
-        async for item in llm.stream(state["messages"], TOOLS):
+        async for item in traced_stream(llm, state["messages"], TOOLS):
             if isinstance(item, ToolCall):
                 calls.append(item)
             elif isinstance(item, str):
