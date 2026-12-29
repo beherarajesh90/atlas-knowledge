@@ -20,6 +20,7 @@ x-api-env: &api-env
   ATLAS_STORAGE_ENCRYPTION_KEY: ${ATLAS_STORAGE_ENCRYPTION_KEY:-}
   ATLAS_STORAGE_ENCRYPTION_OLD_KEYS: ${ATLAS_STORAGE_ENCRYPTION_OLD_KEYS:-}
   ATLAS_CLAMAV_ADDRESS: ${ATLAS_CLAMAV_ADDRESS:-}
+  ATLAS_MAX_WORKSPACES_PER_PERSON: ${ATLAS_MAX_WORKSPACES_PER_PERSON:-10}
   ATLAS_OTEL_ENDPOINT: http://jaeger:4318
   # Tokens are issued to the browser at localhost:8081, so that is the issuer. The API itself
   # fetches signing keys over the Compose network.
@@ -187,11 +188,16 @@ services:
     image: quay.io/keycloak/keycloak:26.5
     command: ["start-dev", "--import-realm"]
     volumes:
+      # Kept in a volume so that people who registered survive a restart.
+      - kcdata:/opt/keycloak/data
       - ./infra/keycloak/atlas-realm.json:/opt/keycloak/data/import/atlas-realm.json:ro
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set in .env}
       KC_HEALTH_ENABLED: "true"
+      # Whether people may register their own account on the sign-in page. Read when the realm
+      # is first imported, so changing it later is done in the Keycloak console.
+      ATLAS_SIGNUP_ENABLED: ${ATLAS_SIGNUP_ENABLED:-false}
     ports: ["127.0.0.1:8081:8080"]
 
   jaeger:
@@ -320,3 +326,4 @@ volumes:
   s3data:
   purge-ledger:
   clamdata:
+  kcdata:

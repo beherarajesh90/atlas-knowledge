@@ -79,6 +79,9 @@ async def get_identity(
     except InvalidToken as exc:
         log.info("token_rejected", reason=str(exc))
         raise _unauthorized() from exc
+    # Service accounts have subjects of this shape, and nobody signs in as one.
+    if claims.subject.startswith("service:"):
+        raise _unauthorized()
 
     async with request_session(engine) as session:
         user_id = (
@@ -96,6 +99,12 @@ async def get_identity(
         # Invitations attach only to an email the IdP has verified.
         if claims.email_verified:
             await session.execute(text("SELECT atlas_claim_invites(:e)"), {"e": claims.email})
+        # After the invitations, so that a new member's groups come with the same token.
+        if claims.groups is not None:
+            await session.execute(
+                text("SELECT atlas_sync_groups(:g, :at)"),
+                {"g": list(claims.groups), "at": claims.issued_at},
+            )
     return Identity(user_id=user_id, email=claims.email)
 
 

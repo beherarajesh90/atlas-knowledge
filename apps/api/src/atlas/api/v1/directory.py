@@ -17,6 +17,7 @@ class PersonOut(BaseModel):
     email: str
     display_name: str
     role: str
+    kind: str = "person"  # or "service"
 
 
 class DirectoryGroupOut(BaseModel):
@@ -39,7 +40,7 @@ async def directory(
     people = (
         await db.execute(
             text(
-                "SELECT u.id, u.email, u.display_name, m.role FROM tenant_memberships m"
+                "SELECT u.id, u.email, u.display_name, m.role, u.kind FROM tenant_memberships m"
                 " JOIN users u ON u.id = m.user_id"
                 " WHERE m.tenant_id = app_tenant() AND m.status = 'active' ORDER BY u.email"
             )
@@ -52,7 +53,7 @@ async def directory(
     ).all()
     return DirectoryOut(
         people=[
-            PersonOut(user_id=r[0], email=r[1], display_name=r[2], role=r[3])
+            PersonOut(user_id=r[0], email=r[1], display_name=r[2], role=r[3], kind=r[4])
             for r in people
             if can_read_content_by_role(r[3])
         ],

@@ -153,6 +153,7 @@ class Settings(BaseSettings):
     readiness_timeout_seconds: float = 2.0
 
     # OIDC. The API only validates tokens; login happens in the browser against the IdP.
+    max_workspaces_per_person: int = 10  # counted as workspaces the person is an admin of
     oidc_issuer: str = ""
     oidc_jwks_url: str = ""
     oidc_audience: str = "atlas-api"

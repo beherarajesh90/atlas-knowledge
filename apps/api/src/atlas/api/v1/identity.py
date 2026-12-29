@@ -17,6 +17,7 @@ from atlas.auth.deps import (
     get_identity,
 )
 from atlas.authz.policy import can_manage_workspace
+from atlas.config import Settings, get_settings
 from atlas.db.session import request_session
 from atlas.errors import ProblemError, forbidden
 from atlas.ingestion.outbox import notify_index
@@ -78,8 +79,28 @@ async def create_workspace(
     body: WorkspaceIn,
     identity: Identity = Depends(get_identity),
     engine: AsyncEngine = Depends(get_engine),
+    settings: Settings = Depends(get_settings),
 ) -> WorkspaceOut:
     async with request_session(engine, user_id=identity.user_id) as s:
+        # One at a time per person, so the limit holds.
+        await s.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext('workspaces:' || app_user()::text))")
+        )
+        administered = (
+            await s.execute(
+                text(
+                    "SELECT count(*) FROM tenant_memberships"
+                    " WHERE user_id = app_user() AND role = 'admin'"
+                )
+            )
+        ).scalar_one()
+        if administered >= settings.max_workspaces_per_person:
+            raise ProblemError(
+                409,
+                "workspace_limit",
+                "Conflict",
+                "You've reached the number of workspaces one person can run.",
+            )
         tenant_id = (
             await s.execute(text("SELECT atlas_create_tenant(:n)"), {"n": body.name.strip()})
         ).scalar_one()
@@ -100,6 +121,7 @@ class MemberOut(BaseModel):
     display_name: str
     role: str
     status: str
+    kind: str = "person"  # or "service"
 
 
 def _require_admin(ctx: RequestContext) -> None:
@@ -115,14 +137,16 @@ async def list_members(
     rows = (
         await db.execute(
             text(
-                "SELECT u.id, u.email, u.display_name, m.role, m.status FROM tenant_memberships m"
+                "SELECT u.id, u.email, u.display_name, m.role, m.status, u.kind"
+                " FROM tenant_memberships m"
                 " JOIN users u ON u.id = m.user_id WHERE m.tenant_id = app_tenant()"
-                " ORDER BY u.email"
+                " ORDER BY u.kind, u.email"
             )
         )
     ).all()
     return [
-        MemberOut(user_id=r[0], email=r[1], display_name=r[2], role=r[3], status=r[4]) for r in rows
+        MemberOut(user_id=r[0], email=r[1], display_name=r[2], role=r[3], status=r[4], kind=r[5])
+        for r in rows
     ]
 
 
@@ -195,6 +219,13 @@ async def change_role(
     ).scalar_one_or_none()
     if current is None:
         raise ProblemError(404, "not_found", "Not found", "The member was not found.")
+    kind = (
+        await db.execute(text("SELECT kind FROM users WHERE id = :u"), {"u": user_id})
+    ).scalar_one()
+    if kind == "service":
+        raise ProblemError(
+            409, "service_account", "Conflict", "A service account's role can't be changed."
+        )
     if current == "admin" and body.role != "admin" and await _active_admin_count(db) <= 1:
         raise ProblemError(409, "last_admin", "Conflict", "A workspace needs at least one admin.")
     if body.role in ("employee", "auditor"):

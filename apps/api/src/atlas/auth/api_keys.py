@@ -45,6 +45,12 @@ async def live_role(db: AsyncSession, key_id: uuid.UUID) -> str | None:
                 " JOIN users u ON u.id = k.user_id AND u.status = 'active'"
                 " JOIN tenant_settings s ON s.tenant_id = k.tenant_id AND s.allow_api_keys"
                 " WHERE k.id = :k AND k.revoked_at IS NULL AND k.expires_at > now()"
+                # A key carries no token. Someone whose access comes from the identity
+                # provider's groups must have signed in lately, or the groups may be stale.
+                " AND (u.kind = 'service' OR u.groups_token_at > now() - interval '24 hours'"
+                " OR NOT EXISTS (SELECT 1 FROM group_memberships gm JOIN groups g"
+                " ON g.id = gm.group_id AND g.external_name IS NOT NULL"
+                " WHERE gm.tenant_id = k.tenant_id AND gm.user_id = k.user_id))"
             ),
             {"k": key_id},
         )

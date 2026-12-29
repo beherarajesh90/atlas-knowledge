@@ -616,7 +616,7 @@ function AddGrant({ directory, taken, onAdd, directoryError }: { directory: Dire
   const options: { value: string; label: string; type: PrincipalType; id: string }[] = [
     { value: `workspace:${current.tenant_id}`, label: `Everyone in ${current.name}`, type: "workspace", id: current.tenant_id },
     ...(directory?.groups.map((g) => ({ value: `group:${g.id}`, label: `Group: ${g.name}`, type: "group" as const, id: g.id })) ?? []),
-    ...(directory?.people.map((p) => ({ value: `user:${p.user_id}`, label: p.display_name ? `${p.display_name} (${p.email})` : p.email, type: "user" as const, id: p.user_id })) ?? []),
+    ...(directory?.people.map((p) => ({ value: `user:${p.user_id}`, label: p.kind === "service" ? `${p.display_name} (service account)` : p.display_name ? `${p.display_name} (${p.email})` : p.email, type: "user" as const, id: p.user_id })) ?? []),
   ];
   const picked = options.find((o) => o.value === target);
   const isWorkspace = picked?.type === "workspace";

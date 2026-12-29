@@ -206,3 +206,13 @@ Files read from the store or its backups. With a key set, new files are sealed w
 Personal data going unnoticed. Managers of a document are told how many e-mail addresses, phone numbers, card numbers and IBANs it seems to hold. This is a hint and protects nothing by itself.
 
 A formula in the exported audit log. Cells that start like a formula get a leading quote, and each download is audited. Tests: `tests/test_limits_scan_sealed.py`.
+
+## Provider groups, service accounts and sign-up (added in version 0.8.0)
+
+Stale access after someone leaves a team. Linked groups follow the person's newest token, an older token can't undo a newer one, and keys of people in linked groups need a sign-in within 24 hours. What remains: a change waits for the next token, and a provider that leaves the list out without the `groups_listed` marker changes nothing. Tests: `tests/test_identity_sync.py`.
+
+A provider group widening access. Only an admin links a group, linking empties it first, and the claim is read only from a token the API has already verified. What remains: whoever manages groups at the provider now manages access in every linked group.
+
+A program with a person's rights. Service accounts give a program its own identity with only what is shared with it. What remains: that includes everything shared with the whole workspace.
+
+Open sign-up. Off by default. A registered person has no access to any workspace until invited, and an invitation attaches only to a verified address. What remains: they can make workspaces of their own, up to ten, and use the server's answer model within the question limits, so don't turn it on for a public server with a paid model and no spending cap.

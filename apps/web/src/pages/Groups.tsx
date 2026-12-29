@@ -56,7 +56,7 @@ export function GroupsPage() {
                 <li key={g.id}>
                   <button className={`select-item${g.id === selected ? " active" : ""}`} aria-pressed={g.id === selected} onClick={() => setSelected(g.id)}>
                     <span>{g.name}</span>
-                    <span className="muted small">{g.member_count} {g.member_count === 1 ? "person" : "people"}</span>
+                    <span className="muted small">{g.external_name ? "From sign-in, " : ""}{g.member_count} {g.member_count === 1 ? "person" : "people"}</span>
                   </button>
                 </li>
               ))}
@@ -64,7 +64,7 @@ export function GroupsPage() {
           )}
         </section>
         <section aria-labelledby="gm-h" className="panel">
-          {active ? <GroupDetail group={active} isAdmin={isAdmin} onDeleted={() => setSelected(null)} /> : (
+          {active ? <GroupDetail key={active.id} group={active} isAdmin={isAdmin} onDeleted={() => setSelected(null)} /> : (
             <>
               <h2 id="gm-h">Members</h2>
               <p className="muted">Select a group to see who is in it.</p>
@@ -100,13 +100,23 @@ function GroupDetail({ group, isAdmin, onDeleted }: { group: Group; isAdmin: boo
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ["groups"] }); onDeleted(); },
   });
 
+  const [linkName, setLinkName] = useState(group.external_name ?? "");
+  const link = useMutation({
+    mutationFn: (name: string | null) => api<Group>(`/groups/${group.id}/link`, { method: "PUT", body: { external_name: name } }),
+    onSuccess: (g) => { setLinkName(g.external_name ?? ""); refresh(); },
+  });
+  const linked = group.external_name !== null;
+
   const inGroup = new Set(members.data?.map((m) => m.user_id));
-  const candidates = directory.data?.people.filter((p) => !inGroup.has(p.user_id)) ?? [];
+  const candidates = directory.data?.people.filter((p) => p.kind !== "service" && !inGroup.has(p.user_id)) ?? [];
 
   return (
     <>
       <h2 id="gm-h">{group.name}</h2>
-      {isAdmin ? (
+      {linked ? (
+        <p className="muted small">Members come from the group "{group.external_name}" at your sign-in provider. They appear as they sign in, or within a few minutes if they're signed in now.</p>
+      ) : null}
+      {isAdmin && !linked ? (
         <div className="inline-form">
           <div className="field grow">
             <label htmlFor="g-add">Add a person</label>
@@ -123,17 +133,29 @@ function GroupDetail({ group, isAdmin, onDeleted }: { group: Group; isAdmin: boo
       {members.isPending ? <SkeletonRows rows={3} cols={2} /> : members.isError ? (
         <ErrorState error={members.error} retry={() => void members.refetch()} />
       ) : members.data.length === 0 ? (
-        <EmptyState title="Nobody in this group yet">Documents shared with this group reach no one until you add people.</EmptyState>
+        <EmptyState title="Nobody in this group yet">{linked ? "Documents shared with this group reach no one until its people sign in." : "Documents shared with this group reach no one until you add people."}</EmptyState>
       ) : (
         <ul className="plain-list">
           {members.data.map((m) => (
             <li key={m.user_id} className="row">
               <span>{m.display_name || m.email}<span className="muted small"> {m.display_name ? m.email : ""}</span></span>
-              {isAdmin ? <Button variant="ghost" onClick={() => remove.mutate(m.user_id)} aria-label={`Remove ${m.email} from ${group.name}`}>Remove</Button> : null}
+              {isAdmin && !linked ? <Button variant="ghost" onClick={() => remove.mutate(m.user_id)} aria-label={`Remove ${m.email} from ${group.name}`}>Remove</Button> : null}
             </li>
           ))}
         </ul>
       )}
+      {isAdmin ? (
+        <form className="inline-form" onSubmit={(e) => { e.preventDefault(); link.mutate(linkName.trim() || null); }}>
+          <div className="field grow">
+            <label htmlFor="g-link">Group name at your sign-in provider</label>
+            <input id="g-link" value={linkName} onChange={(e) => setLinkName(e.target.value)} maxLength={200} />
+          </div>
+          {linked ? <Button variant="ghost" type="button" busy={link.isPending} onClick={() => link.mutate(null)}>Unlink</Button> : null}
+          <Button type="submit" busy={link.isPending} disabled={!linkName.trim() || linkName.trim() === group.external_name}>Link</Button>
+          <p className="muted small">Linking removes the people added by hand, and membership then follows the provider.</p>
+        </form>
+      ) : null}
+      {link.isError ? <Banner tone="danger">{errorText(link.error)}</Banner> : null}
       {isAdmin ? (
         <div className="danger-zone">
           {confirmDelete ? (

@@ -23,6 +23,12 @@ class GroupOut(BaseModel):
     id: uuid.UUID
     name: str
     member_count: int = 0
+    # Set when the members come from the identity provider's group of this name.
+    external_name: str | None = None
+
+
+class LinkIn(BaseModel):
+    external_name: str | None = Field(default=None, max_length=200)
 
 
 def _require_admin(ctx: RequestContext) -> None:
@@ -81,13 +87,13 @@ async def list_groups(
     rows = (
         await db.execute(
             text(
-                "SELECT g.id, g.name, count(gm.user_id) FROM groups g"
+                "SELECT g.id, g.name, count(gm.user_id), g.external_name FROM groups g"
                 " LEFT JOIN group_memberships gm ON gm.group_id = g.id"
                 " WHERE g.tenant_id = app_tenant() GROUP BY g.id, g.name ORDER BY g.name"
             )
         )
     ).all()
-    return [GroupOut(id=r[0], name=r[1], member_count=r[2]) for r in rows]
+    return [GroupOut(id=r[0], name=r[1], member_count=r[2], external_name=r[3]) for r in rows]
 
 
 @router.delete("/{group_id}", status_code=204)
@@ -125,6 +131,90 @@ async def delete_group(
     )
 
 
+@router.put("/{group_id}/link", response_model=GroupOut)
+async def link_group(
+    group_id: uuid.UUID,
+    body: LinkIn,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = DB,
+) -> GroupOut:
+    """Take the members from a group at the identity provider, or stop doing so.
+
+    Linking empties the group first, so that nobody keeps access the provider didn't give. People
+    come back as their next tokens arrive. Unlinking keeps the members and makes them editable."""
+    _require_admin(ctx)
+    await _group_exists(db, group_id)
+    name = (body.external_name or "").strip().removeprefix("/") or None
+    before = (
+        await db.execute(
+            text("SELECT external_name FROM groups WHERE id = :g FOR NO KEY UPDATE"),
+            {"g": group_id},
+        )
+    ).scalar_one()
+    removed: list[uuid.UUID] = []
+    if name != before:
+        try:
+            async with db.begin_nested():
+                await db.execute(
+                    text("UPDATE groups SET external_name = :n WHERE id = :g"),
+                    {"n": name, "g": group_id},
+                )
+        except IntegrityError:
+            raise ProblemError(
+                409,
+                "already_linked",
+                "Conflict",
+                "Another group is already linked to that name.",
+            ) from None
+        if name is not None:
+            gone = await db.execute(
+                text("DELETE FROM group_memberships WHERE group_id = :g RETURNING user_id"),
+                {"g": group_id},
+            )
+            removed = list(gone.scalars())
+        await audit_in(
+            db,
+            tenant_id=ctx.tenant_id,
+            actor_id=ctx.user_id,
+            action="group.link" if name else "group.unlink",
+            resource_type="group",
+            resource_id=str(group_id),
+            correlation_id=ctx.request_id,
+            detail={"external_name": name or before, "removed": len(removed)},
+        )
+    row = (
+        await db.execute(
+            text(
+                "SELECT g.id, g.name, (SELECT count(*) FROM group_memberships gm"
+                " WHERE gm.group_id = g.id), g.external_name FROM groups g WHERE g.id = :g"
+            ),
+            {"g": group_id},
+        )
+    ).one()
+    return GroupOut(id=row[0], name=row[1], member_count=row[2], external_name=row[3])
+
+
+async def _require_hand_edited(db: AsyncSession, group_id: uuid.UUID) -> None:
+    linked = (
+        await db.execute(
+            text(
+                "SELECT external_name FROM groups WHERE id = :g AND tenant_id = app_tenant()"
+                " FOR SHARE"
+            ),
+            {"g": group_id},
+        )
+    ).first()
+    if linked is None:
+        raise ProblemError(404, "not_found", "Not found", "The group was not found.")
+    if linked[0] is not None:
+        raise ProblemError(
+            409,
+            "linked_group",
+            "Conflict",
+            "This group's members come from your sign-in provider. Change them there.",
+        )
+
+
 @router.put("/{group_id}/members/{user_id}", status_code=204)
 async def add_member(
     group_id: uuid.UUID,
@@ -133,17 +223,25 @@ async def add_member(
     db: AsyncSession = DB,
 ) -> None:
     _require_admin(ctx)
-    await _group_exists(db, group_id)
+    await _require_hand_edited(db, group_id)
     member = (
         await db.execute(
             text(
-                "SELECT 1 FROM tenant_memberships WHERE tenant_id = app_tenant() AND user_id = :u"
+                "SELECT u.kind FROM tenant_memberships m JOIN users u ON u.id = m.user_id"
+                " WHERE m.tenant_id = app_tenant() AND m.user_id = :u"
             ),
             {"u": user_id},
         )
     ).first()
     if member is None:
         raise ProblemError(404, "not_found", "Not found", "The member was not found.")
+    if member[0] == "service":
+        raise ProblemError(
+            409,
+            "service_account",
+            "Conflict",
+            "A service account can't be in a group. Share documents with it directly.",
+        )
     await db.execute(
         text(
             "INSERT INTO group_memberships (tenant_id, group_id, user_id)"
@@ -171,7 +269,7 @@ async def remove_member(
     db: AsyncSession = DB,
 ) -> None:
     _require_admin(ctx)
-    await _group_exists(db, group_id)
+    await _require_hand_edited(db, group_id)
     await db.execute(
         text(
             "DELETE FROM group_memberships WHERE group_id = :g AND user_id = :u"

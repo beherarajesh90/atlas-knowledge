@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 import jwt
@@ -21,6 +22,19 @@ class Claims:
     email: str
     email_verified: bool
     name: str
+    issued_at: datetime
+    # None when the token doesn't say which groups the person is in. Empty means in none.
+    groups: tuple[str, ...] | None = None
+
+
+def _groups(payload: dict[str, Any]) -> tuple[str, ...] | None:
+    """A provider that leaves `groups` out for someone in none says so with `groups_listed`."""
+    found = payload.get("groups")
+    if found is None:
+        return () if payload.get("groups_listed") is True else None
+    if not isinstance(found, list):
+        return None
+    return tuple(g.removeprefix("/") for g in found if isinstance(g, str))
 
 
 KeyResolver = Callable[[str], Any]
@@ -65,4 +79,6 @@ class TokenVerifier:
             email=email,
             email_verified=bool(payload.get("email_verified", False)),
             name=str(payload.get("name") or payload.get("preferred_username") or ""),
+            issued_at=datetime.fromtimestamp(payload["iat"], UTC),
+            groups=_groups(payload),
         )

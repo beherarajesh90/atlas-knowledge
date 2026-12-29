@@ -151,6 +151,12 @@ export interface Member {
   display_name: string;
   role: Role;
   status: string;
+  kind: "person" | "service";
+}
+export interface ServiceAccount {
+  user_id: string;
+  name: string;
+  email: string;
 }
 export interface Invite {
   id: string;
@@ -162,6 +168,7 @@ export interface Group {
   id: string;
   name: string;
   member_count: number;
+  external_name: string | null;
 }
 export interface GroupMember {
   user_id: string;
@@ -173,6 +180,7 @@ export interface Person {
   email: string;
   display_name: string;
   role: Role;
+  kind: "person" | "service";
 }
 export interface Directory {
   people: Person[];

@@ -79,6 +79,12 @@ On 2026-12-23 a wipe and rebuild of the live index took 6 seconds for 48 documen
 
 If you change the embedding model, set a new `ATLAS_INDEX_NAME` first and then rebuild. An index holds vectors from one model, and the API refuses to start using one built by another. The old index can be deleted once the new one is serving.
 
+## Upgrading to 0.8.0
+
+Back up, then `docker compose up -d --build`. One database change, no reindex.
+
+Keycloak now keeps its data in a volume and is recreated once. The demo accounts have fixed ids, so their workspaces carry over, but anything added by hand in the Keycloak console before this is lost. The realm file is read only when the volume is new, so later changes to it (or to `ATLAS_SIGNUP_ENABLED`) are made in the Keycloak console. Removing the `kcdata` volume reads the file again and deletes registered accounts.
+
 ## Upgrading to 0.7.1
 
 Back up, then `docker compose up -d --build`. One database change, no reindex. New limits apply at once: 10,000 documents and 10 GB of uploaded files per workspace, which an admin can change in Settings. Personal data hints appear for files processed from now on.

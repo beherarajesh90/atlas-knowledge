@@ -137,11 +137,19 @@ def make_token(rsa_key: rsa.RSAPrivateKey) -> Callable[..., str]:
         issuer: str = ISSUER,
         expires_in: int = 300,
         email: str | None = None,
+        groups: list[str] | None = None,
+        listed: bool = False,
+        issued_ago: int = 0,
+        subject: str | None = None,
     ) -> str:
-        now = datetime.now(UTC)
+        now = datetime.now(UTC) - timedelta(seconds=issued_ago)
+        extra: dict[str, object] = {} if groups is None else {"groups": groups}
+        if listed:
+            extra["groups_listed"] = True
         return jwt.encode(
             {
-                "sub": f"sub-{name}",
+                **extra,
+                "sub": subject or f"sub-{name}",
                 "email": email or f"{name}@example.test",
                 "email_verified": verified,
                 "name": name.title(),

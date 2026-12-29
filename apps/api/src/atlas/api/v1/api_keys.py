@@ -77,6 +77,26 @@ async def _allowed(db: AsyncSession) -> bool:
     )
 
 
+async def _require_room(db: AsyncSession, user_id: uuid.UUID) -> None:
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtext('keys:' || CAST(:u AS text)))"),
+        {"u": str(user_id)},
+    )
+    live = (
+        await db.execute(
+            text(
+                "SELECT count(*) FROM api_keys WHERE tenant_id = app_tenant()"
+                " AND user_id = :u AND revoked_at IS NULL AND expires_at > now()"
+            ),
+            {"u": user_id},
+        )
+    ).scalar_one()
+    if live >= PER_PERSON:
+        raise ProblemError(
+            409, "too_many_keys", "Too many keys", "Revoke a key you don't use, then try again."
+        )
+
+
 async def _audit(db: AsyncSession, ctx: RequestContext, action: str, key_id: uuid.UUID) -> None:
     await audit_in(
         db,
@@ -114,28 +134,28 @@ async def create_key(
         raise forbidden("Your role can't read document content, so it can't have a key for it.")
     if not await _allowed(db):
         raise forbidden("This workspace doesn't allow API keys.")
-    await db.execute(text("SELECT pg_advisory_xact_lock(hashtext('keys:' || app_user()::text))"))
-    live = (
-        await db.execute(
-            text(
-                "SELECT count(*) FROM api_keys WHERE tenant_id = app_tenant()"
-                " AND user_id = app_user() AND revoked_at IS NULL AND expires_at > now()"
-            )
-        )
-    ).scalar_one()
-    if live >= PER_PERSON:
-        raise ProblemError(
-            409, "too_many_keys", "Too many keys", "Revoke a key you don't use, then try again."
-        )
+    await _require_room(db, ctx.user_id)
+    return await _new_key(db, ctx, ctx.user_id, body)
+
+
+async def _new_key(
+    db: AsyncSession, ctx: RequestContext, user_id: uuid.UUID, body: KeyIn
+) -> NewKeyOut:
     key = api_keys.new_key()
     row = (
         await db.execute(
             text(
                 "INSERT INTO api_keys AS k (tenant_id, user_id, name, key_hash, ending,"
-                " expires_at) VALUES (app_tenant(), app_user(), :n, :h, :e,"
+                " expires_at) VALUES (app_tenant(), :u, :n, :h, :e,"
                 f" now() + make_interval(days => :d)) RETURNING {_COLUMNS}"
             ),
-            {"n": body.name, "h": api_keys.digest(key), "e": key[-4:], "d": body.days},
+            {
+                "u": user_id,
+                "n": body.name,
+                "h": api_keys.digest(key),
+                "e": key[-4:],
+                "d": body.days,
+            },
         )
     ).one()
     await _audit(db, ctx, "api_key.create", row[0])
@@ -176,3 +196,95 @@ async def all_keys(
         )
     ).all()
     return [_out(tuple(r)[:8], r[8]) for r in rows]
+
+
+SERVICE_ACCOUNTS = 20
+
+
+class ServiceAccountIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=80)
+
+
+class ServiceAccountOut(BaseModel):
+    user_id: uuid.UUID
+    name: str
+    email: str  # a made-up address, to tell it apart where people are listed
+
+
+def _require_admin(ctx: RequestContext) -> None:
+    if not can_manage_workspace(ctx.role):
+        raise forbidden("Only workspace admins can do this.")
+
+
+@router.get("/admin/service-accounts", response_model=list[ServiceAccountOut])
+async def service_accounts(
+    ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
+) -> list[ServiceAccountOut]:
+    _require_admin(ctx)
+    rows = (
+        await db.execute(
+            text(
+                "SELECT u.id, u.display_name, u.email FROM tenant_memberships m"
+                " JOIN users u ON u.id = m.user_id"
+                " WHERE m.tenant_id = app_tenant() AND u.kind = 'service' ORDER BY u.display_name"
+            )
+        )
+    ).all()
+    return [ServiceAccountOut(user_id=r[0], name=r[1], email=r[2]) for r in rows]
+
+
+@router.post("/admin/service-accounts", response_model=ServiceAccountOut, status_code=201)
+async def create_service_account(
+    body: ServiceAccountIn, ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
+) -> ServiceAccountOut:
+    """A member that is a program. It reads what is shared with it, through MCP, and no more."""
+    _require_admin(ctx)
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtext('services:' || app_tenant()::text))")
+    )
+    if len(await service_accounts(ctx, db)) >= SERVICE_ACCOUNTS:
+        raise ProblemError(
+            409, "too_many_accounts", "Too many service accounts", "Remove one you don't use."
+        )
+    new_id = (
+        await db.execute(text("SELECT atlas_create_service_account(:n)"), {"n": body.name.strip()})
+    ).scalar_one()
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action="service_account.create",
+        resource_type="user",
+        resource_id=str(new_id),
+        correlation_id=ctx.request_id,
+    )
+    row = (
+        await db.execute(text("SELECT email FROM users WHERE id = :u"), {"u": new_id})
+    ).scalar_one()
+    return ServiceAccountOut(user_id=new_id, name=body.name.strip(), email=row)
+
+
+@router.post("/admin/service-accounts/{user_id}/keys", response_model=NewKeyOut, status_code=201)
+async def create_service_key(
+    user_id: uuid.UUID,
+    body: KeyIn,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = DB,
+) -> NewKeyOut:
+    _require_admin(ctx)
+    found = (
+        await db.execute(
+            text(
+                "SELECT 1 FROM tenant_memberships m JOIN users u ON u.id = m.user_id"
+                " WHERE m.tenant_id = app_tenant() AND u.id = :u AND u.kind = 'service'"
+            ),
+            {"u": user_id},
+        )
+    ).first()
+    if found is None:
+        raise not_found("service account")
+    if not await _allowed(db):
+        raise forbidden("This workspace doesn't allow API keys.")
+    await _require_room(db, user_id)
+    return await _new_key(db, ctx, user_id, body)
