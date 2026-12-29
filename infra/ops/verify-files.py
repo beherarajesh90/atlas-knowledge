@@ -10,11 +10,15 @@ import hashlib
 import sys
 
 from atlas.config import get_settings
+from atlas.ingestion.sealed import SealedStore
 from atlas.ingestion.storage import S3Store
 
 
 async def main() -> int:
-    store = S3Store(get_settings())
+    settings = get_settings()
+    store = SealedStore(
+        S3Store(settings), settings.storage_encryption_key, settings.storage_encryption_old_keys
+    )
     ok = bad = 0
     for line in sys.stdin:
         if "|" not in line:

@@ -15,6 +15,7 @@ from atlas import purge
 from atlas.config import get_settings
 from atlas.ingestion.pipeline import recover_jobs, relay_outbox
 from atlas.ingestion.runtime import build_runtime
+from atlas.ingestion.sealed import check_at_startup
 from atlas.observability.logging import configure_logging
 from atlas.rag import gaps
 from atlas.usage import prune as prune_usage
@@ -26,6 +27,7 @@ async def main(interval: float = 5.0) -> None:
     settings = get_settings()
     configure_logging(settings.log_level)
     rt = build_runtime(settings)
+    await check_at_startup(rt.store)
     engine = create_async_engine(settings.database_url, poolclass=NullPool, hide_parameters=True)
     log.info("maintenance_started")
     next_prune = 0.0

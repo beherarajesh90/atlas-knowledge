@@ -30,6 +30,13 @@ class Settings(BaseSettings):
     storage_access_key: str = Field(default="", repr=False)
     storage_secret_key: str = Field(default="", repr=False)
 
+    # Encrypts every new stored file with AES-256-GCM. 32 random bytes in base64; losing it loses
+    # the files. Older keys, comma-separated, are only used to read what they encrypted.
+    storage_encryption_key: str = Field(default="", repr=False)
+    storage_encryption_old_keys: str = Field(default="", repr=False)
+    # "host:port" of a ClamAV daemon that every file must pass before it is read. Empty: no scan.
+    clamav_address: str = ""
+
     # Embeddings and the search index. The vector size must match the model.
     embedding_provider: str = "fastembed"  # "fastembed" runs locally; "hash" is for tests
     embedding_model: str = "BAAI/bge-small-en-v1.5"

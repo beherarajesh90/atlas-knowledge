@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from atlas import holds
+from atlas import holds, quotas
 from atlas.audit import audit_in
 from atlas.auth.deps import DB, RequestContext, get_context, get_engine
 from atlas.authz import documents as acl_sql
@@ -141,9 +141,9 @@ async def _add_version(
             text(
                 "INSERT INTO document_versions (id, tenant_id, document_id, version_number,"
                 " filename, mime_type, size_bytes, content_hash, storage_key, created_by,"
-                " source_url, fetched_at)"
+                " source_url, fetched_at, sealed)"
                 " VALUES (:v, app_tenant(), :d, :n, :f, :m, :s, :h, :k, app_user(), :u,"
-                " CASE WHEN CAST(:u AS text) IS NULL THEN NULL ELSE now() END)"
+                " CASE WHEN CAST(:u AS text) IS NULL THEN NULL ELSE now() END, :sealed)"
             ),
             {
                 "v": version_id,
@@ -155,8 +155,10 @@ async def _add_version(
                 "h": digest,
                 "k": key,
                 "u": source_url,
+                "sealed": rt.store.sealing,
             },
         )
+        await quotas.require_room(db, new_document=number == 1)
         job_id = (
             await db.execute(
                 text(

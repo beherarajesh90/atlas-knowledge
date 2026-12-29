@@ -40,6 +40,7 @@ export function DocumentPanel({ doc, mode, onClose, onChanged, onDeleted }: Prop
         <dt>Owner</dt><dd>{doc.owner_email}</dd>
         <dt>Added</dt><dd>{formatDate(doc.created_at)}</dd>
       </dl>
+      <PersonalData counts={doc.personal_data} />
       {mode === "metadata" ? (
         <>
           <p className="locked"><Lock size={14} aria-hidden="true" /> The content is hidden from your role.</p>
@@ -59,6 +60,25 @@ export function DocumentPanel({ doc, mode, onClose, onChanged, onDeleted }: Prop
         </>
       )}
     </aside>
+  );
+}
+
+const PERSONAL: Record<string, [string, string]> = {
+  email: ["e-mail address", "e-mail addresses"],
+  phone: ["phone number", "phone numbers"],
+  card: ["card number", "card numbers"],
+  iban: ["bank account number (IBAN)", "bank account numbers (IBAN)"],
+};
+
+/** Sent only to people who manage the document. Found by pattern, so it can be wrong both ways. */
+function PersonalData({ counts }: { counts: Record<string, number> | null }) {
+  const found = Object.entries(counts ?? {}).filter(([kind]) => kind in PERSONAL);
+  if (found.length === 0) return null;
+  const listed = found.map(([kind, n]) => `${n} ${PERSONAL[kind]![n === 1 ? 0 : 1]}`).join(", ");
+  return (
+    <p className="muted small">
+      This file seems to contain personal data: {listed}. Check who it is shared with. Matched by pattern, so some may be wrong and some missed.
+    </p>
   );
 }
 

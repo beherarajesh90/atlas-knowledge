@@ -1,13 +1,17 @@
+import csv
+import io
+import json
 import uuid
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from atlas.api.pagination import decode_cursor, encode_cursor
+from atlas.audit import audit_in
 from atlas.auth.deps import DB, RequestContext, get_context
 from atlas.authz.policy import can_view_audit_log
 from atlas.errors import forbidden
@@ -80,3 +84,74 @@ async def audit_events(
     ]
     nxt = encode_cursor(items[-1].created_at, items[-1].id) if len(rows) > limit else None
     return AuditPage(items=items, next_cursor=nxt)
+
+
+CSV_ROWS = 50_000
+
+
+def _cell(value: object) -> str:
+    """A spreadsheet runs a cell that starts like a formula, so such text gets a quote first."""
+    s = "" if value is None else str(value)
+    return f"'{s}" if s.lstrip()[:1] in ("=", "+", "-", "@") or s[:1] in ("\t", "\r") else s
+
+
+@router.get("/audit-events.csv")
+async def audit_csv(
+    action: str | None = Query(None, max_length=100),
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = DB,
+) -> Response:
+    """The newest events as a file. The download is itself an event."""
+    if not can_view_audit_log(ctx.role):
+        raise forbidden()
+    params: dict[str, object] = {"n": CSV_ROWS + 1}
+    cond = "e.tenant_id = app_tenant()"
+    if action:
+        cond += " AND e.action = :a"
+        params["a"] = action
+    rows = (
+        await db.execute(
+            text(
+                "SELECT e.created_at, u.email, e.actor_id, e.action, e.resource_type,"
+                " e.resource_id, e.outcome, e.correlation_id, e.detail FROM audit_events e"
+                " LEFT JOIN users u ON u.id = e.actor_id"
+                f" WHERE {cond} ORDER BY e.created_at DESC, e.id DESC LIMIT :n"
+            ),
+            params,
+        )
+    ).all()
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(
+        [
+            "time",
+            "actor_email",
+            "actor_id",
+            "action",
+            "resource_type",
+            "resource_id",
+            "outcome",
+            "reference",
+            "detail",
+        ]
+    )
+    for r in rows[:CSV_ROWS]:
+        writer.writerow(
+            [_cell(v) for v in (r[0].isoformat(), *r[1:8], json.dumps(r[8], sort_keys=True))]
+        )
+    if len(rows) > CSV_ROWS:
+        writer.writerow([f"Only the newest {CSV_ROWS} events are in this file."])
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action="audit.export",
+        resource_type="audit",
+        correlation_id=ctx.request_id,
+        detail={"rows": min(len(rows), CSV_ROWS), **({"action": action} if action else {})},
+    )
+    return Response(
+        content=out.getvalue().encode("utf-8-sig"),
+        media_type="text/csv; charset=utf-8",
+        headers={"content-disposition": 'attachment; filename="atlas-audit.csv"'},
+    )

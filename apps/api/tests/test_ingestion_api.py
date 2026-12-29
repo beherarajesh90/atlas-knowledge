@@ -161,7 +161,7 @@ async def test_transient_error_retries_then_succeeds(engine, runtime, monkeypatc
     real_get = runtime.store.get
     calls = {"n": 0}
 
-    async def flaky(key: str) -> bytes:
+    async def flaky(key: str, sealed: bool = False) -> bytes:
         calls["n"] += 1
         if calls["n"] == 1:
             raise ConnectionError("storage is down")
@@ -320,7 +320,7 @@ async def test_a_replaced_worker_cannot_overwrite_the_newer_result(
     job = uuid.UUID(body["job_id"])
     real_parse_target = runtime.store.get
 
-    async def slow_worker_loses_its_lease(key: str) -> bytes:
+    async def slow_worker_loses_its_lease(key: str, sealed: bool = False) -> bytes:
         # While this (attempt 1) worker is busy, its lease lapses and attempt 2 takes over.
         with psycopg.connect(db_admin_dsn, autocommit=True) as conn:
             conn.execute("UPDATE ingestion_jobs SET attempt_count = attempt_count + 1")

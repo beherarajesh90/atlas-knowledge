@@ -1,8 +1,8 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../api/client";
+import { api, apiBytes } from "../api/client";
 import type { AuditEvent, Page } from "../api/types";
-import { Badge, Button, EmptyState, ErrorState, PageHeader, PermissionDenied, SkeletonRows, formatDate } from "../components/ui";
+import { Badge, Banner, Button, EmptyState, ErrorState, PageHeader, PermissionDenied, SkeletonRows, errorText, formatDate } from "../components/ui";
 import { useWorkspace } from "../workspace/WorkspaceContext";
 
 const ACTIONS = [
@@ -10,7 +10,7 @@ const ACTIONS = [
   "member.role_change", "member.remove", "group.create", "group.delete",
   "group.member_add", "group.member_remove", "document.create", "document.acl_change",
   "document.owner_reassign", "document.delete", "document.purge_request", "document.purge",
-  "document.hold", "document.release", "access.denied",
+  "document.hold", "document.release", "document.malware_rejected", "audit.export", "access.denied",
 ];
 
 type Grant = { principal_type: string; principal_id: string; permission: string };
@@ -51,6 +51,19 @@ export function AuditPage() {
     queryFn: () => api<{ user_id: string; email: string }[]>("/members"),
   });
   const names = new Map((members.data ?? []).map((m) => [m.user_id, m.email]));
+  // Fetched with the session's token and handed to the browser as a download: a plain link
+  // could not send it.
+  const download = useMutation({
+    mutationFn: async () => {
+      const bytes = await apiBytes(`/admin/audit-events.csv${action ? `?action=${action}` : ""}`);
+      const url = URL.createObjectURL(new Blob([bytes], { type: "text/csv" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "atlas-audit.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+    },
+  });
   if (!allowed) return <PermissionDenied what="the audit log" />;
   const events = q.data?.pages.flatMap((p) => p.items) ?? [];
 
@@ -65,7 +78,9 @@ export function AuditPage() {
             {ACTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
         </div>
+        <Button busy={download.isPending} onClick={() => download.mutate()}>Download as CSV</Button>
       </div>
+      {download.isError ? <Banner tone="danger">{errorText(download.error)}</Banner> : null}
       {q.isPending ? <SkeletonRows rows={8} cols={4} /> : q.isError ? (
         <ErrorState error={q.error} retry={() => void q.refetch()} />
       ) : events.length === 0 ? (

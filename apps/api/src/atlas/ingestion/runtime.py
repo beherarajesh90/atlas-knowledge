@@ -11,6 +11,7 @@ from atlas.ingestion.embeddings import Embedder, make_embedder
 from atlas.ingestion.fetcher import Fetcher
 from atlas.ingestion.index import OpenSearchIndex, SearchIndex
 from atlas.ingestion.qdrant_index import QdrantIndex
+from atlas.ingestion.sealed import SealedStore
 from atlas.ingestion.storage import ObjectStore, S3Store
 from atlas.rag.llm import LLM, FakeLLM, make_llm
 from atlas.rag.rerank import NoopReranker, Reranker, make_reranker
@@ -82,7 +83,11 @@ def build_runtime(settings: Settings) -> Runtime:
     embedder = make_embedder(settings)
     log.info("search_backend", backend=settings.search_backend, index=settings.index_name)
     return Runtime(
-        store=S3Store(settings),
+        store=SealedStore(
+            S3Store(settings),
+            settings.storage_encryption_key,
+            settings.storage_encryption_old_keys,
+        ),
         index=make_index(settings, embedder.model_id),
         embedder=embedder,
         dispatch=default_dispatch,

@@ -31,6 +31,8 @@ export interface Doc {
   replaced_by: { id: string; title: string } | null;
   /** An admin has put a legal hold on it. */
   held: boolean;
+  /** Counts by type, for people who manage it. Null for everyone else, or not yet read. */
+  personal_data: Record<string, number> | null;
 }
 export interface Deletions {
   waiting: { id: string; title: string; deleted_at: string | null; purge_from: string | null; held: boolean; own_hold: boolean }[];
@@ -316,6 +318,10 @@ export interface WorkspaceSettings {
   purge_after_days: number;
   retention_days: number;
   held: boolean;
+  max_documents: number;
+  max_storage_mb: number;
+  documents_used: number;
+  storage_used_mb: number;
   /** null: the server has no second model, so the switch does nothing. */
   strong_model: string | null;
 }

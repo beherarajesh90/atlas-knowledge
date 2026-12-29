@@ -19,6 +19,8 @@ Version 0.2.2 ships a development stack (`docker-compose.yml`). It has been run 
 ## Things to do before you rely on it
 
 - Run `docker compose run --rm migrate` on every upgrade, after a backup (`docs/runbooks/backup-restore-and-reindex.md`), and run the restore drill once against your real backup location.
+- Set `ATLAS_STORAGE_ENCRYPTION_KEY` before real files arrive, and keep the key apart from the backups. Consider the ClamAV scanner (`--profile clamav`, `ATLAS_CLAMAV_ADDRESS`).
+- Upgrading to 0.7.1: one database change. See "Upgrading to 0.7.1" in the runbook.
 - Upgrading to 0.7.0: one database change and a new volume. See "Upgrading to 0.7.0" in the runbook.
 - Upgrading to 0.4.0: one database change, applied by the `migrate` service. See "Upgrading to 0.4.0" in the runbook.
 - Upgrading to 0.3.3: run `docker compose exec api python -m atlas.reindex` afterwards. See "Upgrading to 0.3.3" in the runbook.
@@ -28,7 +30,7 @@ Version 0.2.2 ships a development stack (`docker-compose.yml`). It has been run 
 - Decide who gets which role and who is allowed to create workspaces: the first person to create a workspace becomes its admin.
 - Set the question limits and the allowed models in Settings and in the environment.
 - Set how long deleted documents wait before they are purged, and whether old conversations are removed, in Settings. Keep the `purge-ledger` volume, leave it out of backups, and replay it after a restore (see the runbook).
-- Add what is not built: scheduled and off-machine backups, monitoring and alerts on the `/health` endpoints and the traces, dependency scanning, and a review of the threat model against your own data.
+- Add what is not built: scheduled and off-machine backups, monitoring and alerts on the `/health` endpoints and the traces, scanning of the container images, and a review of the threat model against your own data.
 
 ## Scale
 

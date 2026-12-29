@@ -47,9 +47,9 @@ Built and tested: tenant isolation with row-level security; ACL filtering inside
 Built in part:
 - Stale access after delete. Closed in version 0.7.0 by the purge (see "Deletion, holds and retention").
 - Sensitive data in telemetry. No question or answer text is written to logs, traces or the usage table (checked by reading the code, not by a test), but there is no redaction layer. Conversations are kept until their owner deletes them, or until the workspace's retention setting removes them (added in 0.7.0, off by default). Usage rows are deleted after 400 days.
-- Hostile uploads. See "Uploads and search". In the Compose stack parsers run in their own container (see below). There is no malware scan, and no kernel-level sandbox beyond the container.
+- Hostile uploads. See "Uploads and search". In the Compose stack parsers run in their own container (see below). A malware scan is optional (added in 0.7.1), and there is no kernel-level sandbox beyond the container.
 
-Not built: upload quotas per workspace, query cost caps beyond the question and passage limits, dependency vulnerability and license scanning in CI, and the "write-only secret settings in the UI" (the UI has no secret settings; provider keys live in the environment).
+Not built: query cost caps beyond the question and passage limits, dependency license scanning in CI, and the "write-only secret settings in the UI" (the UI has no secret settings; provider keys live in the environment).
 
 ## Development stack caveats (known and accepted for local use only)
 
@@ -194,3 +194,15 @@ A restored backup bringing deleted text back. Each purge is noted in a ledger ou
 Destroying evidence. A legal hold blocks deletion, new versions, reprocessing and purging, and the database function that rewrites saved answers refuses on its own. An admin can lift a hold, and both actions are audited. It is no defence against someone with access to the database or the storage.
 
 Retention removing too much. It is off by default, only an admin sets it, the screen says that it can't be undone, and the change is audited. A workspace hold stops it.
+
+## Limits, scanning, encryption and export (added in version 0.7.1)
+
+One workspace filling the store. Documents and uploaded bytes are limited per workspace, counted under a lock. What remains: an admin can raise their own limit, and derived data (passages, index entries) isn't counted. Tests: `tests/test_limits_scan_sealed.py`.
+
+Malware in an upload. With ClamAV configured, a file is scanned before the parser sees it, a rejected file can't be downloaded, and a file waits if the scanner is down. Off by default, tested against a stand-in only, and no scanner finds everything.
+
+Files read from the store or its backups. With a key set, new files are sealed with AES-256-GCM and bound to their names. A swapped or plain object where a sealed one was recorded is refused. What remains: files stored before, the database, the index, and whoever can read the server's environment. Tests: `tests/test_sealed.py`.
+
+Personal data going unnoticed. Managers of a document are told how many e-mail addresses, phone numbers, card numbers and IBANs it seems to hold. This is a hint and protects nothing by itself.
+
+A formula in the exported audit log. Cells that start like a formula get a leading quote, and each download is audited. Tests: `tests/test_limits_scan_sealed.py`.

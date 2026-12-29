@@ -16,8 +16,19 @@ def rows_key(storage_key: str) -> str:
 
 
 class ObjectStore(Protocol):
+    @property
+    def sealing(self) -> bool:
+        """Whether what is put now is encrypted."""
+        ...
+
+    async def check(self) -> None:
+        """Raise if the encryption key does not fit what is stored."""
+        ...
+
     async def put(self, key: str, data: bytes, content_type: str) -> None: ...
-    async def get(self, key: str) -> bytes: ...
+
+    # sealed: the database recorded the file as encrypted. Only the sealing wrapper can tell.
+    async def get(self, key: str, sealed: bool = False) -> bytes: ...
     async def delete(self, key: str) -> None: ...
     async def list(self, prefix: str) -> list[str]: ...
 
@@ -25,13 +36,18 @@ class ObjectStore(Protocol):
 class MemoryStore:
     """In-process store for tests."""
 
+    sealing = False
+
+    async def check(self) -> None:
+        return None
+
     def __init__(self) -> None:
         self.objects: dict[str, bytes] = {}
 
     async def put(self, key: str, data: bytes, content_type: str) -> None:
         self.objects[key] = data
 
-    async def get(self, key: str) -> bytes:
+    async def get(self, key: str, sealed: bool = False) -> bytes:
         if key not in self.objects:
             raise ObjectMissing(key)
         return self.objects[key]
@@ -44,6 +60,11 @@ class MemoryStore:
 
 
 class S3Store:
+    sealing = False
+
+    async def check(self) -> None:
+        return None
+
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self._client: Any = None
@@ -88,7 +109,7 @@ class S3Store:
 
         await asyncio.to_thread(run)
 
-    async def get(self, key: str) -> bytes:
+    async def get(self, key: str, sealed: bool = False) -> bytes:
         def run() -> bytes:
             client = self._c()
             try:

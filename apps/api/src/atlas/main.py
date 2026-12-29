@@ -10,6 +10,7 @@ from atlas.config import get_settings
 from atlas.db.session import make_engine
 from atlas.errors import install_error_handlers
 from atlas.ingestion.runtime import build_runtime
+from atlas.ingestion.sealed import check_at_startup
 from atlas.observability.body_limit import UploadSizeLimit
 from atlas.observability.headers import SecurityHeaders
 from atlas.observability.logging import configure_logging
@@ -24,6 +25,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.engine = make_engine(settings.database_url)
     if not hasattr(app.state, "runtime"):
         app.state.runtime = build_runtime(settings)
+        await check_at_startup(app.state.runtime.store)
     yield
     await app.state.engine.dispose()
 

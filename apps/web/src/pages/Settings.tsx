@@ -26,6 +26,8 @@ export function SettingsPage() {
   const [purgeAfter, setPurgeAfter] = useState("7");
   const [retention, setRetention] = useState("0");
   const [held, setHeld] = useState(false);
+  const [maxDocs, setMaxDocs] = useState("10000");
+  const [maxMb, setMaxMb] = useState("10240");
   useEffect(() => {
     if (!q.data) return;
     setHour(String(q.data.answers_per_user_hour));
@@ -44,6 +46,8 @@ export function SettingsPage() {
     setPurgeAfter(String(q.data.purge_after_days));
     setRetention(String(q.data.retention_days));
     setHeld(q.data.held);
+    setMaxDocs(String(q.data.max_documents));
+    setMaxMb(String(q.data.max_storage_mb));
   }, [q.data]);
   const save = useMutation({
     mutationFn: () =>
@@ -64,6 +68,8 @@ export function SettingsPage() {
           // Only when changed here: a page left open must not bring back an old retention period.
           purge_after_days: Number(purgeAfter) === q.data?.purge_after_days ? undefined : Number(purgeAfter),
           retention_days: Number(retention) === q.data?.retention_days ? undefined : Number(retention),
+          max_documents: Number(maxDocs) === q.data?.max_documents ? undefined : Number(maxDocs),
+          max_storage_mb: Number(maxMb) === q.data?.max_storage_mb ? undefined : Number(maxMb),
           research_enabled: research,
           // Hidden while research is off, so whatever was left in them isn't sent.
           ...(research
@@ -83,7 +89,7 @@ export function SettingsPage() {
   const turningOn = describe && !s.describe_images;
   const within = (value: string, low: number, high: number) => Number.isInteger(Number(value)) && Number(value) >= low && Number(value) <= high;
   const researchValid = !research || (within(calls, 1, s.research_ceiling_calls) && within(seconds, 5, s.research_ceiling_seconds) && within(tokens, 25000, s.research_ceiling_tokens));
-  const valid = within(purgeAfter, 1, 3650) && retention.trim() !== "" && within(retention, 0, 3650) && researchValid && Number.isInteger(perDayN) && perDayN >= 1 && perDayN <= 100000 && (!turningOn || confirmed) && Number.isInteger(hourN) && hourN >= 1 && hourN <= 10000 && Number.isInteger(dayN) && dayN >= 1 && dayN <= 1_000_000;
+  const valid = within(maxDocs, 1, 1_000_000) && within(maxMb, 1, 10_000_000) && within(purgeAfter, 1, 3650) && retention.trim() !== "" && within(retention, 0, 3650) && researchValid && Number.isInteger(perDayN) && perDayN >= 1 && perDayN <= 100000 && (!turningOn || confirmed) && Number.isInteger(hourN) && hourN >= 1 && hourN <= 10000 && Number.isInteger(dayN) && dayN >= 1 && dayN <= 1_000_000;
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -185,6 +191,17 @@ export function SettingsPage() {
             that text leaves Atlas for the tool. Turning this off stops every key at once. Disabling someone at your
             identity provider doesn't stop their keys: remove the member or revoke the keys.
           </p>
+        </div>
+        <h2>Storage limits</h2>
+        <div className="field">
+          <label htmlFor="max-docs">Documents this workspace may hold</label>
+          <input id="max-docs" inputMode="numeric" value={maxDocs} onChange={(e) => setMaxDocs(e.target.value)} aria-describedby="max-docs-help" />
+          <p id="max-docs-help" className="muted small">Now: {s.documents_used}. Deleted documents count until they are purged.</p>
+        </div>
+        <div className="field">
+          <label htmlFor="max-mb">Uploaded files, in MB</label>
+          <input id="max-mb" inputMode="numeric" value={maxMb} onChange={(e) => setMaxMb(e.target.value)} aria-describedby="max-mb-help" />
+          <p id="max-mb-help" className="muted small">Now: {s.storage_used_mb} MB. Every version of every file counts.</p>
         </div>
         <h2>Deletion and retention</h2>
         <div className="field">

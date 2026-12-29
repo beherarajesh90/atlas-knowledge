@@ -63,7 +63,7 @@ async def _shown(db: AsyncSession, document_id: uuid.UUID, version_id: uuid.UUID
     return (
         await db.execute(
             text(
-                "SELECT v.storage_key, v.filename, v.mime_type, v.version_number"
+                "SELECT v.storage_key, v.filename, v.mime_type, v.version_number, v.sealed"
                 " FROM documents d JOIN document_versions v ON v.document_id = d.id"
                 " AND v.tenant_id = d.tenant_id"
                 " WHERE d.id = :d AND v.id = :v AND d.tenant_id = app_tenant()"
@@ -111,7 +111,7 @@ async def original_file(
     if found is None:
         raise await _refuse(engine, ctx, document_id)
     try:
-        data = await rt.store.get(found[0])
+        data = await rt.store.get(found[0], sealed=found[4])
     except ObjectMissing:
         log.error("original_missing", document_id=str(document_id), version_id=str(version))
         raise not_found("document") from None
@@ -166,7 +166,7 @@ async def _passage(db: AsyncSession, chunk_id: uuid.UUID) -> Any:
     return (
         await db.execute(
             text(
-                "SELECT c.section, v.storage_key FROM chunks c JOIN documents d"
+                "SELECT c.section, v.storage_key, v.sealed FROM chunks c JOIN documents d"
                 " ON d.id = c.document_id AND d.tenant_id = c.tenant_id"
                 " JOIN document_versions v ON v.id = c.version_id"
                 " WHERE c.id = :c AND c.tenant_id = app_tenant()"
@@ -196,7 +196,7 @@ async def source_table(
     if where is None:
         raise not_found("table")
     try:
-        saved = await rt.store.get(rows_key(found[1]))
+        saved = await rt.store.get(rows_key(found[1]), sealed=found[2])
     except ObjectMissing:
         raise not_found("table") from None
     async with request_session(engine, **who) as db:

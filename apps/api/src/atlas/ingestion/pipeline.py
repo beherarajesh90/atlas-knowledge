@@ -6,6 +6,7 @@ retrying cannot fix (corrupt file, unsupported content) marks the job failed wit
 other failure puts the job back in the queue until it runs out of attempts.
 """
 
+import asyncio
 import json
 import time
 import uuid
@@ -16,7 +17,8 @@ import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from atlas import holds
+from atlas import holds, pii, scanning
+from atlas.audit import audit_separately
 from atlas.config import Settings, get_settings
 from atlas.db.session import request_session
 from atlas.ingestion.chunking import chunk_id, chunk_sections, embed_input, indexed_body, opening_of
@@ -151,6 +153,7 @@ async def _finish_failed(
 
 
 HOLD_WAIT = "Waiting: a legal hold keeps the passages this would replace."
+SCANNER_WAIT = "Waiting for the malware scanner."
 
 
 async def _wait(
@@ -192,6 +195,42 @@ async def process_job(
     except Held:
         await _wait(engine, tenant_id, job_id, attempt, "waiting_for_hold", HOLD_WAIT)
         return "waiting"
+    except scanning.ScannerUnavailable as exc:
+        log.warning("scanner_unavailable", job_id=str(job_id), reason=str(exc))
+        await _wait(engine, tenant_id, job_id, attempt, "waiting_for_scanner", SCANNER_WAIT)
+        return "waiting"
+    except scanning.Infected as exc:
+        await _finish_failed(
+            engine,
+            tenant_id,
+            job_id,
+            attempt,
+            version_id,
+            "malware",
+            "The malware scanner rejected this file.",
+        )
+        await audit_separately(
+            engine,
+            tenant_id=tenant_id,
+            actor_id=None,
+            action="document.malware_rejected",
+            resource_type="document",
+            resource_id=str(document_id),
+            detail={"signature": exc.signature, "version_id": str(version_id)},
+        )
+        log.warning("malware_rejected", job_id=str(job_id))
+        return "failed"
+    except scanning.TooLargeToScan:
+        await _finish_failed(
+            engine,
+            tenant_id,
+            job_id,
+            attempt,
+            version_id,
+            "too_large_to_scan",
+            "The file is larger than the malware scanner accepts.",
+        )
+        return "failed"
     except ParseError as exc:
         await _finish_failed(engine, tenant_id, job_id, attempt, version_id, exc.code, exc.message)
         log.info("ingestion_failed", job_id=str(job_id), code=exc.code)
@@ -286,18 +325,22 @@ async def _run(
         v = (
             await db.execute(
                 text(
-                    "SELECT storage_key, mime_type, version_number, filename FROM document_versions"
-                    " WHERE id = :v AND tenant_id = app_tenant()"
+                    "SELECT storage_key, mime_type, version_number, filename, sealed"
+                    " FROM document_versions WHERE id = :v AND tenant_id = app_tenant()"
                 ),
                 {"v": version_id},
             )
         ).one()
         principals = await document_principals(db, document_id)
         await _not_held(db, document_id)  # before any work; checked again before each removal
-    storage_key, mime, number, filename = v
+    storage_key, mime, number, filename, sealed = v
 
-    data = await rt.store.get(storage_key)
+    data = await rt.store.get(storage_key, sealed=sealed)
     settings = rt.settings or get_settings()
+    if settings.clamav_address:
+        await _renew(engine, tenant_id, job_id, attempt)
+        await scanning.scan(settings.clamav_address, data)
+        await _renew(engine, tenant_id, job_id, attempt)
     deadline = time.monotonic() + settings.ingest_job_budget_seconds
     parsed = await parse_document(
         settings,
@@ -317,6 +360,7 @@ async def _run(
         progress=lambda: _renew(engine, tenant_id, job_id, attempt),
         deadline=deadline,
     )
+    hints = await asyncio.to_thread(pii.count, [s.text for s in parsed.sections])
     chunks = chunk_sections(parsed.sections)
     opening = opening_of(chunks[0].text, settings.index_opening_chars) if chunks else ""
     indexed_text = [indexed_body(c.text, c.ordinal, opening) for c in chunks]
@@ -379,10 +423,15 @@ async def _run(
         await db.execute(
             text(
                 "UPDATE document_versions SET status = 'ready', parser_version = :p,"
-                " parse_notes = :n, description_model = NULL"
+                " parse_notes = :n, description_model = NULL, pii_hints = CAST(:pii AS jsonb)"
                 " WHERE id = :v AND tenant_id = app_tenant()"
             ),
-            {"v": version_id, "p": PARSER_VERSION, "n": "\n".join(parsed.notes) or None},
+            {
+                "v": version_id,
+                "p": PARSER_VERSION,
+                "n": "\n".join(parsed.notes) or None,
+                "pii": json.dumps(hints),
+            },
         )
         # Only move forward: a slow older version must not replace a newer one.
         await db.execute(

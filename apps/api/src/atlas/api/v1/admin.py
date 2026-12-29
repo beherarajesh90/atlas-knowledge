@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from atlas import holds
+from atlas import holds, quotas
 from atlas.api.pagination import decode_cursor, encode_cursor
 from atlas.audit import audit_in
 from atlas.auth.deps import DB, RequestContext, get_context
@@ -224,6 +224,11 @@ class SettingsOut(BaseModel):
     # Ask the server's larger model when the chosen one says it can't answer.
     retry_refusals: bool = False
     strong_model: str | None = None  # None: the server has none, so the switch does nothing
+    # What the workspace may store, and what it stores now.
+    max_documents: int = quotas.DEFAULT_DOCUMENTS
+    max_storage_mb: int = quotas.DEFAULT_STORAGE_MB
+    documents_used: int = 0
+    storage_used_mb: int = 0
     # A deleted document is removed for good after this many days.
     purge_after_days: int = 7
     # Conversations not used for this many days are deleted. 0 keeps them.
@@ -249,6 +254,8 @@ class SettingsIn(BaseModel):
     collect_gaps: bool | None = None
     allow_api_keys: bool | None = None
     retry_refusals: bool | None = None
+    max_documents: int | None = Field(default=None, ge=1, le=1_000_000)
+    max_storage_mb: int | None = Field(default=None, ge=1, le=10_000_000)
     purge_after_days: int | None = Field(default=None, ge=1, le=3650)
     retention_days: int | None = Field(default=None, ge=0, le=3650)
     held: bool | None = None
@@ -262,7 +269,8 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
                 " describe_images, describe_images_per_day, describe_images_to,"
                 " research_enabled, research_max_calls, research_max_seconds,"
                 " research_max_tokens, collect_gaps, allow_api_keys, retry_refusals,"
-                " purge_after_days, retention_days, held_at IS NOT NULL"
+                " purge_after_days, retention_days, held_at IS NOT NULL,"
+                " max_documents, max_storage_mb"
                 " FROM tenant_settings WHERE tenant_id = app_tenant()"
             )
         )
@@ -284,6 +292,8 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         purge_after,
         retention,
         held,
+        max_documents,
+        max_storage_mb,
     ) = row or (
         DEFAULT_PER_USER_HOUR,
         DEFAULT_PER_TENANT_DAY,
@@ -301,7 +311,10 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         7,
         0,
         False,
+        quotas.DEFAULT_DOCUMENTS,
+        quotas.DEFAULT_STORAGE_MB,
     )
+    documents_used, bytes_used = await quotas.used(db)
     vision = vision_info(settings)
     confirmed = bool(describe) and confirmed_to == vision_destination(settings)
     return SettingsOut(
@@ -335,6 +348,10 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         purge_after_days=purge_after,
         retention_days=retention,
         held=held,
+        max_documents=max_documents,
+        max_storage_mb=max_storage_mb,
+        documents_used=documents_used,
+        storage_used_mb=-(-bytes_used // (1024 * 1024)),
     )
 
 
@@ -405,17 +422,20 @@ async def update_workspace_settings(
     purge_after = body.purge_after_days or before.purge_after_days
     retention = before.retention_days if body.retention_days is None else body.retention_days
     held = before.held if body.held is None else body.held
+    max_documents = body.max_documents or before.max_documents
+    max_storage_mb = body.max_storage_mb or before.max_storage_mb
     await db.execute(
         text(
             "INSERT INTO tenant_settings (tenant_id, answers_per_user_hour,"
             " answers_per_tenant_day, answer_model, describe_images, describe_images_to,"
             " describe_images_per_day, research_enabled, research_max_calls,"
             " research_max_seconds, research_max_tokens, collect_gaps, allow_api_keys,"
-            " retry_refusals, purge_after_days, retention_days, held_at, updated_by)"
+            " retry_refusals, purge_after_days, retention_days, held_at, max_documents,"
+            " max_storage_mb, updated_by)"
             " VALUES (app_tenant(), :h, :d, :m, :i, :to, :n, :research_enabled,"
             " :research_max_calls, :research_max_seconds, :research_max_tokens, :collect,"
             " :keys, :retry, :purge_after, :retention, CASE WHEN :held THEN now() END,"
-            " app_user())"
+            " :max_documents, :max_storage_mb, app_user())"
             " ON CONFLICT (tenant_id) DO UPDATE SET"
             " answers_per_user_hour = :h, answers_per_tenant_day = :d, answer_model = :m,"
             " describe_images = :i, describe_images_to = :to, describe_images_per_day = :n,"
@@ -424,6 +444,7 @@ async def update_workspace_settings(
             " research_max_tokens = :research_max_tokens, collect_gaps = :collect,"
             " allow_api_keys = :keys, retry_refusals = :retry,"
             " purge_after_days = :purge_after, retention_days = :retention,"
+            " max_documents = :max_documents, max_storage_mb = :max_storage_mb,"
             " held_at = CASE WHEN :held THEN coalesce(tenant_settings.held_at, now()) END,"
             " updated_by = app_user(), updated_at = now()"
         ),
@@ -441,6 +462,8 @@ async def update_workspace_settings(
             "purge_after": purge_after,
             "retention": retention,
             "held": held,
+            "max_documents": max_documents,
+            "max_storage_mb": max_storage_mb,
             **research,
         },
     )
@@ -464,6 +487,8 @@ async def update_workspace_settings(
                 "purge_after_days": before.purge_after_days,
                 "retention_days": before.retention_days,
                 "held": before.held,
+                "max_documents": before.max_documents,
+                "max_storage_mb": before.max_storage_mb,
                 **{name: getattr(before, name) for name in research},
             },
             "after": {
@@ -478,6 +503,8 @@ async def update_workspace_settings(
                 "purge_after_days": purge_after,
                 "retention_days": retention,
                 "held": held,
+                "max_documents": max_documents,
+                "max_storage_mb": max_storage_mb,
                 **research,
             },
             # Said in the record, so it is clear where pictures went when an admin turned it on.

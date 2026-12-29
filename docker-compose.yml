@@ -17,6 +17,9 @@ x-api-env: &api-env
   ATLAS_STORAGE_ENDPOINT: http://seaweedfs:8333
   ATLAS_STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?set in .env}
   ATLAS_STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:?set in .env}
+  ATLAS_STORAGE_ENCRYPTION_KEY: ${ATLAS_STORAGE_ENCRYPTION_KEY:-}
+  ATLAS_STORAGE_ENCRYPTION_OLD_KEYS: ${ATLAS_STORAGE_ENCRYPTION_OLD_KEYS:-}
+  ATLAS_CLAMAV_ADDRESS: ${ATLAS_CLAMAV_ADDRESS:-}
   ATLAS_OTEL_ENDPOINT: http://jaeger:4318
   # Tokens are issued to the browser at localhost:8081, so that is the issuer. The API itself
   # fetches signing keys over the Compose network.
@@ -139,6 +142,14 @@ services:
       interval: 10s
       timeout: 5s
       retries: 30
+
+  # Optional malware scanner. Start it with `--profile clamav` and set
+  # ATLAS_CLAMAV_ADDRESS=clamav:3310 in .env. It downloads its signatures on first start and
+  # needs a few GB of memory.
+  clamav:
+    profiles: [clamav]
+    image: clamav/clamav:1.4
+    volumes: [clamdata:/var/lib/clamav]
 
   # The search index (ADR 0020). An empty API key means Qdrant asks for none.
   qdrant:
@@ -308,3 +319,4 @@ volumes:
   qdata:
   s3data:
   purge-ledger:
+  clamdata:

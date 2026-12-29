@@ -168,7 +168,7 @@ async def test_access_removed_while_the_file_is_read_sends_nothing(  # type: ign
     await grant_emma(org, body["document_id"])
     read = runtime.store.get
 
-    async def read_then_revoke(key: str) -> bytes:
+    async def read_then_revoke(key: str, sealed: bool = False) -> bytes:
         data = await read(key)
         await revoke_all(org, body["document_id"])
         return data
@@ -448,7 +448,7 @@ async def test_access_removed_while_the_rows_are_read_sends_nothing(  # type: ig
     chunk = (await passages(org["emma"], t, body))["passages"][0]["chunk_id"]
     read = runtime.store.get
 
-    async def read_then_revoke(key: str) -> bytes:
+    async def read_then_revoke(key: str, sealed: bool = False) -> bytes:
         data = await read(key)
         await revoke_all(org, body["document_id"])
         return data

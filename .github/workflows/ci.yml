@@ -93,6 +93,17 @@ jobs:
           docker compose config -q
           docker compose --profile opensearch config -q
 
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pip-audit>=2.7,<3"
+      - name: Known vulnerabilities in locked dependencies
+        run: python infra/ci/audit.py
+
   secrets:
     runs-on: ubuntu-latest
     steps:

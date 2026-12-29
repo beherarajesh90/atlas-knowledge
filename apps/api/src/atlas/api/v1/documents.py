@@ -54,6 +54,9 @@ class DocumentOut(BaseModel):
     review_overdue: bool = False
     # An admin has put a legal hold on it, so it can't be deleted or changed.
     held: bool = False
+    # How many e-mail addresses, phone, card and bank account numbers the current file seems to
+    # hold. Only for people who manage the document; patterns, so neither complete nor certain.
+    personal_data: dict[str, int] | None = None
     # Set only for a reader of the newer document. To everyone else it is simply absent.
     replaced_by: ReplacedByOut | None = None
 
@@ -79,6 +82,7 @@ def _row(r: Sequence[Any]) -> DocumentOut:
         review_overdue=bool(r[11]),
         replaced_by=None if r[12] is None else ReplacedByOut(id=r[12], title=r[13]),
         held=bool(r[14]),
+        personal_data=r[15],
     )
 
 
@@ -97,7 +101,9 @@ _COLS = (
     f" d.current_version_id IS NOT NULL, {acl_sql.CAN_MANAGE},"
     f" d.review_by, {acl_sql.OVERDUE},"
     f" ({_REPLACEMENT.format(c='id')}), ({_REPLACEMENT.format(c='title')}),"
-    " d.held_at IS NOT NULL"
+    " d.held_at IS NOT NULL,"
+    f" CASE WHEN {acl_sql.CAN_MANAGE} THEN (SELECT v.pii_hints FROM document_versions v"
+    " WHERE v.id = d.current_version_id) END"
 )
 _FROM = "documents d JOIN users o ON o.id = d.owner_id"
 

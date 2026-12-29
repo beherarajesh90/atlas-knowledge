@@ -1026,6 +1026,20 @@
             "title": "Owner Id",
             "type": "string"
           },
+          "personal_data": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Personal Data"
+          },
           "replaced_by": {
             "anyOf": [
               {
@@ -3130,6 +3144,32 @@
             ],
             "title": "Held"
           },
+          "max_documents": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Documents"
+          },
+          "max_storage_mb": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Storage Mb"
+          },
           "purge_after_days": {
             "anyOf": [
               {
@@ -3279,6 +3319,11 @@
             "title": "Describe Images Per Day",
             "type": "integer"
           },
+          "documents_used": {
+            "default": 0,
+            "title": "Documents Used",
+            "type": "integer"
+          },
           "held": {
             "default": false,
             "title": "Held",
@@ -3287,6 +3332,16 @@
           "key_configured": {
             "title": "Key Configured",
             "type": "boolean"
+          },
+          "max_documents": {
+            "default": 10000,
+            "title": "Max Documents",
+            "type": "integer"
+          },
+          "max_storage_mb": {
+            "default": 10240,
+            "title": "Max Storage Mb",
+            "type": "integer"
           },
           "provider": {
             "title": "Provider",
@@ -3350,6 +3405,11 @@
             "default": false,
             "title": "Retry Refusals",
             "type": "boolean"
+          },
+          "storage_used_mb": {
+            "default": 0,
+            "title": "Storage Used Mb",
+            "type": "integer"
           },
           "strong_model": {
             "anyOf": [
@@ -4307,7 +4367,7 @@
   },
   "info": {
     "title": "Atlas Knowledge API",
-    "version": "0.7.0"
+    "version": "0.7.1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -4462,6 +4522,76 @@
           }
         ],
         "summary": "Audit Events",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/v1/admin/audit-events.csv": {
+      "get": {
+        "description": "The newest events as a file. The download is itself an event.",
+        "operationId": "audit_csv_api_v1_admin_audit_events_csv_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Audit Csv",
         "tags": [
           "audit"
         ]
