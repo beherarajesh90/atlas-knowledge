@@ -14,8 +14,9 @@ from typing import Literal
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from atlas import holds
 from atlas.config import Settings, get_settings
 from atlas.db.session import request_session
 from atlas.ingestion.chunking import chunk_id, chunk_sections, embed_input, indexed_body, opening_of
@@ -34,7 +35,7 @@ log = structlog.get_logger()
 # The viewer loads all of a file's saved rows into the API for each request.
 MAX_SAVED_ROWS_BYTES = 8 * 1024 * 1024
 
-Outcome = Literal["succeeded", "skipped", "failed", "retry"]
+Outcome = Literal["succeeded", "skipped", "failed", "retry", "waiting"]
 LOCK_MINUTES = 5
 
 
@@ -109,6 +110,15 @@ class LeaseLost(Exception):
     """Another worker has taken over this job."""
 
 
+class Held(Exception):
+    """A legal hold keeps the passages this job would replace. It waits."""
+
+
+async def _not_held(db: AsyncSession, document_id: uuid.UUID) -> None:
+    if await holds.blocks_replacing(db, document_id):
+        raise Held
+
+
 async def _finish_failed(
     engine: AsyncEngine,
     tenant_id: uuid.UUID,
@@ -140,6 +150,31 @@ async def _finish_failed(
             )
 
 
+HOLD_WAIT = "Waiting: a legal hold keeps the passages this would replace."
+
+
+async def _wait(
+    engine: AsyncEngine,
+    tenant_id: uuid.UUID,
+    job_id: uuid.UUID,
+    attempt: int,
+    code: str,
+    message: str,
+) -> None:
+    """Back to the queue with the attempt given back: it wasn't the file's fault. The maintenance
+    service sends it again."""
+    async with request_session(engine, tenant_id=tenant_id) as db:
+        await db.execute(
+            text(
+                "UPDATE ingestion_jobs SET status = 'queued', locked_until = NULL,"
+                " attempt_count = attempt_count - 1, error_code = :c, error_message = :m,"
+                " updated_at = now() WHERE id = :j AND tenant_id = app_tenant()"
+                " AND attempt_count = :a"
+            ),
+            {"j": job_id, "a": attempt, "c": code, "m": message},
+        )
+
+
 async def process_job(
     engine: AsyncEngine, rt: Runtime, tenant_id: uuid.UUID, job_id: uuid.UUID
 ) -> Outcome:
@@ -154,6 +189,9 @@ async def process_job(
         await _run(engine, rt, tenant_id, job_id, attempt, document_id, version_id)
     except LeaseLost:
         return "skipped"
+    except Held:
+        await _wait(engine, tenant_id, job_id, attempt, "waiting_for_hold", HOLD_WAIT)
+        return "waiting"
     except ParseError as exc:
         await _finish_failed(engine, tenant_id, job_id, attempt, version_id, exc.code, exc.message)
         log.info("ingestion_failed", job_id=str(job_id), code=exc.code)
@@ -255,6 +293,7 @@ async def _run(
             )
         ).one()
         principals = await document_principals(db, document_id)
+        await _not_held(db, document_id)  # before any work; checked again before each removal
     storage_key, mime, number, filename = v
 
     data = await rt.store.get(storage_key)
@@ -291,6 +330,7 @@ async def _run(
 
     await _renew(engine, tenant_id, job_id, attempt)
     async with request_session(engine, tenant_id=tenant_id) as db:
+        await _not_held(db, document_id)
         await db.execute(
             text("DELETE FROM chunks WHERE version_id = :v AND tenant_id = app_tenant()"),
             {"v": version_id},
@@ -334,6 +374,7 @@ async def _run(
 
     await _renew(engine, tenant_id, job_id, attempt)
     async with request_session(engine, tenant_id=tenant_id) as db:
+        await holds.share(db)  # before the row lock the next statements take
         await db.execute(
             text(
                 "UPDATE document_versions SET status = 'ready', parser_version = :p,"
@@ -362,6 +403,15 @@ async def _run(
                 {"d": document_id},
             )
         ).scalar_one()
+        older = await db.execute(
+            text(
+                "SELECT 1 FROM chunks WHERE document_id = :d AND version_id <> :c"
+                " AND tenant_id = app_tenant() LIMIT 1"
+            ),
+            {"d": document_id, "c": current},
+        )
+        if older.first() is not None:
+            await _not_held(db, document_id)
         await db.execute(
             text(
                 "DELETE FROM chunks WHERE document_id = :d AND version_id <> :c"

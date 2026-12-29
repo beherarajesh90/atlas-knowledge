@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from atlas import holds
 from atlas.api.pagination import decode_cursor, encode_cursor
 from atlas.audit import audit_in
 from atlas.auth.deps import DB, RequestContext, get_context
@@ -362,6 +363,7 @@ async def update_workspace_settings(
         raise ProblemError(
             422, "model_not_allowed", "Model not allowed", "Choose one of the listed models."
         )
+    await holds.exclude(db)  # so nothing changes between reading these and writing them
     before = await _settings_out(db, settings)
     describe = before.describe_images if body.describe_images is None else body.describe_images
     describe_day = body.describe_images_per_day or before.describe_images_per_day
@@ -497,7 +499,8 @@ class WaitingDocument(BaseModel):
     title: str
     deleted_at: datetime | None
     purge_from: datetime | None  # None: it goes at once
-    held: bool
+    held: bool  # by its own hold or the workspace's
+    own_hold: bool
 
 
 class PurgeRecord(BaseModel):
@@ -511,6 +514,7 @@ class PurgeRecord(BaseModel):
 
 class DeletionsOut(BaseModel):
     waiting: list[WaitingDocument]
+    more_waiting: bool = False
     records: list[PurgeRecord]
 
 
@@ -528,9 +532,10 @@ async def deletions(
                 " d.deleted_at + make_interval(days => coalesce((SELECT purge_after_days FROM"
                 " tenant_settings s WHERE s.tenant_id = d.tenant_id), 7)) END,"
                 " d.held_at IS NOT NULL OR EXISTS (SELECT 1 FROM tenant_settings s"
-                " WHERE s.tenant_id = d.tenant_id AND s.held_at IS NOT NULL)"
+                " WHERE s.tenant_id = d.tenant_id AND s.held_at IS NOT NULL),"
+                " d.held_at IS NOT NULL"
                 " FROM documents d WHERE d.tenant_id = app_tenant() AND d.status = 'deleted'"
-                " AND d.purged_at IS NULL ORDER BY d.deleted_at, d.id LIMIT 200"
+                " AND d.purged_at IS NULL ORDER BY d.deleted_at, d.id LIMIT 201"
             )
         )
     ).all()
@@ -545,9 +550,12 @@ async def deletions(
     ).all()
     return DeletionsOut(
         waiting=[
-            WaitingDocument(id=r[0], title=r[1], deleted_at=r[2], purge_from=r[3], held=r[4])
-            for r in waiting
+            WaitingDocument(
+                id=r[0], title=r[1], deleted_at=r[2], purge_from=r[3], held=r[4], own_hold=r[5]
+            )
+            for r in waiting[:200]
         ],
+        more_waiting=len(waiting) > 200,
         records=[
             PurgeRecord(
                 document_id=r[0],

@@ -430,7 +430,7 @@ async def request_purge(
     owns = found is not None and bool(found[0]) and can_read_content_by_role(ctx.role)
     if found is None or not (owns or can_manage_workspace(ctx.role)):
         raise not_found("document", audit=True)
-    await holds.require_free(db, document_id)
+    await holds.require_free(db, document_id, deleted_too=True)
     await db.execute(
         text(
             "UPDATE documents SET purge_requested_at = now()"

@@ -10,11 +10,13 @@ import os
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from atlas import holds
 from atlas.audit import audit_in
 from atlas.db.session import request_session
 from atlas.ingestion.runtime import Runtime
@@ -40,12 +42,16 @@ def _prefix(tenant_id: uuid.UUID, document_id: uuid.UUID) -> str:
     return f"{tenant_id}/{document_id}/"
 
 
+Outcome = Literal["waiting", "done", "stopped"]
+
+
 async def _remove(
     engine: AsyncEngine, rt: Runtime, tenant_id: uuid.UUID, document_id: uuid.UUID
 ) -> bool:
     """False when it can't be done yet: the document is held, or a worker is still on it."""
     async with request_session(engine, tenant_id=tenant_id) as db:
         one = {"d": document_id}
+        await holds.share(db)  # a workspace hold placed now waits until this has finished
         found = (
             await db.execute(
                 text(
@@ -85,6 +91,8 @@ async def _remove(
             await rt.store.delete(key)
         await db.execute(text("SELECT atlas_purge_answers(app_tenant(), :d)"), one)
         await certified.forget_document(db, document_id)
+        # Before the replacement link and this document's current file are cleared below.
+        await certified.retire_outdated_by(db, document_id)
         await reports.forget_document(db, document_id)
         for statement in (
             "DELETE FROM collection_documents WHERE document_id = :d",
@@ -156,8 +164,13 @@ async def _record(
 
 def _append(path: str, line: str) -> None:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "a", encoding="utf-8") as f:
-        f.write(line + "\n")
+    with open(path, "a+b") as f:
+        # A write that was cut short (a full disk) must not swallow the next line too.
+        if f.seek(0, os.SEEK_END):
+            f.seek(-1, os.SEEK_END)
+            if f.read(1) != b"\n":
+                f.write(b"\n")
+        f.write(line.encode() + b"\n")
         f.flush()
         os.fsync(f.fileno())
 
@@ -168,11 +181,12 @@ async def purge_one(
     tenant_id: uuid.UUID,
     document_id: uuid.UUID,
     ledger: str = "",
-) -> bool:
-    """Purge one deleted document and write what came of it. False if it had to wait."""
+) -> Outcome:
+    """Purge one deleted document and write what came of it. "stopped" means an error ended it."""
+    outcome: Outcome = "done"
     try:
         if not await _remove(engine, rt, tenant_id, document_id):
-            return False
+            return "waiting"
         problems = []
         if ledger:
             line = json.dumps(
@@ -192,9 +206,10 @@ async def purge_one(
     except Exception as exc:
         log.warning("purge_failed", document_id=str(document_id), exc_info=True)
         problem = f"stopped by {type(exc).__name__}"
+        outcome = "stopped"
     async with request_session(engine, tenant_id=tenant_id) as db:
         await _record(db, tenant_id, document_id, problem)
-    return True
+    return outcome
 
 
 async def purge_due(engine: AsyncEngine, rt: Runtime, ledger: str = "", limit: int = 20) -> int:
@@ -202,7 +217,10 @@ async def purge_due(engine: AsyncEngine, rt: Runtime, ledger: str = "", limit: i
         due = (await db.execute(text("SELECT * FROM atlas_due_purges(:n)"), {"n": limit})).all()
     done = 0
     for tenant_id, document_id in due:
-        done += await purge_one(engine, rt, tenant_id, document_id, ledger)
+        outcome = await purge_one(engine, rt, tenant_id, document_id, ledger)
+        done += outcome != "waiting"
+        if outcome == "stopped":
+            break  # probably a store that is down: don't hold up the loop waiting on it again
     return done
 
 

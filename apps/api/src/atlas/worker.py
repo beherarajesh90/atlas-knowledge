@@ -39,7 +39,7 @@ async def _ingest(tenant_id: str, job_id: str) -> str:
     from sqlalchemy.ext.asyncio import create_async_engine
     from sqlalchemy.pool import NullPool
 
-    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    engine = create_async_engine(settings.database_url, poolclass=NullPool, hide_parameters=True)
     try:
         return await process_job(engine, _runtime, uuid.UUID(tenant_id), uuid.UUID(job_id))
     finally:

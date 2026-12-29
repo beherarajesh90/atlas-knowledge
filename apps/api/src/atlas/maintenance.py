@@ -53,13 +53,15 @@ async def main(interval: float = 5.0) -> None:
         try:
             applied = await relay_outbox(engine, rt)
             resent = await recover_jobs(engine, rt)
-            purged = await purge.purge_due(engine, rt, settings.purge_ledger)
-            if applied or resent or purged:
-                log.info(
-                    "maintenance_tick", index_changes=applied, jobs_resent=resent, purged=purged
-                )
+            if applied or resent:
+                log.info("maintenance_tick", index_changes=applied, jobs_resent=resent)
         except Exception:
             log.warning("maintenance_error", exc_info=True)
+        try:  # on its own, so trouble with the index or the queue doesn't stop deletion
+            if purged := await purge.purge_due(engine, rt, settings.purge_ledger):
+                log.info("documents_purged", count=purged)
+        except Exception:
+            log.warning("purge_error", exc_info=True)
         await asyncio.sleep(interval)
 
 

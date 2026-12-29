@@ -894,6 +894,11 @@
       },
       "DeletionsOut": {
         "properties": {
+          "more_waiting": {
+            "default": false,
+            "title": "More Waiting",
+            "type": "boolean"
+          },
           "records": {
             "items": {
               "$ref": "#/components/schemas/PurgeRecord"
@@ -4061,6 +4066,10 @@
             "title": "Id",
             "type": "string"
           },
+          "own_hold": {
+            "title": "Own Hold",
+            "type": "boolean"
+          },
           "purge_from": {
             "anyOf": [
               {
@@ -4083,7 +4092,8 @@
           "title",
           "deleted_at",
           "purge_from",
-          "held"
+          "held",
+          "own_hold"
         ],
         "title": "WaitingDocument",
         "type": "object"

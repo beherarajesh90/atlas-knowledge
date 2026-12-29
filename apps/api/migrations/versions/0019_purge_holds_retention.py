@@ -27,6 +27,9 @@ ALTER TABLE documents
   ADD COLUMN held_at timestamptz,
   ADD COLUMN purge_requested_at timestamptz,
   ADD COLUMN purged_at timestamptz;
+-- Set when a purge replaced an answer's text with a note. It has no sources any more, which
+-- would otherwise make it look unverifiable and hide the note.
+ALTER TABLE messages ADD COLUMN removed_at timestamptz;
 -- Nothing deleted before this version is old enough to be purged on the day of the upgrade.
 UPDATE documents SET deleted_at = now() WHERE status = 'deleted';
 
@@ -83,7 +86,7 @@ BEGIN
     WHERE a.tenant_id = p_tenant AND a.document_id = p_document;
   DELETE FROM answer_sources a WHERE a.tenant_id = p_tenant AND a.message_id = ANY (used);
   UPDATE messages m SET content = '[Removed: a document behind this answer was deleted.]',
-      trace = NULL, certified_id = NULL
+      trace = NULL, certified_id = NULL, removed_at = now()
     WHERE m.tenant_id = p_tenant AND m.id = ANY (used);
   RETURN cardinality(used);
 END $$;
@@ -98,23 +101,34 @@ $$;
 -- A typed comment on an answer goes with its conversation; the rating itself stays. Feedback has
 -- no foreign key to messages, so nothing else would remove it.
 CREATE FUNCTION atlas_apply_retention() RETURNS int
-LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
-  WITH old AS (
-    SELECT c.tenant_id, c.id FROM conversations c
-    JOIN tenant_settings s ON s.tenant_id = c.tenant_id
-    WHERE s.retention_days > 0 AND s.held_at IS NULL
-      AND c.updated_at < now() - make_interval(days => s.retention_days)
-    FOR UPDATE OF c
-  ), comments AS (
-    UPDATE message_feedback f SET comment = NULL FROM messages m, old
-    WHERE m.tenant_id = old.tenant_id AND m.conversation_id = old.id
-      AND f.message_id = m.id AND f.comment IS NOT NULL
-  ), gone AS (
-    DELETE FROM conversations c USING old
-    WHERE c.tenant_id = old.tenant_id AND c.id = old.id RETURNING 1
-  )
-  SELECT count(*)::int FROM gone
-$$;
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  t uuid;
+  removed int;
+  total int := 0;
+BEGIN
+  FOR t IN SELECT tenant_id FROM tenant_settings WHERE retention_days > 0 ORDER BY tenant_id LOOP
+    -- A hold or a new retention period being saved right now is waited for, and then seen.
+    PERFORM pg_advisory_xact_lock_shared(hashtextextended('atlas-hold:' || t::text, 0));
+    WITH old AS (
+      SELECT c.tenant_id, c.id FROM conversations c
+      JOIN tenant_settings s ON s.tenant_id = c.tenant_id
+      WHERE s.tenant_id = t AND s.retention_days > 0 AND s.held_at IS NULL
+        AND c.updated_at < now() - make_interval(days => s.retention_days)
+      FOR UPDATE OF c
+    ), comments AS (
+      UPDATE message_feedback f SET comment = NULL FROM messages m, old
+      WHERE m.tenant_id = old.tenant_id AND m.conversation_id = old.id
+        AND f.message_id = m.id AND f.comment IS NOT NULL
+    ), gone AS (
+      DELETE FROM conversations c USING old
+      WHERE c.tenant_id = old.tenant_id AND c.id = old.id RETURNING 1
+    )
+    SELECT count(*) INTO removed FROM gone;
+    total := total + removed;
+  END LOOP;
+  RETURN total;
+END $$;
 
 REVOKE EXECUTE ON FUNCTION atlas_due_purges(int), atlas_may_purge(uuid, uuid),
   atlas_purge_answers(uuid, uuid), atlas_answers_using(uuid, uuid), atlas_apply_retention()

@@ -50,9 +50,10 @@ Git Bash on Windows rewrites paths that start with a slash. Run these with `expo
    ```
 4. Run `docker compose run --rm migrate`. It does nothing if the dump is current, and brings an older dump up to date.
 5. Restore the files if the volume was lost too (next section).
-6. Purge again what had been purged since the backup was taken: `docker compose run --rm --no-deps maintenance python -m atlas.purge_replay`. It reads the ledger on the `purge-ledger` volume, which a restore doesn't touch, and prints any document it left alone because of a legal hold. The maintenance service does the purging once it is started.
+6. Purge again what had been purged since the backup was taken: `docker compose run --rm --no-deps maintenance python -m atlas.purge_replay`. It reads the ledger on the `purge-ledger` volume, which a restore doesn't touch, and prints any document it left alone because of a legal hold.
 7. Rebuild the search index with a wipe. The index may describe documents or sharing that the restored database does not have, and only a wipe removes those entries. The API is still stopped, so use `run`: `docker compose run --rm --no-deps api python -m atlas.reindex --wipe`.
-8. Start the services again: `docker compose up -d`.
+8. Start the API alone, `docker compose up -d api`. Holds placed after the backup was taken are gone, and so are changes to the purge and retention settings. Put the holds back and check both settings before the next step: the maintenance service starts removing things as soon as it runs.
+9. Start everything else: `docker compose up -d`.
 
 ## Restore after losing the file store
 
@@ -60,6 +61,8 @@ Git Bash on Windows rewrites paths that start with a slash. Run these with `expo
 docker run --rm -v atlas_s3data:/data -v /path/to/backups/<timestamp>:/backup:ro alpine tar xzf /backup/s3data.tgz -C /data
 docker compose restart seaweedfs
 ```
+
+An older copy of the files brings back the files of documents purged since it was made, so purge those again: `docker compose run --rm --no-deps maintenance python -m atlas.purge_replay`.
 
 Then check it the way the drill does: read the files back and compare hashes (`infra/ops/verify-files.py`, fed `storage_key|content_hash` lines from `document_versions`), and reprocess one document.
 
@@ -80,7 +83,7 @@ If you change the embedding model, set a new `ATLAS_INDEX_NAME` first and then r
 
 Back up, then `docker compose up -d --build`. The database change runs by itself and there is no reindex.
 
-- Documents deleted before the upgrade count as deleted on the day you upgrade, so the first purge of them is 7 days later. Put a legal hold on anything that must stay, or raise the waiting time in Settings, before then. A deleted document isn't listed in Documents; the Deletion screen shows them.
+- Documents deleted before the upgrade count as deleted on the day you upgrade, so the first purge of them is 7 days later. Put a legal hold on anything that must stay, or raise the waiting time in Settings, before then. A deleted document isn't listed in Documents; the Deletion screen lists them, and an admin can hold each one there.
 - A new volume, `purge-ledger`, is created. Leave it out of backups.
 - After a purge, saved answers that used the document show a removal note.
 

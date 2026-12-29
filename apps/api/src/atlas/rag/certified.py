@@ -181,3 +181,21 @@ async def forget_document(db: AsyncSession, document_id: uuid.UUID) -> list[uuid
         {"d": document_id},
     )
     return list(gone.scalars())
+
+
+async def retire_outdated_by(db: AsyncSession, document_id: uuid.UUID) -> list[uuid.UUID]:
+    """A document about to be purged had replaced an older one. Answers certified from the older
+    one before the newer was deleted are out of date, and the link that says so is about to go."""
+    rows = await db.execute(
+        text(
+            "UPDATE certified_answers ca SET retired_at = now()"
+            " WHERE ca.tenant_id = app_tenant() AND ca.retired_at IS NULL AND EXISTS ("
+            f"SELECT 1 FROM {_SOURCE_DOCUMENTS}"
+            " JOIN documents newer ON newer.id = d.replaced_by AND newer.tenant_id = d.tenant_id"
+            " WHERE cs.certified_id = ca.id AND newer.id = :d"
+            " AND newer.current_version_id IS NOT NULL AND ca.created_at < newer.deleted_at)"
+            " RETURNING ca.id"
+        ),
+        {"d": document_id},
+    )
+    return [r[0] for r in rows]

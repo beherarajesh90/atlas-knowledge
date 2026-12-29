@@ -62,6 +62,7 @@ class MessageView:
     trace: list[dict[str, Any]] = field(default_factory=list)  # empty when withheld
     scope: dict[str, Any] | None = None  # what a question was limited to, as ids
     certified_id: uuid.UUID | None = None  # set when this answer was a certified one
+    removed: bool = False  # a purge replaced the text with a note
 
 
 async def load_messages(
@@ -70,7 +71,8 @@ async def load_messages(
     rows = (
         await db.execute(
             text(
-                "SELECT id, role, content, status, created_at, mode, trace, scope, certified_id"
+                "SELECT id, role, content, status, created_at, mode, trace, scope, certified_id,"
+                " removed_at IS NOT NULL"
                 " FROM messages WHERE conversation_id = :c ORDER BY seq"
             ),
             {"c": conversation_id},
@@ -87,6 +89,7 @@ async def load_messages(
             trace=r[6] or [],
             scope=r[7],
             certified_id=r[8],
+            removed=bool(r[9]),
         )
         for r in rows
     ]
@@ -132,7 +135,7 @@ async def load_messages(
             continue
         entries = by_message.get(m.id, [])
         # An answer with text but no recorded sources cannot be checked, so it is not shown.
-        unverifiable = m.status in ("complete", "ungrounded") and not entries
+        unverifiable = m.status in ("complete", "ungrounded") and not entries and not m.removed
         if not content_ok or unverifiable or any(not ok for _, ok, _ in entries):
             m.withheld = True
             m.content = WITHHELD_TEXT
@@ -169,7 +172,11 @@ def history_for_model(
             if skip_certified and m.certified_id is not None:
                 pending = None  # asked for the model's own answer, so it isn't shown this one
                 continue
-            if not m.withheld and m.status in ("complete", "abstained", "ungrounded"):
+            if (
+                not m.withheld
+                and not m.removed
+                and m.status in ("complete", "abstained", "ungrounded")
+            ):
                 turns.append((pending, _CITATION.sub("", m.content).strip(), m.refs))
             pending = None
     out: list[ChatMessage] = []

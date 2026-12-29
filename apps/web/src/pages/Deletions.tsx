@@ -24,6 +24,10 @@ export function DeletionsPage() {
       void qc.invalidateQueries({ queryKey: ["deletions"] });
     },
   });
+  const hold = useMutation({
+    mutationFn: ({ id, held }: { id: string; held: boolean }) => api<void>(`/documents/${id}/hold`, { method: "PUT", body: { held } }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ["deletions"] }),
+  });
   if (!allowed) return <PermissionDenied what="deleted documents" />;
   return (
     <>
@@ -37,6 +41,7 @@ export function DeletionsPage() {
         <>
           <h2>Waiting to be purged</h2>
           {purge.isError ? <Banner tone="danger">{errorText(purge.error)}</Banner> : null}
+          {hold.isError ? <Banner tone="danger">{errorText(hold.error)}</Banner> : null}
           {q.data.waiting.length === 0 ? <EmptyState title="Nothing is waiting">No deleted document still has its text.</EmptyState> : (
             <div className="table-wrap">
               <table>
@@ -61,6 +66,15 @@ export function DeletionsPage() {
                             <Button variant="ghost" aria-label={`Purge now: ${d.title}`} onClick={() => setConfirm(d.id)}>Purge now</Button>
                           )
                         ) : null}
+                        {role === "admin" ? (
+                          <Button
+                            variant="ghost"
+                            aria-label={`${d.own_hold ? "Lift the legal hold" : "Put on legal hold"}: ${d.title}`}
+                            onClick={() => hold.mutate({ id: d.id, held: !d.own_hold })}
+                          >
+                            {d.own_hold ? "Lift hold" : "Hold"}
+                          </Button>
+                        ) : null}
                       </td>
                     </tr>
                   ))}
@@ -68,6 +82,7 @@ export function DeletionsPage() {
               </table>
             </div>
           )}
+          {q.data.more_waiting ? <p className="muted small">Only the 200 deleted longest ago are listed.</p> : null}
           <h2>Purged</h2>
           {q.data.records.length === 0 ? <EmptyState title="Nothing has been purged yet">Records appear here after the first purge.</EmptyState> : (
             <div className="table-wrap">

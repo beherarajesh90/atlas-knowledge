@@ -106,7 +106,7 @@ async def _add_version(
     source_url: str | None = None,
 ) -> UploadOut:
     # Also keeps a delete or a hold from slipping in between this check and the new version.
-    await holds.require_free(db, document_id)
+    await holds.require_free(db, document_id, adding_a_file=True)
     digest = hashlib.sha256(data).hexdigest()
     dup = (
         await db.execute(

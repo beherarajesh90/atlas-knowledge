@@ -3,6 +3,7 @@ stops."""
 
 # ruff: noqa: F811
 
+import asyncio
 import json
 import uuid
 
@@ -13,7 +14,7 @@ from sqlalchemy import text
 from atlas import purge, purge_replay
 from atlas.db.session import request_session
 from test_answers import QUESTION, ask, doc_ready, org  # noqa: F401  (org is a fixture)
-from test_ingestion_api import upload
+from test_ingestion_api import ingest, upload
 
 
 @pytest.fixture
@@ -289,7 +290,87 @@ async def test_a_restored_backup_is_purged_again(
     assert sql(db_admin_dsn, "SELECT status, title FROM documents") == [
         ("deleted", "Deleted document")
     ]
-    assert await purge_replay.replay(engine, [line]) == (0, [])
+
+    # Only the file store restored: the database already counts the document as purged.
+    runtime.store.objects[f"{shop['tenant']}/{shop['doc']}/back/original"] = b"old text"
+    assert await purge_replay.replay(engine, [line]) == (1, [])
+    assert await run(engine, runtime) == 1
+    assert runtime.store.objects == {}
+
+
+@pytest.mark.parametrize("by", ["document", "workspace"])
+async def test_a_replay_leaves_a_held_document_as_it_is(shop, engine, db_admin_dsn, by) -> None:  # type: ignore[no-untyped-def]
+    line = json.dumps({"tenant_id": str(shop["tenant"]), "document_id": shop["doc"]})
+    if by == "document":
+        assert (await hold(shop)).status_code == 204
+    else:
+        await settings(shop, held=True)
+    assert await purge_replay.replay(engine, [line]) == (0, [shop["doc"]])
+    assert sql(db_admin_dsn, "SELECT status, deleted_at FROM documents") == [("active", None)]
+
+
+async def test_a_cut_off_ledger_line_does_not_stop_a_replay(shop, engine, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    ledger = tmp_path / "purged.jsonl"
+    ledger.write_text('{"tenant_id": "0b', "utf-8")  # a write that ran out of disk
+    good = json.dumps({"tenant_id": str(shop["tenant"]), "document_id": shop["doc"]})
+    purge._append(str(ledger), good)
+    lines = ledger.read_text("utf-8").splitlines()
+    assert purge_replay.entries(lines)[1] == 1
+    assert await purge_replay.replay(engine, lines) == (1, [])
+
+
+async def test_a_workspace_hold_still_lets_new_documents_in(shop) -> None:  # type: ignore[no-untyped-def]
+    t = shop["tenant"]
+    await settings(shop, held=True)
+    new = await upload(shop["kim"], t, name="new.md", data=b"# New\n\nPage.\n", title="New")
+    assert new.status_code == 202, new.text
+    path = f"/documents/{shop['doc']}/versions"
+    r = await shop["kim"].call("POST", path, t, files={"file": ("v2.md", b"# V2\n\nText.\n")})
+    assert r.status_code == 409 and r.json()["code"] == "on_hold"
+
+
+async def test_a_queued_file_waits_while_a_workspace_hold_keeps_what_it_replaces(  # type: ignore[no-untyped-def]
+    shop, engine, runtime, db_admin_dsn
+) -> None:
+    t = shop["tenant"]
+    path = f"/documents/{shop['doc']}/versions"
+    v2 = await shop["kim"].call(
+        "POST", path, t, files={"file": ("v2.md", b"# V2\n\nForty days of leave.\n")}
+    )
+    assert v2.status_code == 202, v2.text
+    passages = "SELECT id FROM chunks ORDER BY id"
+    before = sql(db_admin_dsn, passages)
+    await settings(shop, held=True)
+    for _ in range(4):  # more often than a failing job is tried
+        assert await ingest(engine, runtime, t, v2.json()) == "waiting"
+    assert sql(db_admin_dsn, passages) == before
+    row = sql(db_admin_dsn, "SELECT status, attempt_count FROM ingestion_jobs ORDER BY created_at")
+    assert row[-1] == ("queued", 0)
+    await settings(shop, held=False)
+    assert await ingest(engine, runtime, t, v2.json()) == "succeeded"
+    assert sql(db_admin_dsn, passages) != before
+
+
+async def test_placing_a_workspace_hold_waits_for_a_purge_in_progress(shop, db_admin_dsn) -> None:  # type: ignore[no-untyped-def]
+    key = "hashtextextended('atlas-hold:' || %s::text, 0)"
+    with psycopg.connect(db_admin_dsn) as busy:  # as a purge holds it while it deletes files
+        busy.execute(f"SELECT pg_advisory_xact_lock_shared({key})", (str(shop["tenant"]),))
+        placing = asyncio.create_task(settings(shop, held=True))
+        await asyncio.sleep(0.5)
+        assert not placing.done()
+        busy.commit()
+        assert (await asyncio.wait_for(placing, 10))["held"] is True
+
+
+async def test_the_removal_note_is_what_the_reader_sees(shop, engine, runtime) -> None:  # type: ignore[no-untyped-def]
+    t = shop["tenant"]
+    answer = (await ask(shop["emma"], t)).json()
+    assert (await delete(shop, purge_now=True)).status_code == 204
+    assert await run(engine, runtime) == 1
+    path = f"/conversations/{answer['conversation_id']}"
+    messages = (await shop["emma"].call("GET", path, t)).json()["messages"]
+    assert messages[-1]["content"] == "[Removed: a document behind this answer was deleted.]"
+    assert messages[-1]["sources"] == []
 
 
 async def test_a_web_address_is_logged_by_host_only() -> None:

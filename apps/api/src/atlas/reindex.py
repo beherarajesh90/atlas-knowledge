@@ -89,6 +89,17 @@ async def reindex_document(
             )
         ]
     )
+    # A delete or a purge may have finished while this was embedding.
+    async with request_session(engine, tenant_id=tenant_id) as db:
+        status = (
+            await db.execute(
+                text("SELECT status FROM documents WHERE id = :d AND tenant_id = app_tenant()"),
+                {"d": document_id},
+            )
+        ).scalar_one_or_none()
+    if status in (None, "deleted"):
+        await rt.index.delete_document(tenant_id, document_id)
+        return 0
     return len(rows)
 
 

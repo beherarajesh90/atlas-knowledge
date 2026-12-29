@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
+from atlas import purge
 from atlas.ingestion.pipeline import relay_outbox
 from atlas.rag import service
 from helpers import add_member, make_workspace
@@ -309,6 +310,26 @@ async def test_an_answer_certified_after_the_replacement_was_deleted_is_served( 
     fresh = await certified(leave)
     assert fresh["needs_review"] == [] and fresh["id"] != before["id"]
     assert (await ask(leave, "emma"))["certified"] is not None
+
+
+async def test_purging_the_replacement_does_not_bring_the_old_answer_back(  # type: ignore[no-untyped-def]
+    leave, engine, runtime
+) -> None:
+    await certified(leave)
+    newer = await doc_ready(
+        engine, runtime, leave, data=INDIA, title="India leave 2", share_with=leave["emma"]
+    )
+    path = f"/documents/{leave['doc']}/freshness"
+    r = await leave["kim"].call(
+        "PATCH", path, leave["tenant"], json={"replaced_by": newer["document_id"]}
+    )
+    assert r.status_code == 200, r.text
+    gone = f"/documents/{newer['document_id']}?purge=true"
+    assert (await leave["kim"].call("DELETE", gone, leave["tenant"])).status_code == 204
+    assert await purge.purge_due(engine, runtime, "") == 1
+    assert (await ask(leave, "emma"))["certified"] is None
+    listed = (await leave["kim"].call("GET", "/certified-answers", leave["tenant"])).json()
+    assert listed == [] or listed.get("items") == []
 
 
 async def test_not_for_follow_ups_research_or_a_scope_without_its_sources(leave) -> None:  # type: ignore[no-untyped-def]

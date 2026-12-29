@@ -33,7 +33,8 @@ export interface Doc {
   held: boolean;
 }
 export interface Deletions {
-  waiting: { id: string; title: string; deleted_at: string | null; purge_from: string | null; held: boolean }[];
+  waiting: { id: string; title: string; deleted_at: string | null; purge_from: string | null; held: boolean; own_hold: boolean }[];
+  more_waiting: boolean;
   records: { document_id: string; deleted_at: string | null; tried_at: string; checked: boolean; problem: string | null; attempts: number }[];
 }
 export interface Version {

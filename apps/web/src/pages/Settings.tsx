@@ -61,8 +61,9 @@ export function SettingsPage() {
           allow_api_keys: keys === q.data?.allow_api_keys ? undefined : keys,
           retry_refusals: retry === q.data?.retry_refusals ? undefined : retry,
           held: held === q.data?.held ? undefined : held,
-          purge_after_days: Number(purgeAfter),
-          retention_days: Number(retention),
+          // Only when changed here: a page left open must not bring back an old retention period.
+          purge_after_days: Number(purgeAfter) === q.data?.purge_after_days ? undefined : Number(purgeAfter),
+          retention_days: Number(retention) === q.data?.retention_days ? undefined : Number(retention),
           research_enabled: research,
           // Hidden while research is off, so whatever was left in them isn't sent.
           ...(research
