@@ -14,7 +14,11 @@ Saved answers that used the document are replaced with a removal note, in everyo
 
 What people typed themselves (questions, comments, conversation names) isn't removed by a purge. Workspace retention removes conversations nobody has used for a set number of days, and it is off until an admin sets it.
 
-A legal hold on a document blocks deleting it, giving it a new version, reprocessing and purging it. A hold on the workspace does that for every document and also stops retention and people deleting their own conversations; new documents can still be added, since they replace nothing. A file already queued when a hold arrives waits if processing it would replace passages. A document with a file still being processed can't be put on hold.\n\nEverything that destroys takes a shared lock for the workspace first, and saving the settings takes it exclusively, so a hold is either seen by a purge or waits for it to finish.\n\nPurging a document that had replaced an older one also withdraws answers certified from the older one before the deletion. The link that marked them out of date goes with the purge, and without this they would be served again as verified.
+A legal hold on a document blocks deleting it, giving it a new version, reprocessing and purging it. A hold on the workspace does that for every document and also stops retention and people deleting their own conversations; new documents can still be added, since they replace nothing. A hold can be placed at any time: a file already queued or being processed waits if finishing it would replace the current passages.
+
+Everything that destroys takes a shared lock for the workspace first, and saving the settings takes it exclusively, so a hold is either seen by a purge or waits for it to finish.
+
+Purging a document that had replaced an older one also withdraws answers certified from the older one before the deletion. The link that marked them out of date goes with the purge, and without this they would be served again as verified.
 
 Each purge is noted in a ledger on its own volume, which backups leave out. After restoring a backup, `python -m atlas.purge_replay` marks every document in it to be purged again, including ones the database already counts as purged, because restoring only the file store brings their files back.
 

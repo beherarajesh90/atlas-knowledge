@@ -92,7 +92,15 @@ async def _remove(
         await db.execute(text("SELECT atlas_purge_answers(app_tenant(), :d)"), one)
         await certified.forget_document(db, document_id)
         # Before the replacement link and this document's current file are cleared below.
-        await certified.retire_outdated_by(db, document_id)
+        for retired in await certified.retire_outdated_by(db, document_id):
+            await audit_in(
+                db,
+                tenant_id=tenant_id,
+                actor_id=None,
+                action="certified.withdraw",
+                resource_type="certified_answer",
+                resource_id=str(retired),
+            )
         await reports.forget_document(db, document_id)
         for statement in (
             "DELETE FROM collection_documents WHERE document_id = :d",

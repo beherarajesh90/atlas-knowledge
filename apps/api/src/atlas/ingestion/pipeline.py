@@ -374,7 +374,8 @@ async def _run(
 
     await _renew(engine, tenant_id, job_id, attempt)
     async with request_session(engine, tenant_id=tenant_id) as db:
-        await holds.share(db)  # before the row lock the next statements take
+        # Asked before the current file changes below: it is what a hold keeps.
+        await _not_held(db, document_id)
         await db.execute(
             text(
                 "UPDATE document_versions SET status = 'ready', parser_version = :p,"
@@ -403,15 +404,6 @@ async def _run(
                 {"d": document_id},
             )
         ).scalar_one()
-        older = await db.execute(
-            text(
-                "SELECT 1 FROM chunks WHERE document_id = :d AND version_id <> :c"
-                " AND tenant_id = app_tenant() LIMIT 1"
-            ),
-            {"d": document_id, "c": current},
-        )
-        if older.first() is not None:
-            await _not_held(db, document_id)
         await db.execute(
             text(
                 "DELETE FROM chunks WHERE document_id = :d AND version_id <> :c"

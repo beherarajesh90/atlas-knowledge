@@ -351,6 +351,37 @@ async def test_a_queued_file_waits_while_a_workspace_hold_keeps_what_it_replaces
     assert sql(db_admin_dsn, passages) != before
 
 
+async def test_a_first_file_that_is_retried_is_not_stopped_by_a_workspace_hold(  # type: ignore[no-untyped-def]
+    shop, engine, runtime, monkeypatch
+) -> None:
+    t = shop["tenant"]
+    await settings(shop, held=True)
+    new = await upload(shop["kim"], t, name="n.md", data=b"# N\n\nPage.\n", title="N")
+
+    async def down(*a: object) -> None:
+        raise OSError("search is down")
+
+    monkeypatch.setattr(runtime.index, "upsert", down)  # after the passages were saved
+    assert await ingest(engine, runtime, t, new.json()) == "retry"
+    monkeypatch.undo()
+    assert await ingest(engine, runtime, t, new.json()) == "succeeded"
+
+
+async def test_a_document_hold_can_be_placed_while_its_file_waits(  # type: ignore[no-untyped-def]
+    shop, engine, runtime, db_admin_dsn
+) -> None:
+    t = shop["tenant"]
+    path = f"/documents/{shop['doc']}/versions"
+    v2 = await shop["kim"].call("POST", path, t, files={"file": ("v2.md", b"# V2\n\nNew.\n")})
+    await settings(shop, held=True)
+    assert await ingest(engine, runtime, t, v2.json()) == "waiting"
+    before = sql(db_admin_dsn, "SELECT id FROM chunks ORDER BY id")
+    assert (await hold(shop)).status_code == 204
+    await settings(shop, held=False)  # the document's own hold still keeps its passages
+    assert await ingest(engine, runtime, t, v2.json()) == "waiting"
+    assert sql(db_admin_dsn, "SELECT id FROM chunks ORDER BY id") == before
+
+
 async def test_placing_a_workspace_hold_waits_for_a_purge_in_progress(shop, db_admin_dsn) -> None:  # type: ignore[no-untyped-def]
     key = "hashtextextended('atlas-hold:' || %s::text, 0)"
     with psycopg.connect(db_admin_dsn) as busy:  # as a purge holds it while it deletes files

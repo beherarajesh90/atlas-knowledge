@@ -79,14 +79,16 @@ async def require_free(
 
 
 async def blocks_replacing(db: AsyncSession, document_id: uuid.UUID) -> bool:
-    """For a worker: whether processing now would replace passages that a hold keeps."""
+    """For a worker: whether processing now would replace passages that a hold keeps. Only the
+    current file's passages count: a first file that fails and is retried replaces nothing."""
     await share(db)
     found = (
         await db.execute(
             text(
                 "SELECT (d.held_at IS NOT NULL OR EXISTS (SELECT 1 FROM tenant_settings s"
                 " WHERE s.tenant_id = d.tenant_id AND s.held_at IS NOT NULL))"
-                " AND EXISTS (SELECT 1 FROM chunks c WHERE c.document_id = d.id)"
+                " AND EXISTS (SELECT 1 FROM chunks c WHERE c.document_id = d.id"
+                " AND c.version_id = d.current_version_id)"
                 " FROM documents d WHERE d.id = :d AND d.tenant_id = app_tenant()"
                 " FOR NO KEY UPDATE OF d"
             ),

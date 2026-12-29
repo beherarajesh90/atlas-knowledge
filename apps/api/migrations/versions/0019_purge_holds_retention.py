@@ -144,6 +144,7 @@ DROP FUNCTION atlas_purge_answers(uuid, uuid);
 DROP FUNCTION atlas_may_purge(uuid, uuid);
 DROP FUNCTION atlas_due_purges(int);
 DROP TABLE purge_records;
+ALTER TABLE messages DROP COLUMN removed_at;
 ALTER TABLE documents DROP COLUMN held_at, DROP COLUMN purge_requested_at, DROP COLUMN purged_at;
 ALTER TABLE tenant_settings DROP COLUMN purge_after_days, DROP COLUMN retention_days,
   DROP COLUMN held_at;

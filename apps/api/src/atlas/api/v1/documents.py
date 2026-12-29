@@ -474,23 +474,6 @@ async def set_hold(
     ).first()
     if found is None:
         raise not_found("document")
-    if body.held:
-        busy = (
-            await db.execute(
-                text(
-                    "SELECT 1 FROM ingestion_jobs WHERE document_id = :i"
-                    " AND tenant_id = app_tenant() AND status IN ('queued', 'running')"
-                ),
-                {"i": document_id},
-            )
-        ).first()
-        if busy is not None:  # the job would replace the passages the hold is meant to keep
-            raise ProblemError(
-                409,
-                "still_processing",
-                "Still processing",
-                "A file of this document is being processed. Try again when it has finished.",
-            )
     await db.execute(
         text(
             "UPDATE documents SET held_at = CASE WHEN :held THEN coalesce(held_at, now()) END"
