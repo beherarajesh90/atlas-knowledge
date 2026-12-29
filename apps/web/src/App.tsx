@@ -16,6 +16,7 @@ import { IngestionPage } from "./pages/Ingestion";
 import { PeoplePage } from "./pages/People";
 import { QualityPage } from "./pages/Quality";
 import { SettingsPage } from "./pages/Settings";
+import { SourcesPage } from "./pages/Sources";
 import { UsagePage } from "./pages/Usage";
 import { SearchPage } from "./pages/Search";
 import { SignIn } from "./pages/SignIn";
@@ -59,6 +60,7 @@ function WorkspaceRoutes() {
       <Route path="/quality" element={<QualityPage />} />
       <Route path="/usage" element={<UsagePage />} />
       <Route path="/settings" element={<SettingsPage />} />
+      <Route path="/sources" element={<SourcesPage />} />
       <Route path="*" element={<Navigate to="/documents" replace />} />
     </Routes>
   );

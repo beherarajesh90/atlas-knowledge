@@ -153,10 +153,16 @@ jobs:
       - name: Seed the demo workspace and store two evaluation runs
         run: |
           pip install -r apps/api/requirements.lock && pip install -e apps/api --no-deps
-          python apps/api/scripts_seed_demo.py
+          python apps/api/scripts_seed_demo.py | tee seed.log
           python -m atlas.evaluation.answer_run --dataset evals/datasets/v3 --publish \
             evals/results/v3-answers-qwen3.5-4b-gate075.json \
             evals/results/v3-answers-qwen3-30b-a3b-run3.json
+      - name: Add the demo folder as a source of that workspace
+        run: |
+          ws=$(grep -oP 'Seeded workspace \K[0-9a-f-]+' seed.log)
+          echo "ATLAS_CONNECTORS=[{\"name\":\"handbook\",\"path\":\"/sources/handbook\",\"workspace\":\"$ws\"}]" >> .env
+          echo "ATLAS_CONNECTOR_INTERVAL_SECONDS=10" >> .env
+          docker compose up -d maintenance
       - uses: actions/setup-node@v4
         with:
           node-version: 22

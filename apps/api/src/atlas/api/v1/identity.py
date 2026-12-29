@@ -161,7 +161,10 @@ async def _active_admin_count(db: AsyncSession) -> int:
 async def _require_no_active_documents(db: AsyncSession, user_id: uuid.UUID) -> None:
     owned = (
         await db.execute(
-            text("SELECT count(*) FROM documents WHERE owner_id = :u AND status <> 'deleted'"),
+            text(
+                "SELECT count(*) FROM documents WHERE owner_id = :u AND status <> 'deleted'"
+                " AND source_type <> 'connector'"
+            ),
             {"u": user_id},
         )
     ).scalar_one()
@@ -298,7 +301,8 @@ async def remove_member(
     await db.execute(
         text(
             "UPDATE documents SET owner_id = :admin WHERE owner_id = :u"
-            " AND tenant_id = app_tenant() AND status = 'deleted'"
+            " AND tenant_id = app_tenant()"
+            " AND (status = 'deleted' OR source_type = 'connector')"
         ),
         {"admin": ctx.user_id, "u": user_id},
     )

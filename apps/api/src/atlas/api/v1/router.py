@@ -9,6 +9,7 @@ from atlas.api.v1 import (
     audit,
     certified,
     collections,
+    connectors,
     directory,
     documents,
     feedback_loop,
@@ -36,3 +37,4 @@ router.include_router(viewer.router)
 router.include_router(certified.router)
 router.include_router(feedback_loop.router)
 router.include_router(api_keys.router)
+router.include_router(connectors.router)

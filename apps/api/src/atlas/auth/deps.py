@@ -96,6 +96,20 @@ async def get_identity(
         ).scalar_one()
         if status != "active":
             raise _unauthorized()
+        # Synced permissions name people by address, so only a verified one counts. An older
+        # token can't bring back what a newer one took away.
+        await session.execute(
+            text(
+                "UPDATE users SET verified_email = CAST(:e AS text), verified_email_at = :at"
+                " WHERE id = app_user() AND (verified_email_at IS NULL OR verified_email_at <= :at)"
+                " AND (verified_email_at IS DISTINCT FROM :at"
+                " OR verified_email IS DISTINCT FROM CAST(:e AS text))"
+            ),
+            {
+                "e": claims.email.lower() if claims.email_verified else None,
+                "at": claims.issued_at,
+            },
+        )
         # Invitations attach only to an email the IdP has verified.
         if claims.email_verified:
             await session.execute(text("SELECT atlas_claim_invites(:e)"), {"e": claims.email})

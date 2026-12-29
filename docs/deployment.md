@@ -21,6 +21,8 @@ Version 0.2.2 ships a development stack (`docker-compose.yml`). It has been run 
 - Run `docker compose run --rm migrate` on every upgrade, after a backup (`docs/runbooks/backup-restore-and-reindex.md`), and run the restore drill once against your real backup location.
 - Set `ATLAS_STORAGE_ENCRYPTION_KEY` before real files arrive, and keep the key apart from the backups. Consider the ClamAV scanner (`--profile clamav`, `ATLAS_CLAMAV_ADDRESS`).
 - To use your provider's groups, have it send a `groups` claim in access tokens, plus `groups_listed: true` if it leaves the claim out for someone in no groups. Send names that are unique, such as full paths (`sales/emea`): two groups with the same name can't be told apart. Any workspace admin can link a group and so see which of their members are in it; set `ATLAS_GROUP_LINK_WORKSPACES` to the workspaces that should be able to.
+- Connectors read only `ATLAS_SOURCES_DIR`, mounted read only into the maintenance service.
+- Upgrading to 0.9.0: one database change. See the runbook.
 - Upgrading to 0.8.0: see the runbook, because Keycloak is recreated.
 - Upgrading to 0.7.1: one database change. See "Upgrading to 0.7.1" in the runbook.
 - Upgrading to 0.7.0: one database change and a new volume. See "Upgrading to 0.7.0" in the runbook.

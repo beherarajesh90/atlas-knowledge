@@ -442,6 +442,7 @@ function Sharing({ doc, onDeleted, onChanged, collectionNames }: { doc: Doc; onD
   // Only people who can change sharing ask for it. Asking anyway would be refused and logged as
   // a denied access attempt.
   const canManage = doc.can_manage || role === "admin";
+  const synced = doc.source_type === "connector";
   const acl = useQuery({
     queryKey: ["acl", doc.id],
     queryFn: () => api<Grant[]>(`/documents/${doc.id}/acl`),
@@ -491,7 +492,7 @@ function Sharing({ doc, onDeleted, onChanged, collectionNames }: { doc: Doc; onD
 
   if (!canManage) {
     return (
-      <p className="locked"><Lock size={14} aria-hidden="true" /> You can read this document. Only its owner and people with manage access can see or change who else can.</p>
+      <p className="locked"><Lock size={14} aria-hidden="true" /> You can read this document. {synced ? "It's synced from a source, which decides who else can." : "Only its owner and people with manage access can see or change who else can."}</p>
     );
   }
   if (acl.isPending) return <SkeletonRows rows={3} cols={2} />;
@@ -509,58 +510,65 @@ function Sharing({ doc, onDeleted, onChanged, collectionNames }: { doc: Doc; onD
 
   return (
     <>
-      <section aria-labelledby="share-h">
-        <h3 id="share-h">Sharing</h3>
-        <p className="muted small">
-          {role === "admin"
-            ? "Only the owner and the people below can read this. You can change who that is, but you can't read it unless you add yourself here, which is recorded in the audit log."
-            : "Only the owner and the people below can read this. Admins don't get access through their role."}
-        </p>
-        {draft.length === 0 ? <p className="muted">Not shared with anyone else yet.</p> : (
-          <ul className="plain-list">
-            {draft.map((g) => (
-              <li key={key(g)} className="row">
-                <span>{label(g)}</span>
-                <span className="row-tools">
-                  <label className="sr-only" htmlFor={`perm-${key(g)}`}>Permission for {label(g)}</label>
-                  <select
-                    id={`perm-${key(g)}`}
-                    value={g.permission}
-                    onChange={(e) => setDraft(draft.map((x) => (x === g ? { ...x, permission: e.target.value as Permission } : x)))}
-                    disabled={g.principal_type === "workspace"}
-                  >
-                    <option value="read">Can read</option>
-                    {g.principal_type !== "workspace" ? <option value="manage">Can manage</option> : null}
-                  </select>
-                  <Button variant="ghost" onClick={() => setDraft(draft.filter((x) => x !== g))} aria-label={`Stop sharing with ${label(g)}`}>Remove</Button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <AddGrant directory={directory.data} taken={now} onAdd={(g) => setDraft([...draft, g])} directoryError={directory.isError} />
-        {dirty ? (
-          <div className="review" role="status">
-            <strong>Review changes</strong>
-            {added.length > 0 ? <p>Adds: {added.map((g) => label(g)).join(", ")}</p> : null}
-            {removed.length > 0 ? <p>Removes: {removed.map((g) => label(g)).join(", ")}</p> : null}
-            {removedHint ? <p className="muted small">{removedHint}</p> : null}
-            {added.length > 0 && collectionNames?.length !== 0 ? (
-              <p className="muted small">
-                {collectionNames
-                  ? `People you add will see that this is in ${collectionNames.join(", ")}.`
-                  : "People you add will also see the names of any collections this is in."}
-              </p>
-            ) : null}
-            <div className="review-actions">
-              <Button variant="primary" busy={save.isPending} onClick={() => save.mutate()}>Save sharing</Button>
-              <Button variant="ghost" onClick={() => setDraft(acl.data)}>Discard</Button>
+      {synced ? (
+        <section aria-labelledby="share-h">
+          <h3 id="share-h">Sharing</h3>
+          <p className="muted small">This document is synced from a source, which decides who can read it. Change it there.</p>
+        </section>
+      ) : (
+        <section aria-labelledby="share-h">
+          <h3 id="share-h">Sharing</h3>
+          <p className="muted small">
+            {role === "admin"
+              ? "Only the owner and the people below can read this. You can change who that is, but you can't read it unless you add yourself here, which is recorded in the audit log."
+              : "Only the owner and the people below can read this. Admins don't get access through their role."}
+          </p>
+          {draft.length === 0 ? <p className="muted">Not shared with anyone else yet.</p> : (
+            <ul className="plain-list">
+              {draft.map((g) => (
+                <li key={key(g)} className="row">
+                  <span>{label(g)}</span>
+                  <span className="row-tools">
+                    <label className="sr-only" htmlFor={`perm-${key(g)}`}>Permission for {label(g)}</label>
+                    <select
+                      id={`perm-${key(g)}`}
+                      value={g.permission}
+                      onChange={(e) => setDraft(draft.map((x) => (x === g ? { ...x, permission: e.target.value as Permission } : x)))}
+                      disabled={g.principal_type === "workspace"}
+                    >
+                      <option value="read">Can read</option>
+                      {g.principal_type !== "workspace" ? <option value="manage">Can manage</option> : null}
+                    </select>
+                    <Button variant="ghost" onClick={() => setDraft(draft.filter((x) => x !== g))} aria-label={`Stop sharing with ${label(g)}`}>Remove</Button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <AddGrant directory={directory.data} taken={now} onAdd={(g) => setDraft([...draft, g])} directoryError={directory.isError} />
+          {dirty ? (
+            <div className="review" role="status">
+              <strong>Review changes</strong>
+              {added.length > 0 ? <p>Adds: {added.map((g) => label(g)).join(", ")}</p> : null}
+              {removed.length > 0 ? <p>Removes: {removed.map((g) => label(g)).join(", ")}</p> : null}
+              {removedHint ? <p className="muted small">{removedHint}</p> : null}
+              {added.length > 0 && collectionNames?.length !== 0 ? (
+                <p className="muted small">
+                  {collectionNames
+                    ? `People you add will see that this is in ${collectionNames.join(", ")}.`
+                    : "People you add will also see the names of any collections this is in."}
+                </p>
+              ) : null}
+              <div className="review-actions">
+                <Button variant="primary" busy={save.isPending} onClick={() => save.mutate()}>Save sharing</Button>
+                <Button variant="ghost" onClick={() => setDraft(acl.data)}>Discard</Button>
+              </div>
             </div>
-          </div>
-        ) : null}
-        {save.isError ? <Banner tone="danger">{errorText(save.error)}</Banner> : null}
-        {save.isSuccess && !dirty ? <Banner tone="success">Sharing saved.</Banner> : null}
-      </section>
+          ) : null}
+          {save.isError ? <Banner tone="danger">{errorText(save.error)}</Banner> : null}
+          {save.isSuccess && !dirty ? <Banner tone="success">Sharing saved.</Banner> : null}
+        </section>
+      )}
 
       <section aria-labelledby="who-h">
         <h3 id="who-h">Who can read this now</h3>

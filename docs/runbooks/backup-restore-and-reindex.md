@@ -79,6 +79,10 @@ On 2026-12-23 a wipe and rebuild of the live index took 6 seconds for 48 documen
 
 If you change the embedding model, set a new `ATLAS_INDEX_NAME` first and then rebuild. An index holds vectors from one model, and the API refuses to start using one built by another. The old index can be deleted once the new one is serving.
 
+## Upgrading to 0.9.0
+
+Back up, then `docker compose up -d --build`. One database change, no reindex. Nothing syncs until `ATLAS_CONNECTORS` is set. Synced permissions match only people who have signed in since the upgrade. Synced documents are in the database backup; their source folder is yours to back up.
+
 ## Upgrading to 0.8.0
 
 Back up, then `docker compose up -d --build`. One database change, no reindex.

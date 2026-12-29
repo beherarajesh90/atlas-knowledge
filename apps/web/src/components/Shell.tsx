@@ -1,4 +1,4 @@
-import { BadgeCheck, KeyRound, BarChart3, Cog, FileText, ListChecks, LogOut, MessageSquare, Search, Settings, ShieldCheck, Trash2, UserRound, Users } from "lucide-react";
+import { FolderSync, BadgeCheck, KeyRound, BarChart3, Cog, FileText, ListChecks, LogOut, MessageSquare, Search, Settings, ShieldCheck, Trash2, UserRound, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
@@ -21,6 +21,7 @@ export function Shell({ children }: { children: ReactNode }) {
     { to: "/deletions", label: "Deletion", icon: Trash2, show: role === "admin" || role === "auditor" },
     { to: "/quality", label: "Quality", icon: ShieldCheck, show: role === "admin" || role === "knowledge_manager" },
     { to: "/usage", label: "Usage", icon: BarChart3, show: role === "admin" || role === "auditor" },
+    { to: "/sources", label: "Sources", icon: FolderSync, show: role === "admin" },
     { to: "/settings", label: "Settings", icon: Settings, show: role === "admin" },
   ].filter((n) => n.show);
 

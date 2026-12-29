@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from atlas import holds, quotas
+from atlas import deletion, holds, quotas
 from atlas.api.pagination import decode_cursor, encode_cursor
 from atlas.audit import audit_in
 from atlas.auth.deps import DB, RequestContext, get_context
@@ -23,7 +23,6 @@ from atlas.authz.policy import (
 from atlas.errors import ProblemError, forbidden, not_found
 from atlas.ingestion.outbox import notify_index
 from atlas.ingestion.parsers import locator_label
-from atlas.rag import certified, reports
 
 router = APIRouter(tags=["documents"])
 
@@ -59,6 +58,8 @@ class DocumentOut(BaseModel):
     personal_data: dict[str, int] | None = None
     # Set only for a reader of the newer document. To everyone else it is simply absent.
     replaced_by: ReplacedByOut | None = None
+    # "connector" for a document synced from a source, which then decides who may read it.
+    source_type: str = "upload"
 
 
 class DocumentPage(BaseModel):
@@ -83,6 +84,7 @@ def _row(r: Sequence[Any]) -> DocumentOut:
         replaced_by=None if r[12] is None else ReplacedByOut(id=r[12], title=r[13]),
         held=bool(r[14]),
         personal_data=r[15],
+        source_type=r[16],
     )
 
 
@@ -103,7 +105,7 @@ _COLS = (
     f" ({_REPLACEMENT.format(c='id')}), ({_REPLACEMENT.format(c='title')}),"
     " d.held_at IS NOT NULL,"
     f" CASE WHEN {acl_sql.CAN_MANAGE} THEN (SELECT v.pii_hints FROM document_versions v"
-    " WHERE v.id = d.current_version_id) END"
+    " WHERE v.id = d.current_version_id) END, d.source_type"
 )
 _FROM = "documents d JOIN users o ON o.id = d.owner_id"
 
@@ -238,6 +240,26 @@ async def _load(db: AsyncSession, ctx: RequestContext, document_id: uuid.UUID) -
     return _row(r)
 
 
+async def require_not_synced(db: AsyncSession, document_id: uuid.UUID) -> None:
+    """Sharing, owner and content of a synced document come from its source."""
+    synced = (
+        await db.execute(
+            text(
+                "SELECT 1 FROM documents WHERE id = :i AND tenant_id = app_tenant()"
+                " AND source_type = 'connector'"
+            ),
+            {"i": document_id},
+        )
+    ).first()
+    if synced is not None:
+        raise ProblemError(
+            409,
+            "synced_document",
+            "Synced document",
+            "This document is synced from a source. Change it there.",
+        )
+
+
 async def _load_for_access(
     db: AsyncSession,
     ctx: RequestContext,
@@ -256,7 +278,7 @@ async def _load_for_access(
         await db.execute(
             text(
                 f"SELECT {_COLS}, {acl_sql.CAN_MANAGE}, {acl_sql.CAN_READ},"
-                f" d.owner_id = app_user() FROM {_FROM}"
+                f" {acl_sql.owns('d')} FROM {_FROM}"
                 " WHERE d.id = :i AND d.tenant_id = app_tenant() AND d.status <> 'deleted'"
             ),
             {"i": document_id},
@@ -384,37 +406,13 @@ async def delete_document(
     _doc, is_owner = await _load_for_access(db, ctx, document_id, level="manage")
     if purge and not (is_owner or can_manage_workspace(ctx.role)):
         raise forbidden("Only the owner or an admin can purge a document.")
-    await holds.require_free(db, document_id)
-    await notify_index(db, [document_id], "delete_document")
-    # The row first: the update waits for anyone certifying from this document.
-    await db.execute(
-        text(
-            "UPDATE documents SET status = 'deleted', deleted_at = now(),"
-            " purge_requested_at = CASE WHEN :purge THEN now() END"
-            " WHERE id = :i AND tenant_id = app_tenant()"
-        ),
-        {"i": document_id, "purge": purge},
-    )
-    for gone in await certified.forget_document(db, document_id):
-        await audit_in(
-            db,
-            tenant_id=ctx.tenant_id,
-            actor_id=ctx.user_id,
-            action="certified.delete",
-            resource_type="certified_answer",
-            resource_id=str(gone),
-            correlation_id=ctx.request_id,
-        )
-    await reports.forget_document(db, document_id)
-    await audit_in(
+    await deletion.soft_delete(
         db,
         tenant_id=ctx.tenant_id,
         actor_id=ctx.user_id,
-        action="document.delete",
-        resource_type="document",
-        resource_id=str(document_id),
+        document_id=document_id,
+        purge=purge,
         correlation_id=ctx.request_id,
-        detail={"purge": "at once"} if purge else None,
     )
 
 
@@ -428,7 +426,8 @@ async def request_purge(
     found = (
         await db.execute(
             text(
-                "SELECT owner_id = app_user() FROM documents WHERE id = :i"
+                "SELECT owner_id = app_user() AND source_type <> 'connector'"
+                " FROM documents WHERE id = :i"
                 " AND tenant_id = app_tenant() AND status = 'deleted' AND purged_at IS NULL"
             ),
             {"i": document_id},
@@ -544,6 +543,7 @@ async def set_acl(
 ) -> list[GrantOut]:
     """Replace the document's grants. Allow-only; the owner always has full access."""
     _, is_owner = await _load_for_access(db, ctx, document_id, level="manage")
+    await require_not_synced(db, document_id)
     resolved: set[tuple[str, uuid.UUID, str]] = set()
     for g in body.grants:
         if g.principal_type == "workspace":
@@ -662,6 +662,7 @@ async def effective_access(
                 """
                 SELECT u.id, u.email, u.display_name, array_agg(DISTINCT via ORDER BY via) FROM (
                   SELECT d.owner_id AS uid, 'owner' AS via FROM documents d WHERE d.id = :d
+                    AND d.source_type <> 'connector'
                   UNION ALL
                   SELECT a.principal_id, 'direct' FROM document_acl a
                     WHERE a.document_id = :d AND a.principal_type = 'user'
@@ -700,6 +701,7 @@ async def reassign_owner(
     """Admin-only and audited. Needs no read access: it moves custody, not content."""
     if not can_manage_workspace(ctx.role):
         raise forbidden("Only workspace admins can reassign ownership.")
+    await require_not_synced(db, document_id)
     target = (
         await db.execute(
             text(

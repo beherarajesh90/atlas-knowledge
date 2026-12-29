@@ -78,7 +78,7 @@ class TokenVerifier:
         return Claims(
             subject=str(payload["sub"]),
             email=email,
-            email_verified=bool(payload.get("email_verified", False)),
+            email_verified=payload.get("email_verified") is True,  # "false" is not
             name=str(payload.get("name") or payload.get("preferred_username") or ""),
             issued_at=datetime.fromtimestamp(payload["iat"], UTC),
             groups=_groups(payload),

@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import PurePath
+from typing import Any
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, Request, UploadFile
@@ -14,6 +15,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from atlas import holds, quotas
+from atlas.api.v1.documents import require_not_synced
 from atlas.audit import audit_in
 from atlas.auth.deps import DB, RequestContext, get_context, get_engine
 from atlas.authz import documents as acl_sql
@@ -95,7 +97,7 @@ async def _accept(file: UploadFile) -> tuple[str, str, bytes]:
     return name, mime, data
 
 
-async def _add_version(
+async def add_version(
     db: AsyncSession,
     rt: Runtime,
     ctx: RequestContext,
@@ -238,7 +240,7 @@ async def upload_document(
         raise forbidden()
     name, mime, data = await _accept(file)
     document_id = await _create_document(db, ctx, title or PurePath(name).stem)
-    out = await _add_version(db, rt, ctx, document_id, name, mime, data)
+    out = await add_version(db, rt, ctx, document_id, name, mime, data)
     # Runs after the response, which is after the transaction committed.
     background.add_task(rt.dispatch, ctx.tenant_id, out.job_id)
     return out
@@ -273,8 +275,9 @@ async def upload_version(
     rt: Runtime = Depends(get_runtime),
 ) -> UploadOut:
     await manageable(db, ctx, document_id)
+    await require_not_synced(db, document_id)
     name, mime, data = await _accept(file)
-    out = await _add_version(db, rt, ctx, document_id, name, mime, data)
+    out = await add_version(db, rt, ctx, document_id, name, mime, data)
     background.add_task(rt.dispatch, ctx.tenant_id, out.job_id)
     return out
 
@@ -372,7 +375,7 @@ async def create_from_url(
     async with request_session(engine, user_id=ctx.user_id, tenant_id=ctx.tenant_id) as db:
         await _require_role(db, ctx)
         document_id = await _create_document(db, ctx, title)
-        out = await _add_version(db, rt, ctx, document_id, name, mime, data, address)
+        out = await add_version(db, rt, ctx, document_id, name, mime, data, address)
     background.add_task(rt.dispatch, ctx.tenant_id, out.job_id)
     return out
 
@@ -440,7 +443,7 @@ async def refresh_source(
                 is_current=bool(same[2]),
                 version_status=same[3],
             )
-        out = await _add_version(db, rt, ctx, document_id, name, mime, data, address)
+        out = await add_version(db, rt, ctx, document_id, name, mime, data, address)
     background.add_task(rt.dispatch, ctx.tenant_id, out.job_id)
     # The new version is not current until it has been processed.
     return RefreshOut(
@@ -514,18 +517,9 @@ async def list_versions(
     ]
 
 
-@router.post("/documents/{document_id}/reprocess", response_model=UploadOut, status_code=202)
-async def reprocess(
-    document_id: uuid.UUID,
-    background: BackgroundTasks,
-    ctx: RequestContext = Depends(get_context),
-    db: AsyncSession = DB,
-    rt: Runtime = Depends(get_runtime),
-) -> UploadOut:
-    """Run the newest version through the pipeline again, for example after a failure."""
-    await manageable(db, ctx, document_id)
-    await holds.require_free(db, document_id)
-    r = (
+async def _newest_job(db: AsyncSession, document_id: uuid.UUID) -> Any:
+    """Version id, number, job id and whether a worker has it, for the newest file."""
+    return (
         await db.execute(
             text(
                 "SELECT v.id, v.version_number, j.id,"
@@ -537,6 +531,53 @@ async def reprocess(
             {"d": document_id},
         )
     ).first()
+
+
+async def _requeue(
+    db: AsyncSession, document_id: uuid.UUID, version_id: uuid.UUID, job_id: uuid.UUID
+) -> None:
+    await db.execute(
+        text(
+            "UPDATE ingestion_jobs SET status = 'queued', attempt_count = 0, error_code = NULL,"
+            " error_message = NULL, locked_until = NULL, finished_at = NULL, updated_at = now()"
+            " WHERE id = :j AND tenant_id = app_tenant()"
+        ),
+        {"j": job_id},
+    )
+    await db.execute(
+        text(
+            "UPDATE document_versions SET status = 'pending' WHERE id = :v"
+            " AND tenant_id = app_tenant()"
+            " AND id IS DISTINCT FROM (SELECT current_version_id FROM documents WHERE id = :d)"
+        ),
+        {"v": version_id, "d": document_id},
+    )
+
+
+async def requeue_newest(db: AsyncSession, document_id: uuid.UUID) -> uuid.UUID | None:
+    """Put the newest file back in the queue. Returns the job to send, or None if there is no
+    file or a worker has it. Refused while a legal hold covers the document."""
+    await holds.require_free(db, document_id)
+    r = await _newest_job(db, document_id)
+    if r is None or r[3]:
+        return None
+    await _requeue(db, document_id, r[0], r[2])
+    job_id: uuid.UUID = r[2]
+    return job_id
+
+
+@router.post("/documents/{document_id}/reprocess", response_model=UploadOut, status_code=202)
+async def reprocess(
+    document_id: uuid.UUID,
+    background: BackgroundTasks,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = DB,
+    rt: Runtime = Depends(get_runtime),
+) -> UploadOut:
+    """Run the newest version through the pipeline again, for example after a failure."""
+    await manageable(db, ctx, document_id)
+    await holds.require_free(db, document_id)
+    r = await _newest_job(db, document_id)
     if r is None:
         raise ProblemError(
             409, "no_file", "Nothing to process", "This document has no uploaded file."
@@ -545,22 +586,7 @@ async def reprocess(
         raise ProblemError(
             409, "still_processing", "Still processing", "This file is being processed right now."
         )
-    await db.execute(
-        text(
-            "UPDATE ingestion_jobs SET status = 'queued', attempt_count = 0, error_code = NULL,"
-            " error_message = NULL, locked_until = NULL, finished_at = NULL, updated_at = now()"
-            " WHERE id = :j AND tenant_id = app_tenant()"
-        ),
-        {"j": r[2]},
-    )
-    await db.execute(
-        text(
-            "UPDATE document_versions SET status = 'pending' WHERE id = :v"
-            " AND tenant_id = app_tenant()"
-            " AND id IS DISTINCT FROM (SELECT current_version_id FROM documents WHERE id = :d)"
-        ),
-        {"v": r[0], "d": document_id},
-    )
+    await _requeue(db, document_id, r[0], r[2])
     await audit_in(
         db,
         tenant_id=ctx.tenant_id,
@@ -601,7 +627,7 @@ async def list_jobs(
         raise forbidden()
     where = "j.tenant_id = app_tenant() AND d.status <> 'deleted'"
     if ctx.role != "admin":
-        where += " AND d.owner_id = app_user()"
+        where += " AND " + acl_sql.owns("d")
     params: dict[str, object] = {"n": limit}
     if status:
         where += " AND j.status = :s"

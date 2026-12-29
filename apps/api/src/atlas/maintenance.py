@@ -8,19 +8,32 @@ import asyncio
 import time
 
 import structlog
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from atlas import purge
-from atlas.config import get_settings
+from atlas.config import Settings, get_settings
+from atlas.connectors import sync as connectors
 from atlas.ingestion.pipeline import recover_jobs, relay_outbox
-from atlas.ingestion.runtime import build_runtime
+from atlas.ingestion.runtime import Runtime, build_runtime
 from atlas.ingestion.sealed import check_at_startup
 from atlas.observability.logging import configure_logging
 from atlas.rag import gaps
 from atlas.usage import prune as prune_usage
 
 log = structlog.get_logger()
+
+
+async def _sync_sources(
+    engine: AsyncEngine, rt: Runtime, settings: Settings, interval: float
+) -> None:
+    while True:
+        try:
+            if ran := await connectors.run_due(engine, rt, settings):
+                log.info("connectors_synced", sources=ran)
+        except Exception:
+            log.warning("connector_error", exc_info=True)
+        await asyncio.sleep(interval)
 
 
 async def main(interval: float = 5.0) -> None:
@@ -30,6 +43,8 @@ async def main(interval: float = 5.0) -> None:
     await check_at_startup(rt.store)
     engine = create_async_engine(settings.database_url, poolclass=NullPool, hide_parameters=True)
     log.info("maintenance_started")
+    # On its own: a share that hangs, or a large first import, mustn't stop deletion.
+    sources = asyncio.create_task(_sync_sources(engine, rt, settings, interval))
     next_prune = 0.0
     while True:
         if time.monotonic() >= next_prune:
@@ -64,6 +79,8 @@ async def main(interval: float = 5.0) -> None:
                 log.info("documents_purged", count=purged)
         except Exception:
             log.warning("purge_error", exc_info=True)
+        if sources.done():  # it loops for ever, so this is a crash
+            sources.result()
         await asyncio.sleep(interval)
 
 

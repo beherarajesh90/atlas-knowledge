@@ -1,0 +1,6 @@
+{
+  "readers": ["emma@atlas.demo", "finn@atlas.demo", "kim@atlas.demo"],
+  "paths": {
+    "management/": ["kim@atlas.demo"]
+  }
+}

@@ -13,6 +13,7 @@ export interface Me {
   memberships: Membership[];
 }
 export interface Doc {
+  source_type: string;
   id: string;
   title: string;
   owner_id: string;
@@ -431,4 +432,20 @@ export interface SheetRows {
   rows: { number: number; cells: string[]; cited: boolean }[];
   more_before: boolean;
   more_after: boolean;
+}
+export interface Source {
+  id: string;
+  name: string;
+  kind: string;
+  status: "new" | "ok" | "paused" | "error" | "off";
+  message: string | null;
+  last_run_at: string | null;
+  documents: number;
+  pending_removals: number;
+  pending_digest: string | null;
+  problems: { item: string; problem: string }[];
+}
+export interface Sources {
+  workspace_id: string;
+  sources: Source[];
 }

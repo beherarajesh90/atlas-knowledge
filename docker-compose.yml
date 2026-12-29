@@ -20,6 +20,9 @@ x-api-env: &api-env
   ATLAS_STORAGE_ENCRYPTION_KEY: ${ATLAS_STORAGE_ENCRYPTION_KEY:-}
   ATLAS_STORAGE_ENCRYPTION_OLD_KEYS: ${ATLAS_STORAGE_ENCRYPTION_OLD_KEYS:-}
   ATLAS_CLAMAV_ADDRESS: ${ATLAS_CLAMAV_ADDRESS:-}
+  # Folders kept in step with a workspace (ADR 0034). Read by the maintenance service.
+  ATLAS_CONNECTORS: ${ATLAS_CONNECTORS:-[]}
+  ATLAS_CONNECTOR_INTERVAL_SECONDS: ${ATLAS_CONNECTOR_INTERVAL_SECONDS:-300}
   ATLAS_MAX_WORKSPACES_PER_PERSON: ${ATLAS_MAX_WORKSPACES_PER_PERSON:-10}
   ATLAS_GROUP_LINK_WORKSPACES: ${ATLAS_GROUP_LINK_WORKSPACES:-[]}
   ATLAS_OTEL_ENDPOINT: http://jaeger:4318
@@ -308,6 +311,8 @@ services:
     # Its own volume, which backups leave out: after a restore it says what to purge again.
     volumes:
       - purge-ledger:/ledger
+      # What connectors read, and nothing else of the host. Read only.
+      - ${ATLAS_SOURCES_DIR:-./infra/demo/sources}:/sources:ro
     depends_on:
       migrate: { condition: service_completed_successfully }
       qdrant: { condition: service_healthy }

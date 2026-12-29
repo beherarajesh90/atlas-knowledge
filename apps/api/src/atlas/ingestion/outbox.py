@@ -22,10 +22,13 @@ async def document_principals(db: AsyncSession, document_id: uuid.UUID) -> list[
     """Everyone the index should treat as allowed to read this document right now."""
     owner = (
         await db.execute(
-            text("SELECT owner_id FROM documents WHERE id = :d AND tenant_id = app_tenant()"),
+            text(
+                "SELECT owner_id, source_type FROM documents"
+                " WHERE id = :d AND tenant_id = app_tenant()"
+            ),
             {"d": document_id},
         )
-    ).scalar_one()
+    ).one()
     grants = (
         await db.execute(
             text(
@@ -36,4 +39,5 @@ async def document_principals(db: AsyncSession, document_id: uuid.UUID) -> list[
             {"d": document_id},
         )
     ).all()
-    return sorted({f"user:{owner}", *(f"{t}:{i}" for t, i in grants)})
+    owners = [] if owner[1] == "connector" else [f"user:{owner[0]}"]  # see authz.documents.owns
+    return sorted({*owners, *(f"{t}:{i}" for t, i in grants)})

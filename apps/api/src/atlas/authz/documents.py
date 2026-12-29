@@ -12,9 +12,15 @@ _PRINCIPAL_MATCH = """(
 )"""
 
 
+def owns(alias: str) -> str:
+    """Ownership that gives access. A synced document's owner is whoever it is filed under, and
+    only the source says who may read it."""
+    return f"({alias}.owner_id = app_user() AND {alias}.source_type <> 'connector')"
+
+
 def can_read(alias: str) -> str:
     """CAN_READ for a documents table under another alias."""
-    return f"""({alias}.owner_id = app_user() OR EXISTS (
+    return f"""({owns(alias)} OR EXISTS (
   SELECT 1 FROM document_acl a
   WHERE a.document_id = {alias}.id AND a.permission IN ('read', 'manage')
     AND {_PRINCIPAL_MATCH}))"""
@@ -35,6 +41,6 @@ OVERDUE = "COALESCE(d.review_by < current_date, false)"
 # v = document_versions.
 SHOWN_NOW = f"d.status = 'active' AND d.current_version_id = v.id AND {CAN_READ}"
 
-CAN_MANAGE = f"""(d.owner_id = app_user() OR EXISTS (
+CAN_MANAGE = f"""({owns("d")} OR EXISTS (
   SELECT 1 FROM document_acl a
   WHERE a.document_id = d.id AND a.permission = 'manage' AND {_PRINCIPAL_MATCH}))"""

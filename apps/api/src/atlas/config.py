@@ -2,10 +2,19 @@
 
 import uuid
 from functools import lru_cache
+from pathlib import PurePosixPath
 from typing import Literal
 
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class ConnectorConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=100)
+    kind: Literal["folder"] = "folder"
+    path: str = Field(min_length=1)
+    workspace: uuid.UUID
 
 
 class Settings(BaseSettings):
@@ -154,9 +163,24 @@ class Settings(BaseSettings):
     readiness_timeout_seconds: float = 2.0
 
     # OIDC. The API only validates tokens; login happens in the browser against the IdP.
-    max_workspaces_per_person: int = 10  # counted as workspaces the person is an admin of
+    max_workspaces_per_person: int = 10  # how many one person may create
     # Workspaces that may take group members from the sign-in provider. Empty means any.
     group_link_workspaces: list[uuid.UUID] = []
+    # Sources kept in step with a workspace, as JSON (ADR 0034). Paths come only from here.
+    connectors: list[ConnectorConfig] = []
+    connector_interval_seconds: int = Field(300, ge=10)
+
+    @field_validator("connectors")
+    @classmethod
+    def _one_source_per_name(cls, sources: list[ConnectorConfig]) -> list[ConnectorConfig]:
+        if len({(s.workspace, s.name) for s in sources}) != len(sources):
+            raise ValueError("two connectors have the same name in one workspace")
+        folders = [PurePosixPath(s.path.replace("\\", "/")) for s in sources]
+        if any(a != b and a.is_relative_to(b) for a in folders for b in folders):
+            # The outer one would read the inner one's files under its own permissions.
+            raise ValueError("one connector's folder is inside another's")
+        return sources
+
     oidc_issuer: str = ""
     oidc_jwks_url: str = ""
     oidc_audience: str = "atlas-api"

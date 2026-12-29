@@ -218,3 +218,15 @@ Learning who is in which provider group. An admin of any workspace a person has 
 A program with a person's rights. Service accounts give a program its own identity with only what is shared with it. What remains: that includes everything shared with the whole workspace, and an admin who leaves may still hold a copy of a key they made, so revoke those.
 
 Open sign-up. Off by default. A registered person has no access to any workspace until invited, and an invitation attaches only to a verified address. What remains: they can create up to ten workspaces of their own, and use the server's answer model within the question limits, so don't turn it on for a public server with a paid model and no spending cap.
+
+## Connectors (added in version 0.9.0)
+
+A source widening access. Readers are matched by verified address only, nothing can grant to everyone, owning a synced document gives no access, and sharing can't be edited in Atlas. New readers never get an older file, and a mistake in the permissions file can't widen access. What remains: whoever can write `permissions.json` decides who reads those documents. Tests: `tests/test_connectors.py`.
+
+A reader who has left. Removing them at the source takes effect on the next run, and their API keys stop after a day without a sign-in. What remains: someone removed only at the identity provider keeps their place in the file until the source drops them.
+
+A broken source deleting or exposing documents. A missing marker, an unreadable folder or a bad permissions file changes nothing, and mass removal waits for an admin. What remains: documents keep their last access while the source is broken.
+
+A path reaching outside the folder. Paths come from the operator, links are refused when listing and again when reading, and only the sources directory is mounted, read only.
+
+Hostile files arriving without a person. Synced files go through the same size, type, parser-sandbox and storage limits as uploads.
