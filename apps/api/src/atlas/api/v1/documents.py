@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from atlas import holds
+from atlas import holds, quotas
 from atlas.api.pagination import decode_cursor, encode_cursor
 from atlas.audit import audit_in
 from atlas.auth.deps import DB, RequestContext, get_context
@@ -144,6 +144,7 @@ async def create_document(
         resource_id=str(new_id),
         correlation_id=ctx.request_id,
     )
+    await quotas.require_room(db, new_document=True)
     return await _fetch(db, new_id)
 
 

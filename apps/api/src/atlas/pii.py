@@ -49,22 +49,24 @@ def _iban_prefix(found: str) -> str | None:
 def count(texts: Iterable[str]) -> dict[str, int]:
     """How many different values of each type these texts hold. Types with none are left out."""
     found: dict[str, set[str]] = {"email": set(), "phone": set(), "card": set(), "iban": set()}
+
+    # What has been counted is blanked, so the digits of an IBAN are not also a card or a phone
+    # number. re.sub builds the new text once, however many matches there are.
+    def iban(m: re.Match[str]) -> str:
+        if (value := _iban_prefix(m.group())) is None:
+            return m.group()
+        found["iban"].add(value)
+        return "|"
+
+    def card(m: re.Match[str]) -> str:
+        digits = re.sub(r"[ -]", "", m.group())
+        if not _luhn(digits):
+            return m.group()
+        found["card"].add(digits)
+        return "|"
+
     for text in texts:
         found["email"].update(m.group().lower() for m in EMAIL.finditer(text))
-        spans = []
-        for m in IBAN.finditer(text):
-            if (value := _iban_prefix(m.group())) is not None:
-                found["iban"].add(value)
-                spans.append(m.span())
-        for start, end in reversed(spans):  # their digits are not also a card or a phone number
-            text = text[:start] + "|" + text[end:]
-        cards = []
-        for m in CARD.finditer(text):
-            digits = re.sub(r"[ -]", "", m.group())
-            if _luhn(digits):
-                found["card"].add(digits)
-                cards.append(m.span())
-        for start, end in reversed(cards):
-            text = text[:start] + "|" + text[end:]
+        text = CARD.sub(card, IBAN.sub(iban, text))
         found["phone"].update(re.sub(r"\D", "", m.group()) for m in PHONE.finditer(text))
     return {kind: len(values) for kind, values in found.items() if values}

@@ -133,6 +133,72 @@ async def test_an_infected_file_never_reaches_the_parser(  # type: ignore[no-unt
     assert code == [("malware",)]
 
 
+async def test_a_file_rejected_on_a_second_reading_stops_being_served(engine, runtime, org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    body = (await upload(org["kim"], t)).json()
+    assert await ingest(engine, runtime, t, body) == "succeeded"  # before the scanner knew it
+    path = f"/documents/{body['document_id']}"
+    again = await org["kim"].call("POST", path + "/reprocess", t)
+    assert again.status_code == 202, again.text
+
+    server = await stand_in(b"stream: Eicar-Test-Signature FOUND\0", [])
+    async with server:
+        use_scanner(runtime, f"127.0.0.1:{server.sockets[0].getsockname()[1]}")
+        assert await ingest(engine, runtime, t, again.json()) == "failed"
+    doc = (await org["kim"].call("GET", path, t)).json()
+    assert doc["searchable"] is False
+    got = await org["kim"].call("GET", path + "/file", t, params={"version": body["version_id"]})
+    assert got.status_code == 404
+    found = await org["kim"].call("POST", "/search", t, json={"query": "annual leave days"})
+    assert found.json()["hits"] == []
+    assert (await org["kim"].call("GET", path + "/text", t)).status_code in (404, 409)
+
+
+async def test_a_hold_keeps_the_passages_of_a_rejected_file(
+    engine, runtime, org, db_admin_dsn
+) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    body = (await upload(org["kim"], t)).json()
+    assert await ingest(engine, runtime, t, body) == "succeeded"
+    path = f"/documents/{body['document_id']}"
+    again = await org["kim"].call("POST", path + "/reprocess", t)
+    server = await stand_in(b"stream: Eicar-Test-Signature FOUND\0", [])
+    async with server:
+        use_scanner(runtime, f"127.0.0.1:{server.sockets[0].getsockname()[1]}")
+        assert await ingest(engine, runtime, t, again.json()) == "failed"
+    use_scanner(runtime, "")
+    passages = "SELECT id FROM chunks ORDER BY id"
+    before = sql(db_admin_dsn, passages)
+    assert before
+    await settings(org, held=True)
+    sql(db_admin_dsn, "UPDATE ingestion_jobs SET status = 'queued', attempt_count = 0")
+    assert await ingest(engine, runtime, t, again.json()) == "waiting"
+    assert sql(db_admin_dsn, passages) == before
+
+
+async def test_a_queued_file_waits_for_the_right_key(engine, runtime, org, db_admin_dsn) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    inner = runtime.store
+    runtime.store = sealed.SealedStore(inner, base64.b64encode(b"k" * 32).decode())
+    body = (await upload(org["kim"], t)).json()
+    runtime.store = sealed.SealedStore(inner, base64.b64encode(b"x" * 32).decode())
+    for _ in range(4):
+        assert await ingest(engine, runtime, t, body) == "waiting"
+    row = sql(db_admin_dsn, "SELECT status, attempt_count, error_code FROM ingestion_jobs")
+    assert row == [("queued", 0, "waiting_for_storage_key")]
+    runtime.store = sealed.SealedStore(inner, base64.b64encode(b"k" * 32).decode())
+    assert await ingest(engine, runtime, t, body) == "succeeded"
+
+
+async def test_an_empty_document_counts_and_is_limited_too(org) -> None:  # type: ignore[no-untyped-def]
+    t = org["tenant"]
+    await settings(org, max_documents=1)
+    one = await org["kim"].call("POST", "/documents", t, json={"title": "one"})
+    assert one.status_code == 201, one.text
+    two = await org["kim"].call("POST", "/documents", t, json={"title": "two"})
+    assert two.status_code == 409 and two.json()["code"] == "workspace_full"
+
+
 async def test_a_file_waits_for_a_scanner_that_is_down(  # type: ignore[no-untyped-def]
     engine, runtime, org, db_admin_dsn
 ) -> None:

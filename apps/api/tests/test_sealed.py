@@ -57,6 +57,18 @@ async def test_a_missing_key_is_noticed_where_one_was_used() -> None:
         await store(inner, "").check()
 
 
+async def test_only_old_keys_is_refused_rather_than_writing_in_the_clear() -> None:
+    inner = MemoryStore()
+    await store(inner, OLD).put("t/a/original", b"one", "text/plain")
+    with pytest.raises(sealed.StorageKeyError):
+        await store(inner, "", OLD).put("t/b/original", b"two", "text/plain")
+    assert "t/b/original" not in inner.objects
+    del inner.objects[sealed.CHECK_KEY]  # turning it off on purpose
+    off = store(inner, "", OLD)
+    await off.put("t/b/original", b"two", "text/plain")
+    assert await off.get("t/a/original", sealed=True) == b"one"
+
+
 async def test_an_older_key_still_reads_and_the_check_moves_to_the_new_one() -> None:
     inner = MemoryStore()
     await store(inner, OLD).put("t/a/original", b"one", "text/plain")

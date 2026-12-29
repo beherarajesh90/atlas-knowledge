@@ -56,7 +56,7 @@ def npm_findings() -> Iterator[Finding]:
     npm = shutil.which("npm")
     if npm is None:
         raise SystemExit("npm is not on the path")
-    report = run([npm, "audit", "--omit=dev", "--json"], ROOT / "apps" / "web")
+    report = run([npm, "audit", "--json"], ROOT / "apps" / "web")
     if "vulnerabilities" not in report:
         raise SystemExit(f"npm audit failed: {report.get('message') or report.get('error')}")
     for name, entry in report["vulnerabilities"].items():

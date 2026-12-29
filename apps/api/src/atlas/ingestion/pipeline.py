@@ -29,6 +29,7 @@ from atlas.ingestion.parser_client import ParserUnavailable, parse_document, rea
 from atlas.ingestion.parsers import PARSER_VERSION, ParseError
 from atlas.ingestion.parsers.tables import TABLE_MIMES
 from atlas.ingestion.runtime import Runtime
+from atlas.ingestion.sealed import StorageKeyError
 from atlas.ingestion.storage import rows_key
 from atlas.observability.spans import span
 
@@ -116,6 +117,37 @@ class Held(Exception):
     """A legal hold keeps the passages this job would replace. It waits."""
 
 
+class StoreLocked(Exception):
+    """The storage encryption key doesn't fit, so no file can be read."""
+
+
+async def _stop_serving(
+    engine: AsyncEngine,
+    rt: Runtime,
+    tenant_id: uuid.UUID,
+    document_id: uuid.UUID,
+    version_id: uuid.UUID,
+) -> None:
+    """A rejected file may have passed an earlier reading. Everything that serves a document asks
+    for its current version, so it stops having one. Nothing is destroyed, so a hold is kept."""
+    async with request_session(engine, tenant_id=tenant_id) as db:
+        hidden = (
+            await db.execute(
+                text(
+                    "UPDATE documents SET current_version_id = NULL WHERE id = :d"
+                    " AND tenant_id = app_tenant() AND current_version_id = :v RETURNING 1"
+                ),
+                {"d": document_id, "v": version_id},
+            )
+        ).first()
+    if hidden is None:
+        return
+    try:
+        await rt.index.delete_document(tenant_id, document_id)
+    except Exception:  # noqa: BLE001 - search asks Postgres again, which now says no
+        log.warning("rejected_file_left_in_index", document_id=str(document_id), exc_info=True)
+
+
 async def _not_held(db: AsyncSession, document_id: uuid.UUID) -> None:
     if await holds.blocks_replacing(db, document_id):
         raise Held
@@ -154,6 +186,7 @@ async def _finish_failed(
 
 HOLD_WAIT = "Waiting: a legal hold keeps the passages this would replace."
 SCANNER_WAIT = "Waiting for the malware scanner."
+KEY_WAIT = "Waiting: the server can't read stored files. An operator has to check its key."
 
 
 async def _wait(
@@ -192,6 +225,11 @@ async def process_job(
         await _run(engine, rt, tenant_id, job_id, attempt, document_id, version_id)
     except LeaseLost:
         return "skipped"
+    except StoreLocked:
+        # A key mistake is the server's, not the file's. It waits until the server is fixed.
+        log.error("storage_key_wrong", job_id=str(job_id))
+        await _wait(engine, tenant_id, job_id, attempt, "waiting_for_storage_key", KEY_WAIT)
+        return "waiting"
     except Held:
         await _wait(engine, tenant_id, job_id, attempt, "waiting_for_hold", HOLD_WAIT)
         return "waiting"
@@ -209,6 +247,7 @@ async def process_job(
             "malware",
             "The malware scanner rejected this file.",
         )
+        await _stop_serving(engine, rt, tenant_id, document_id, version_id)
         await audit_separately(
             engine,
             tenant_id=tenant_id,
@@ -335,6 +374,10 @@ async def _run(
         await _not_held(db, document_id)  # before any work; checked again before each removal
     storage_key, mime, number, filename, sealed = v
 
+    try:
+        await rt.store.check()
+    except StorageKeyError as exc:
+        raise StoreLocked from exc
     data = await rt.store.get(storage_key, sealed=sealed)
     settings = rt.settings or get_settings()
     if settings.clamav_address:

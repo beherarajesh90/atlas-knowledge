@@ -51,3 +51,11 @@ def test_a_hostile_text_is_read_in_reasonable_time(piece: str) -> None:
     start = time.monotonic()
     count([text])
     assert time.monotonic() - start < 5
+
+
+@pytest.mark.parametrize("value", ["GB82 WEST 1234 5698 7654 32 | ", "4111 1111 1111 1111 | "])
+def test_a_file_full_of_numbers_is_counted_in_reasonable_time(value: str) -> None:
+    text = value * (3_000_000 // len(value))
+    start = time.monotonic()
+    assert sum(count([text]).values()) == 1
+    assert time.monotonic() - start < 10

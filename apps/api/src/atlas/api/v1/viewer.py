@@ -29,6 +29,7 @@ from atlas.authz.membership import may_read_content
 from atlas.db.session import request_session
 from atlas.errors import ProblemError, not_found
 from atlas.ingestion.runtime import Runtime
+from atlas.ingestion.sealed import Unsealed
 from atlas.ingestion.storage import ObjectMissing, rows_key
 
 router = APIRouter(tags=["viewer"])
@@ -197,7 +198,7 @@ async def source_table(
         raise not_found("table")
     try:
         saved = await rt.store.get(rows_key(found[1]), sealed=found[2])
-    except ObjectMissing:
+    except (ObjectMissing, Unsealed):  # the passage text is shown instead
         raise not_found("table") from None
     async with request_session(engine, **who) as db:
         # Access can end while the rows are read.

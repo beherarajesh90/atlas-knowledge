@@ -96,7 +96,8 @@ class SealedStore:
         except ObjectMissing:
             blob = None
         if blob is not None:
-            if not self._keys:
+            # Old keys alone are not enough: files would be written in the clear without a word.
+            if self._current is None:
                 raise StorageKeyError(
                     "Stored files are encrypted and ATLAS_STORAGE_ENCRYPTION_KEY is not set."
                 )
