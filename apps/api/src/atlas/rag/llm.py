@@ -133,11 +133,16 @@ class FakeLLM:
         )
 
 
+# A test puts this word in a question to get a refusal. The search can't be relied on for that with
+# the hash embedder, which finds something for almost any words.
+UNANSWERABLE = "atlasnoanswer"
+
+
 def _quote_first_passage(messages: list[ChatMessage]) -> str:
     """Default fake: answers with the first numbered passage, cited."""
     body = messages[-1].content
     marker = body.find("[1]")
-    if marker < 0:
+    if marker < 0 or UNANSWERABLE in body:
         return "NO_ANSWER"
     lines = [x.strip() for x in body[marker + 3 :].strip().splitlines() if x.strip()]
     line = lines[1] if len(lines) > 1 else lines[0]  # the first line is the title

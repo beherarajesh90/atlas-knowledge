@@ -17,10 +17,10 @@ async function setCollecting(page: Page, on: boolean) {
 
 test("an unanswered question and a shared report reach the curators, and can become test cases", async ({ browser }) => {
   test.setTimeout(180_000);
-  // Made-up words, so nothing in the library is near them, and different on every run, so this
-  // run's question isn't grouped with an earlier one.
+  // The first word makes CI's fake model refuse. The rest differ on every run, so this run's
+  // question isn't grouped with an earlier one.
   const stamp = Date.now();
-  const unknown = `Zorblat${stamp} quixom${stamp} vrenna${stamp}?`;
+  const unknown = `atlasnoanswer quixom${stamp} vrenna${stamp} zorblat${stamp}?`;
   const alice = await newSession(browser, "alice", WORKSPACE);
   await setCollecting(alice, true);
   const emma = await newSession(browser, "emma", WORKSPACE);
