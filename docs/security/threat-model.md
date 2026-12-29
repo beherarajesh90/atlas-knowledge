@@ -211,8 +211,10 @@ A formula in the exported audit log. Cells that start like a formula get a leadi
 
 Stale access after someone leaves a team. Linked groups follow the person's newest token, an older token can't undo a newer one, and keys of people in linked groups need a sign-in within 24 hours. What remains: a change waits for the next token, and a provider that leaves the list out without the `groups_listed` marker changes nothing. Tests: `tests/test_identity_sync.py`.
 
-A provider group widening access. Only an admin links a group, linking empties it first, and the claim is read only from a token the API has already verified. What remains: whoever manages groups at the provider now manages access in every linked group.
+A provider group widening access. Only an admin links a group, linking and unlinking empty it, and the claim is read only from a token the API has already verified. What remains: whoever manages groups at the provider now manages access in every linked group, and someone whose tokens stop listing groups keeps them in the browser until the provider refuses them.
 
-A program with a person's rights. Service accounts give a program its own identity with only what is shared with it. What remains: that includes everything shared with the whole workspace.
+Learning who is in which provider group. An admin of any workspace a person has joined can link a group to a name and see whether they appear, and invitations are accepted without asking. `ATLAS_GROUP_LINK_WORKSPACES` limits who can link; by default anyone who runs a workspace can.
 
-Open sign-up. Off by default. A registered person has no access to any workspace until invited, and an invitation attaches only to a verified address. What remains: they can make workspaces of their own, up to ten, and use the server's answer model within the question limits, so don't turn it on for a public server with a paid model and no spending cap.
+A program with a person's rights. Service accounts give a program its own identity with only what is shared with it. What remains: that includes everything shared with the whole workspace, and an admin who leaves may still hold a copy of a key they made, so revoke those.
+
+Open sign-up. Off by default. A registered person has no access to any workspace until invited, and an invitation attaches only to a verified address. What remains: they can create up to ten workspaces of their own, and use the server's answer model within the question limits, so don't turn it on for a public server with a paid model and no spending cap.

@@ -48,7 +48,7 @@
           "consentRequired": false,
           "config": {
             "claim.name": "groups",
-            "full.path": "false",
+            "full.path": "true",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "userinfo.token.claim": "false"
@@ -98,7 +98,7 @@
           "consentRequired": false,
           "config": {
             "claim.name": "groups",
-            "full.path": "false",
+            "full.path": "true",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "userinfo.token.claim": "false"

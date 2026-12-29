@@ -86,20 +86,15 @@ async def create_workspace(
         await s.execute(
             text("SELECT pg_advisory_xact_lock(hashtext('workspaces:' || app_user()::text))")
         )
-        administered = (
-            await s.execute(
-                text(
-                    "SELECT count(*) FROM tenant_memberships"
-                    " WHERE user_id = app_user() AND role = 'admin'"
-                )
-            )
-        ).scalar_one()
-        if administered >= settings.max_workspaces_per_person:
+        # Those they made. Counting every one they administer would let others use up the
+        # limit by inviting them.
+        created = (await s.execute(text("SELECT atlas_workspaces_created()"))).scalar_one()
+        if created >= settings.max_workspaces_per_person:
             raise ProblemError(
                 409,
                 "workspace_limit",
                 "Conflict",
-                "You've reached the number of workspaces one person can run.",
+                "You've reached the number of workspaces one person can create.",
             )
         tenant_id = (
             await s.execute(text("SELECT atlas_create_tenant(:n)"), {"n": body.name.strip()})

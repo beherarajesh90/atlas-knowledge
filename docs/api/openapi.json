@@ -2283,6 +2283,7 @@
         "type": "object"
       },
       "LinkIn": {
+        "additionalProperties": false,
         "properties": {
           "external_name": {
             "anyOf": [
@@ -2297,6 +2298,9 @@
             "title": "External Name"
           }
         },
+        "required": [
+          "external_name"
+        ],
         "title": "LinkIn",
         "type": "object"
       },
@@ -8621,7 +8625,7 @@
     },
     "/api/v1/groups/{group_id}/link": {
       "put": {
-        "description": "Take the members from a group at the identity provider, or stop doing so.\n\nLinking empties the group first, so that nobody keeps access the provider didn't give. People\ncome back as their next tokens arrive. Unlinking keeps the members and makes them editable.",
+        "description": "Take the members from a group at the identity provider, or stop doing so.\n\nBoth empty the group, so that nobody keeps access the provider didn't give or has since taken\naway. Linked people come back as their next tokens arrive; an unlinked group is filled by hand\nagain.",
         "operationId": "link_group_api_v1_groups__group_id__link_put",
         "parameters": [
           {

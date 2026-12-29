@@ -97,7 +97,13 @@ async def _require_room(db: AsyncSession, user_id: uuid.UUID) -> None:
         )
 
 
-async def _audit(db: AsyncSession, ctx: RequestContext, action: str, key_id: uuid.UUID) -> None:
+async def _audit(
+    db: AsyncSession,
+    ctx: RequestContext,
+    action: str,
+    key_id: uuid.UUID,
+    for_user: uuid.UUID | None = None,
+) -> None:
     await audit_in(
         db,
         tenant_id=ctx.tenant_id,
@@ -106,6 +112,8 @@ async def _audit(db: AsyncSession, ctx: RequestContext, action: str, key_id: uui
         resource_type="api_key",
         resource_id=str(key_id),
         correlation_id=ctx.request_id,
+        # Whose key it is, when an admin makes one for a service account.
+        detail={"user_id": str(for_user)} if for_user else None,
     )
 
 
@@ -158,7 +166,7 @@ async def _new_key(
             },
         )
     ).one()
-    await _audit(db, ctx, "api_key.create", row[0])
+    await _audit(db, ctx, "api_key.create", row[0], user_id if user_id != ctx.user_id else None)
     return NewKeyOut(**_out(tuple(row)).model_dump(), key=key)
 
 

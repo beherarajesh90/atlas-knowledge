@@ -99,7 +99,8 @@ async def get_identity(
         # Invitations attach only to an email the IdP has verified.
         if claims.email_verified:
             await session.execute(text("SELECT atlas_claim_invites(:e)"), {"e": claims.email})
-        # After the invitations, so that a new member's groups come with the same token.
+        # After the invitations, so that a first sign-in gets its groups from the same token.
+        # Someone invited while signed in gets them with their next token.
         if claims.groups is not None:
             await session.execute(
                 text("SELECT atlas_sync_groups(:g, :at)"),

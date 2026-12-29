@@ -28,7 +28,9 @@ def sql(dsn, statement, *args):  # type: ignore[no-untyped-def]
         ({"groups_listed": "true"}, None),
         ({"groups": []}, ()),
         ({"groups": ["/finance", "hr", 7]}, ("finance", "hr")),
-        ({"groups": "finance"}, None),
+        ({"groups": "finance"}, ("finance",)),
+        ({"groups": {}}, None),
+        ({"groups": {}, "groups_listed": True}, ()),
         ({"_claim_names": {"groups": "src1"}}, None),  # too many to list
     ],
 )
@@ -93,9 +95,45 @@ async def test_linking_empties_a_group_and_stops_hand_edits(org) -> None:  # typ
     assert r.status_code == 409 and r.json()["code"] == "already_linked"
     r = await org["kim"].call("PUT", f"/groups/{team}/link", t, json={"external_name": None})
     assert r.status_code == 403
+    for wrong in ({}, {"externalName": "team"}):  # must not read as "unlink"
+        assert (
+            await org["alice"].call("PUT", f"/groups/{team}/link", t, json=wrong)
+        ).status_code == 422
     free = await org["alice"].call("PUT", f"/groups/{team}/link", t, json={"external_name": ""})
     assert free.json()["external_name"] is None
     assert (await org["alice"].call("PUT", put, t)).status_code == 204
+
+
+@pytest.mark.parametrize("how", ["unlink", "delete"])
+async def test_a_stopped_key_stays_stopped(  # type: ignore[no-untyped-def]
+    client, org, actor, db_admin_dsn, how
+) -> None:
+    await allow(org)
+    finance = await group(org, "Finance", "finance")
+    fresh = actor("emma", groups=["finance"])
+    key = (await make_key({"emma": fresh, "tenant": org["tenant"]}))["key"]
+    sql(db_admin_dsn, "UPDATE users SET groups_token_at = now() - interval '25 hours'")
+    if how == "unlink":
+        r = await org["alice"].call(
+            "PUT", f"/groups/{finance}/link", org["tenant"], json={"external_name": None}
+        )
+        assert r.status_code == 200 and r.json()["member_count"] == 0
+        assert await members(org, finance) == []
+    else:
+        r = await org["alice"].call("DELETE", f"/groups/{finance}", org["tenant"])
+        assert r.status_code == 204
+    assert (await rpc(client, key, "tools/list")).status_code == 401
+
+
+async def test_the_operator_can_limit_who_links(org, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    team = await group(org, "Team")
+    path = f"/groups/{team}/link"
+    monkeypatch.setattr(get_settings(), "group_link_workspaces", [uuid.uuid4()])
+    r = await org["alice"].call("PUT", path, org["tenant"], json={"external_name": "team"})
+    assert r.status_code == 403 and r.json()["code"] == "linking_not_allowed"
+    monkeypatch.setattr(get_settings(), "group_link_workspaces", [org["tenant"]])
+    r = await org["alice"].call("PUT", path, org["tenant"], json={"external_name": "team"})
+    assert r.status_code == 200
 
 
 async def test_sync_reaches_every_workspace_of_the_person_and_no_other(org, actor) -> None:  # type: ignore[no-untyped-def]

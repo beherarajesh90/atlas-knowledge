@@ -30,10 +30,11 @@ class Claims:
 def _groups(payload: dict[str, Any]) -> tuple[str, ...] | None:
     """A provider that leaves `groups` out for someone in none says so with `groups_listed`."""
     found = payload.get("groups")
-    if found is None:
-        return () if payload.get("groups_listed") is True else None
+    if isinstance(found, str):  # some providers send a single group this way
+        found = [found]
     if not isinstance(found, list):
-        return None
+        # With the marker, what can't be read is none: keeping old groups would be worse.
+        return () if payload.get("groups_listed") is True else None
     return tuple(g.removeprefix("/") for g in found if isinstance(g, str))
 
 

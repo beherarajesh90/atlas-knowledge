@@ -8,7 +8,7 @@ Groups were filled by hand, so someone who moved teams kept the old access until
 
 ## Decisions
 
-An admin can link an Atlas group to a group name at the identity provider. When a token carrying a `groups` claim arrives, and it is newer than the last one used for that person, their membership of every linked group is set to match it, in every workspace they belong to. Linking empties the group first and unlinking keeps the members, so neither step can give access the provider didn't. A linked group can't be edited by hand.
+An admin can link an Atlas group to a group name at the identity provider. When a token carrying a `groups` claim arrives, and it is newer than the last one used for that person, their membership of every linked group is set to match it, in every workspace they belong to. Linking and unlinking both empty the group, so neither step can give or restore access the provider didn't: keeping members on unlink would have let the key of someone who had left work again. Keys already stopped for want of a sign-in are revoked when a linked group is unlinked or deleted. The bundled realm sends full paths, so a nested group can't pass for a top-level one. The operator can limit which workspaces may link groups. A linked group can't be edited by hand.
 
 A token without the claim changes nothing, because a provider may leave it out for reasons that have nothing to do with membership. Keycloak leaves it out for someone in no groups, which would have let a person removed from their last group keep their access. The realm therefore also sends `groups_listed: true`, and with that marker a missing claim means an empty one. A provider that behaves the same way needs the same marker.
 

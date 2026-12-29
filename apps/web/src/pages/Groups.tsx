@@ -152,7 +152,7 @@ function GroupDetail({ group, isAdmin, onDeleted }: { group: Group; isAdmin: boo
           </div>
           {linked ? <Button variant="ghost" type="button" busy={link.isPending} onClick={() => link.mutate(null)}>Unlink</Button> : null}
           <Button type="submit" busy={link.isPending} disabled={!linkName.trim() || linkName.trim() === group.external_name}>Link</Button>
-          <p className="muted small">Linking removes the people added by hand, and membership then follows the provider.</p>
+          <p className="muted small">Linking removes the people added by hand, and membership then follows the provider. Unlinking empties the group. A group inside another is written as its path, like sales/emea.</p>
         </form>
       ) : null}
       {link.isError ? <Banner tone="danger">{errorText(link.error)}</Banner> : null}

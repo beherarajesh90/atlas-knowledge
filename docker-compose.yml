@@ -21,6 +21,7 @@ x-api-env: &api-env
   ATLAS_STORAGE_ENCRYPTION_OLD_KEYS: ${ATLAS_STORAGE_ENCRYPTION_OLD_KEYS:-}
   ATLAS_CLAMAV_ADDRESS: ${ATLAS_CLAMAV_ADDRESS:-}
   ATLAS_MAX_WORKSPACES_PER_PERSON: ${ATLAS_MAX_WORKSPACES_PER_PERSON:-10}
+  ATLAS_GROUP_LINK_WORKSPACES: ${ATLAS_GROUP_LINK_WORKSPACES:-[]}
   ATLAS_OTEL_ENDPOINT: http://jaeger:4318
   # Tokens are issued to the browser at localhost:8081, so that is the issuer. The API itself
   # fetches signing keys over the Compose network.

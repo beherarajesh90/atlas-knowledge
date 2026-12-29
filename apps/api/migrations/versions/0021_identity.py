@@ -79,6 +79,14 @@ BEGIN
   RETURN u;
 END $$;
 
+CREATE FUNCTION atlas_workspaces_created()
+RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  SELECT count(*)::integer FROM audit_events
+  WHERE actor_id = app_user() AND action = 'workspace.create'
+$$;
+
+REVOKE EXECUTE ON FUNCTION atlas_workspaces_created() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION atlas_workspaces_created() TO atlas_app;
 REVOKE EXECUTE ON FUNCTION atlas_sync_groups(text[], timestamptz) FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION atlas_create_service_account(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION atlas_sync_groups(text[], timestamptz) TO atlas_app;
@@ -86,14 +94,22 @@ GRANT EXECUTE ON FUNCTION atlas_create_service_account(text) TO atlas_app;
 """
 
 # Service accounts can't be told apart without the column that marks them, so they leave their
-# workspaces, lose what was shared with them and are disabled.
+# workspaces, lose what was shared with them and are disabled. Linked groups are emptied: without
+# the link nothing would take people out of them again.
 DOWN = """
+DROP FUNCTION atlas_workspaces_created();
 DROP FUNCTION atlas_create_service_account(text);
 DROP FUNCTION atlas_sync_groups(text[], timestamptz);
 DELETE FROM document_acl WHERE principal_type = 'user'
   AND principal_id IN (SELECT id FROM users WHERE kind = 'service');
 DELETE FROM tenant_memberships WHERE user_id IN (SELECT id FROM users WHERE kind = 'service');
 UPDATE users SET status = 'disabled' WHERE kind = 'service';
+UPDATE api_keys k SET revoked_at = now() FROM users u, group_memberships gm, groups g
+  WHERE u.id = k.user_id AND gm.user_id = k.user_id AND gm.tenant_id = k.tenant_id
+    AND g.id = gm.group_id AND g.external_name IS NOT NULL AND k.revoked_at IS NULL
+    AND (u.groups_token_at IS NULL OR u.groups_token_at <= now() - interval '24 hours');
+DELETE FROM group_memberships
+  WHERE group_id IN (SELECT id FROM groups WHERE external_name IS NOT NULL);
 DROP INDEX groups_external_name;
 ALTER TABLE groups DROP COLUMN external_name;
 ALTER TABLE users DROP COLUMN kind, DROP COLUMN groups_token_at;

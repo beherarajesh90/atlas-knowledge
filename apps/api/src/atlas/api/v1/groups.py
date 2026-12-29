@@ -1,7 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from atlas.audit import audit_in
 from atlas.auth.deps import DB, RequestContext, get_context
 from atlas.authz.policy import can_list_groups, can_manage_workspace
+from atlas.config import Settings, get_settings
 from atlas.errors import ProblemError, forbidden
 from atlas.ingestion.outbox import notify_index
 
@@ -28,7 +29,10 @@ class GroupOut(BaseModel):
 
 
 class LinkIn(BaseModel):
-    external_name: str | None = Field(default=None, max_length=200)
+    # Required, so that a misspelt field is refused and not read as "unlink".
+    model_config = ConfigDict(extra="forbid")
+
+    external_name: str | None = Field(max_length=200)
 
 
 def _require_admin(ctx: RequestContext) -> None:
@@ -96,6 +100,33 @@ async def list_groups(
     return [GroupOut(id=r[0], name=r[1], member_count=r[2], external_name=r[3]) for r in rows]
 
 
+async def _revoke_stopped_keys(db: AsyncSession, ctx: RequestContext, group_id: uuid.UUID) -> None:
+    """A key stopped because its owner hasn't signed in lately must not start again just because
+    a group stops following the provider. Call before the group or its link is changed."""
+    revoked = await db.execute(
+        text(
+            "UPDATE api_keys k SET revoked_at = now() FROM users u"
+            " WHERE u.id = k.user_id AND u.kind = 'person' AND k.tenant_id = app_tenant()"
+            " AND k.revoked_at IS NULL AND (u.groups_token_at IS NULL"
+            " OR u.groups_token_at <= now() - interval '24 hours')"
+            " AND EXISTS (SELECT 1 FROM group_memberships gm JOIN groups g ON g.id = gm.group_id"
+            " WHERE g.id = :g AND g.external_name IS NOT NULL AND gm.user_id = k.user_id)"
+            " RETURNING k.id"
+        ),
+        {"g": group_id},
+    )
+    for key_id in revoked.scalars().all():
+        await audit_in(
+            db,
+            tenant_id=ctx.tenant_id,
+            actor_id=ctx.user_id,
+            action="api_key.revoke",
+            resource_type="api_key",
+            resource_id=str(key_id),
+            correlation_id=ctx.request_id,
+        )
+
+
 @router.delete("/{group_id}", status_code=204)
 async def delete_group(
     group_id: uuid.UUID,
@@ -104,6 +135,7 @@ async def delete_group(
 ) -> None:
     _require_admin(ctx)
     await _group_exists(db, group_id)
+    await _revoke_stopped_keys(db, ctx, group_id)
     # ACL rows that name the group would silently dangle, so remove them with it.
     affected = (
         (
@@ -137,14 +169,24 @@ async def link_group(
     body: LinkIn,
     ctx: RequestContext = Depends(get_context),
     db: AsyncSession = DB,
+    settings: Settings = Depends(get_settings),
 ) -> GroupOut:
     """Take the members from a group at the identity provider, or stop doing so.
 
-    Linking empties the group first, so that nobody keeps access the provider didn't give. People
-    come back as their next tokens arrive. Unlinking keeps the members and makes them editable."""
+    Both empty the group, so that nobody keeps access the provider didn't give or has since taken
+    away. Linked people come back as their next tokens arrive; an unlinked group is filled by hand
+    again."""
     _require_admin(ctx)
     await _group_exists(db, group_id)
     name = (body.external_name or "").strip().removeprefix("/") or None
+    allowed = settings.group_link_workspaces
+    if name is not None and allowed and ctx.tenant_id not in allowed:
+        raise ProblemError(
+            403,
+            "linking_not_allowed",
+            "Forbidden",
+            "The server's operator hasn't let this workspace use the sign-in provider's groups.",
+        )
     before = (
         await db.execute(
             text("SELECT external_name FROM groups WHERE id = :g FOR NO KEY UPDATE"),
@@ -153,6 +195,7 @@ async def link_group(
     ).scalar_one()
     removed: list[uuid.UUID] = []
     if name != before:
+        await _revoke_stopped_keys(db, ctx, group_id)
         try:
             async with db.begin_nested():
                 await db.execute(
@@ -166,12 +209,11 @@ async def link_group(
                 "Conflict",
                 "Another group is already linked to that name.",
             ) from None
-        if name is not None:
-            gone = await db.execute(
-                text("DELETE FROM group_memberships WHERE group_id = :g RETURNING user_id"),
-                {"g": group_id},
-            )
-            removed = list(gone.scalars())
+        gone = await db.execute(
+            text("DELETE FROM group_memberships WHERE group_id = :g RETURNING user_id"),
+            {"g": group_id},
+        )
+        removed = list(gone.scalars())
         await audit_in(
             db,
             tenant_id=ctx.tenant_id,

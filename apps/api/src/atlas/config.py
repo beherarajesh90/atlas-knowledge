@@ -1,5 +1,6 @@
 """Runtime configuration. Every value comes from the environment; nothing secret is defaulted."""
 
+import uuid
 from functools import lru_cache
 from typing import Literal
 
@@ -154,6 +155,8 @@ class Settings(BaseSettings):
 
     # OIDC. The API only validates tokens; login happens in the browser against the IdP.
     max_workspaces_per_person: int = 10  # counted as workspaces the person is an admin of
+    # Workspaces that may take group members from the sign-in provider. Empty means any.
+    group_link_workspaces: list[uuid.UUID] = []
     oidc_issuer: str = ""
     oidc_jwks_url: str = ""
     oidc_audience: str = "atlas-api"
