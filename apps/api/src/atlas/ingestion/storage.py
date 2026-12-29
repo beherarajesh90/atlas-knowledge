@@ -111,6 +111,8 @@ class S3Store:
 
     async def get(self, key: str, sealed: bool = False) -> bytes:
         def run() -> bytes:
+            # On a fresh install a read can come before the first write (the key check does).
+            self._ensure_bucket()
             client = self._c()
             try:
                 obj = client.get_object(Bucket=self._settings.storage_bucket, Key=key)

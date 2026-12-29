@@ -16,7 +16,7 @@ ClamAV is spoken to over its own protocol, so there is no new dependency. A reje
 
 Files are encrypted with AES-256-GCM in the storage layer. The object's name is authenticated with the content, so one sealed file can't be swapped for another, and the database records which versions were sealed, so a plain file in their place is refused. A check value in the store stops a server with the wrong key, or with none, from writing more. `cryptography` was already installed for token checks.
 
-CI audits the locked Python and web dependencies and fails on a finding that isn't on a dated ignore list.
+CI audits the locked Python and web dependencies and fails on a finding that isn't on a dated ignore list. The container images install with the lock file as a constraint, so they hold the versions that were audited.
 
 ## What is given up
 

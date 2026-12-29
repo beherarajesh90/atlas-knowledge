@@ -2,8 +2,9 @@ import base64
 
 import pytest
 
+from atlas.config import Settings
 from atlas.ingestion import sealed
-from atlas.ingestion.storage import MemoryStore
+from atlas.ingestion.storage import MemoryStore, ObjectMissing, S3Store
 
 OLD = base64.b64encode(b"o" * 32).decode()
 NEW = base64.b64encode(b"n" * 32).decode()
@@ -80,3 +81,33 @@ def test_a_key_of_the_wrong_shape_is_refused_without_repeating_it(key: str) -> N
     with pytest.raises(sealed.StorageKeyError) as caught:
         store(MemoryStore(), key)
     assert key not in str(caught.value)
+
+
+async def test_a_read_before_the_first_write_makes_the_bucket() -> None:
+    """The key check reads first. Real storage answers a read in a missing bucket with an error of
+    its own, which in 0.7.1's first build failed every upload on a fresh install."""
+    calls: list[str] = []
+
+    class Missing(Exception):
+        pass
+
+    class Client:
+        class exceptions:  # noqa: N801 - the shape boto3 has
+            NoSuchKey = Missing
+
+        def head_bucket(self, **_: str) -> None:
+            calls.append("head")
+            raise RuntimeError("no such bucket")
+
+        def create_bucket(self, **_: str) -> None:
+            calls.append("create")
+
+        def get_object(self, **_: str) -> None:
+            calls.append("get")
+            raise Missing
+
+    s3 = S3Store(Settings(_env_file=None))
+    s3._client = Client()
+    with pytest.raises(ObjectMissing):
+        await s3.get("_atlas/key-check")
+    assert calls == ["head", "create", "get"]

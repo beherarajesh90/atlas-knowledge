@@ -1,3 +1,4 @@
 # Advisories the dependency audit may pass over, one per line:
 #   <advisory id> <last day it is ignored, YYYY-MM-DD> <why it can wait>
 # An entry stops working after its date, so it has to be looked at again.
+CVE-2026-137940 2027-01-31 Pillow ImageMath crash; no fixed release yet, and nothing here uses ImageMath

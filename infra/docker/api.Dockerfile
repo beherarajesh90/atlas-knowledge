@@ -3,9 +3,10 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 
-COPY pyproject.toml ./
+# The lock file is a constraint: the image gets the versions CI tested and audited.
+COPY pyproject.toml requirements.lock ./
 COPY src ./src
-RUN pip install .
+RUN pip install -c requirements.lock .
 
 COPY alembic.ini ./
 COPY migrations ./migrations
