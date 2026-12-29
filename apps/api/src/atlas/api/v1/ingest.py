@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from atlas import holds
 from atlas.audit import audit_in
 from atlas.auth.deps import DB, RequestContext, get_context, get_engine
 from atlas.authz import documents as acl_sql
@@ -104,6 +105,8 @@ async def _add_version(
     data: bytes,
     source_url: str | None = None,
 ) -> UploadOut:
+    # Also keeps a delete or a hold from slipping in between this check and the new version.
+    await holds.require_free(db, document_id)
     digest = hashlib.sha256(data).hexdigest()
     dup = (
         await db.execute(
@@ -173,7 +176,6 @@ async def _add_version(
             correlation_id=ctx.request_id,
             detail={
                 "version": number,
-                "filename": name,
                 "size_bytes": len(data),
                 **({"source": _where(source_url)} if source_url else {}),
             },
@@ -192,9 +194,9 @@ def _without_query(url: str) -> str:
 
 
 def _where(url: str) -> str:
-    """Host and path only. A query string can carry a token, so it stays out of the audit log."""
-    p = urlsplit(url)
-    return f"{p.hostname}{p.path}"[:300]
+    """The host only. A path names files and a query string can carry a token, and neither
+    belongs in a log that outlives the document."""
+    return (urlsplit(url).hostname or "")[:300]
 
 
 async def _create_document(db: AsyncSession, ctx: RequestContext, title: str) -> uuid.UUID:
@@ -520,6 +522,7 @@ async def reprocess(
 ) -> UploadOut:
     """Run the newest version through the pipeline again, for example after a failure."""
     await manageable(db, ctx, document_id)
+    await holds.require_free(db, document_id)
     r = (
         await db.execute(
             text(

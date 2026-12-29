@@ -45,8 +45,8 @@ Supply chain. Controls: pinned dependencies, license and vulnerability scans in 
 Built and tested: tenant isolation with row-level security; ACL filtering inside the search query with a Postgres recheck; 404 for hidden resources; untrusted-text handling for prompts and citations checked against what the model saw; upload type, size and expansion limits; per-user and per-workspace question limits with timeouts and bounded retries; secrets only in the environment, with secret scanning in CI; lockfiles for Python and Node dependencies; an append-only audit log.
 
 Built in part:
-- Stale access after delete. A deleted document is hidden at once, its index entries are removed and its passages can no longer be cited. The passage text in Postgres and the uploaded file in object storage are kept; the verified purge of those is not built. Someone deleting a document today should expect the data to remain in the database and the file store until a purge exists.
-- Sensitive data in telemetry. No question or answer text is written to logs, traces or the usage table (checked by reading the code, not by a test), but there is no redaction layer, and there are no per-workspace retention settings for conversation text. Conversations are kept until their owner deletes them. Usage rows are deleted after 400 days.
+- Stale access after delete. Closed in version 0.7.0 by the purge (see "Deletion, holds and retention").
+- Sensitive data in telemetry. No question or answer text is written to logs, traces or the usage table (checked by reading the code, not by a test), but there is no redaction layer. Conversations are kept until their owner deletes them, or until the workspace's retention setting removes them (added in 0.7.0, off by default). Usage rows are deleted after 400 days.
 - Hostile uploads. See "Uploads and search". In the Compose stack parsers run in their own container (see below). There is no malware scan, and no kernel-level sandbox beyond the container.
 
 Not built: upload quotas per workspace, query cost caps beyond the question and passage limits, dependency vulnerability and license scanning in CI, and the "write-only secret settings in the UI" (the UI has no secret settings; provider keys live in the environment).
@@ -147,7 +147,7 @@ Original files. `GET /documents/{id}/file` is the first route that sends an uplo
 
 A hostile PDF in the reader's browser. PDF.js reads a file someone else uploaded. The version is pinned, parsing runs in a worker, annotations aren't drawn (so no links or form fields), scripting and XFA aren't used, pictures over 40 megapixels, drawn pages over 16 megapixels and the search for a passage (pages up to 60,000 characters) are capped, and the fonts and decoders come from the app itself. A browser test opens a PDF with a link and a script and checks that neither does anything. What remains: a flaw in PDF.js or in the browser's decoders would be reachable by anyone who can upload, so upgrades matter. The web app has no content security policy, because only the development server serves it.
 
-Spreadsheet rows. They are read in the parser's separate process, hidden sheets are left out, a file's rows are saved only up to 200,000 cells (every row counted as wide as the widest), 4 million characters and 8 MB, because the API loads them for each request, and the route that returns them applies the same checks as the file route. They are a second copy of the file's contents in object storage, which a purge would have to remove too.
+Spreadsheet rows. They are read in the parser's separate process, hidden sheets are left out, a file's rows are saved only up to 200,000 cells (every row counted as wide as the widest), 4 million characters and 8 MB, because the API loads them for each request, and the route that returns them applies the same checks as the file route. They are a second copy of the file's contents in object storage, which a purge removes with it.
 
 Neighbouring passages. The passage route also returns the passages beside the cited one. They come from the same version of the same document, so they are covered by the same access check.
 
@@ -185,3 +185,12 @@ Instructions hidden in documents reaching another model. Replies say the text is
 
 Text in traces. The spans added for embedding, search, reranking and model calls carry names, counts, time and an error code, never text and never an exception message. The web framework's request spans are not changed by this and include request addresses, so a title search typed into the document list appears there.
 
+## Deletion, holds and retention (added in version 0.7.0)
+
+Deleted text staying readable. A purge removes the files, passages, index entries, the title, and saved answers that used the document, then checks each place by id and records the result. What remains: bytes on disk until each store reclaims them, backups until they expire, an index of the engine not in use, people's own questions and comments, and filenames in audit entries written before 0.7.0. Tests: `tests/test_purge.py`.
+
+A restored backup bringing deleted text back. Each purge is noted in a ledger outside backups, and a replay command purges those documents again. The replay is a step a person has to run.
+
+Destroying evidence. A legal hold blocks deletion, new versions, reprocessing and purging, and the database function that rewrites saved answers refuses on its own. An admin can lift a hold, and both actions are audited. It is no defence against someone with access to the database or the storage.
+
+Retention removing too much. It is off by default, only an admin sets it, the screen says that it can't be undone, and the change is audited. A workspace hold stops it.

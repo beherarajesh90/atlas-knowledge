@@ -45,7 +45,7 @@ export function DocumentPanel({ doc, mode, onClose, onChanged, onDeleted }: Prop
           <p className="locked"><Lock size={14} aria-hidden="true" /> The content is hidden from your role.</p>
           {role === "admin" ? (
             <>
-              <Sharing doc={doc} onDeleted={onDeleted} />
+              <Sharing doc={doc} onDeleted={onDeleted} onChanged={onChanged} />
               <ReassignOwner doc={doc} workspaceId={current.tenant_id} onChanged={onChanged} />
             </>
           ) : <AccessView doc={doc} />}
@@ -55,7 +55,7 @@ export function DocumentPanel({ doc, mode, onClose, onChanged, onDeleted }: Prop
           <Files doc={doc} />
           <Freshness doc={doc} onChanged={onChanged} />
           {inCollections.data ? <Collections doc={doc} inside={inCollections.data} /> : null}
-          <Sharing doc={doc} onDeleted={onDeleted} collectionNames={inCollections.data?.map((c) => c.name)} />
+          <Sharing doc={doc} onDeleted={onDeleted} onChanged={onChanged} collectionNames={inCollections.data?.map((c) => c.name)} />
         </>
       )}
     </aside>
@@ -416,8 +416,8 @@ function ReassignOwner({ doc, onChanged }: { doc: Doc; workspaceId: string; onCh
 
 const key = (g: Pick<Grant, "principal_type" | "principal_id" | "permission">) => `${g.principal_type}:${g.principal_id}:${g.permission}`;
 
-function Sharing({ doc, onDeleted, collectionNames }: { doc: Doc; onDeleted: () => void; collectionNames?: string[] }) {
-  const { current, role } = useWorkspace();
+function Sharing({ doc, onDeleted, onChanged, collectionNames }: { doc: Doc; onDeleted: () => void; onChanged: (d: Doc) => void; collectionNames?: string[] }) {
+  const { current, role, me } = useWorkspace();
   const qc = useQueryClient();
   // Only people who can change sharing ask for it. Asking anyway would be refused and logged as
   // a denied access attempt.
@@ -454,11 +454,20 @@ function Sharing({ doc, onDeleted, collectionNames }: { doc: Doc; onDeleted: () 
       void qc.invalidateQueries({ queryKey: ["readers", doc.id] });
     },
   });
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [purgeNow, setPurgeNow] = useState(false);
+  const canPurge = role === "admin" || doc.owner_id === me.user_id;
   const del = useMutation({
-    mutationFn: () => api<void>(`/documents/${doc.id}`, { method: "DELETE" }),
+    mutationFn: () => api<void>(`/documents/${doc.id}${purgeNow ? "?purge=true" : ""}`, { method: "DELETE" }),
     onSuccess: onDeleted,
   });
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const hold = useMutation({
+    mutationFn: () => api<void>(`/documents/${doc.id}/hold`, { method: "PUT", body: { held: !doc.held } }),
+    onSuccess: () => {
+      onChanged({ ...doc, held: !doc.held });
+      void qc.invalidateQueries({ queryKey: ["documents"] });
+    },
+  });
 
   if (!canManage) {
     return (
@@ -551,14 +560,27 @@ function Sharing({ doc, onDeleted, collectionNames }: { doc: Doc; onDeleted: () 
       </section>
 
       <div className="danger-zone">
-        {confirmDelete ? (
-          <span className="confirm">
-            Delete this document for everyone?
-            <Button variant="danger" busy={del.isPending} onClick={() => del.mutate()}>Delete</Button>
-            <Button variant="ghost" onClick={() => setConfirmDelete(false)}>Cancel</Button>
-          </span>
-        ) : <Button variant="ghost" onClick={() => setConfirmDelete(true)}>Delete document</Button>}
+        {doc.held ? <Banner tone="warning">A legal hold covers this document. It can't be deleted or changed until an admin lifts it.</Banner> : null}
+        {confirmDelete && !doc.held ? (
+          <>
+            {canPurge ? (
+              <label className="check">
+                <input type="checkbox" checked={purgeNow} onChange={(e) => setPurgeNow(e.target.checked)} />{" "}
+                Also remove its files and text now, without waiting. This can't be undone.
+              </label>
+            ) : null}
+            <span className="confirm">
+              Delete this document for everyone?
+              <Button variant="danger" busy={del.isPending} onClick={() => del.mutate()}>Delete</Button>
+              <Button variant="ghost" onClick={() => { setConfirmDelete(false); setPurgeNow(false); }}>Cancel</Button>
+            </span>
+          </>
+        ) : doc.held ? null : <Button variant="ghost" onClick={() => setConfirmDelete(true)}>Delete document</Button>}
+        {role === "admin" ? (
+          <Button variant="ghost" busy={hold.isPending} onClick={() => hold.mutate()}>{doc.held ? "Lift the legal hold" : "Put on legal hold"}</Button>
+        ) : null}
         {del.isError ? <Banner tone="danger">{errorText(del.error)}</Banner> : null}
+        {hold.isError ? <Banner tone="danger">{errorText(hold.error)}</Banner> : null}
       </div>
     </>
   );

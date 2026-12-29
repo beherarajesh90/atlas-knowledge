@@ -60,6 +60,7 @@ class SearchIndex(Protocol):
         ...
 
     async def delete_document(self, tenant_id: uuid.UUID, document_id: uuid.UUID) -> None: ...
+    async def count_document(self, tenant_id: uuid.UUID, document_id: uuid.UUID) -> int: ...
     async def set_principals(
         self, tenant_id: uuid.UUID, document_id: uuid.UUID, principals: list[str]
     ) -> None: ...
@@ -366,6 +367,21 @@ class OpenSearchIndex:
             },
         )
 
+    async def count_document(self, tenant_id: uuid.UUID, document_id: uuid.UUID) -> int:
+        query = {
+            "bool": {
+                "filter": [
+                    {"term": {"tenant_id": str(tenant_id)}},
+                    {"term": {"document_id": str(document_id)}},
+                ]
+            }
+        }
+        async with self._client() as c:
+            _raise_for_status(await c.post(f"/{self._name}/_refresh"))
+            r = await c.post(f"/{self._name}/_count", json={"query": query})
+            _raise_for_status(r)
+            return int(r.json()["count"])
+
     async def delete_document(self, tenant_id: uuid.UUID, document_id: uuid.UUID) -> None:
         await self._by_query(
             "_delete_by_query",
@@ -536,6 +552,11 @@ class MemoryIndex:
             for k, v in self.docs.items()
             if not (v.tenant_id == tenant_id and v.version_id == version_id and k not in wanted)
         }
+
+    async def count_document(self, tenant_id: uuid.UUID, document_id: uuid.UUID) -> int:
+        return sum(
+            v.tenant_id == tenant_id and v.document_id == document_id for v in self.docs.values()
+        )
 
     async def delete_document(self, tenant_id: uuid.UUID, document_id: uuid.UUID) -> None:
         self.docs = {

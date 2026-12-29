@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from atlas import holds
 from atlas.api.pagination import decode_cursor, encode_cursor
 from atlas.audit import audit_in
 from atlas.auth.deps import DB, RequestContext, get_context
@@ -51,6 +52,8 @@ class DocumentOut(BaseModel):
     can_manage: bool = False
     review_by: date | None = None
     review_overdue: bool = False
+    # An admin has put a legal hold on it, so it can't be deleted or changed.
+    held: bool = False
     # Set only for a reader of the newer document. To everyone else it is simply absent.
     replaced_by: ReplacedByOut | None = None
 
@@ -75,6 +78,7 @@ def _row(r: Sequence[Any]) -> DocumentOut:
         review_by=r[10],
         review_overdue=bool(r[11]),
         replaced_by=None if r[12] is None else ReplacedByOut(id=r[12], title=r[13]),
+        held=bool(r[14]),
     )
 
 
@@ -92,7 +96,8 @@ _COLS = (
     f" ({_LATEST.format(c='v.filename')}), ({_LATEST.format(c='v.status')}),"
     f" d.current_version_id IS NOT NULL, {acl_sql.CAN_MANAGE},"
     f" d.review_by, {acl_sql.OVERDUE},"
-    f" ({_REPLACEMENT.format(c='id')}), ({_REPLACEMENT.format(c='title')})"
+    f" ({_REPLACEMENT.format(c='id')}), ({_REPLACEMENT.format(c='title')}),"
+    " d.held_at IS NOT NULL"
 )
 _FROM = "documents d JOIN users o ON o.id = d.owner_id"
 
@@ -363,19 +368,25 @@ async def extracted_text(
 @router.delete("/documents/{document_id}", status_code=204)
 async def delete_document(
     document_id: uuid.UUID,
+    purge: bool = Query(False, description="Remove it for good at once. Owner or admin."),
     ctx: RequestContext = Depends(get_context),
     db: AsyncSession = DB,
 ) -> None:
-    """Soft delete. Phase 2 adds the verified purge of files, chunks and index entries."""
-    await _load_for_access(db, ctx, document_id, level="manage")
+    """The document stops being found at once. The maintenance service removes its files and
+    text for good after the workspace's waiting time, or right away with `purge`."""
+    _doc, is_owner = await _load_for_access(db, ctx, document_id, level="manage")
+    if purge and not (is_owner or can_manage_workspace(ctx.role)):
+        raise forbidden("Only the owner or an admin can purge a document.")
+    await holds.require_free(db, document_id)
     await notify_index(db, [document_id], "delete_document")
     # The row first: the update waits for anyone certifying from this document.
     await db.execute(
         text(
-            "UPDATE documents SET status = 'deleted', deleted_at = now()"
+            "UPDATE documents SET status = 'deleted', deleted_at = now(),"
+            " purge_requested_at = CASE WHEN :purge THEN now() END"
             " WHERE id = :i AND tenant_id = app_tenant()"
         ),
-        {"i": document_id},
+        {"i": document_id, "purge": purge},
     )
     for gone in await certified.forget_document(db, document_id):
         await audit_in(
@@ -393,6 +404,105 @@ async def delete_document(
         tenant_id=ctx.tenant_id,
         actor_id=ctx.user_id,
         action="document.delete",
+        resource_type="document",
+        resource_id=str(document_id),
+        correlation_id=ctx.request_id,
+        detail={"purge": "at once"} if purge else None,
+    )
+
+
+@router.post("/documents/{document_id}/purge", status_code=202)
+async def request_purge(
+    document_id: uuid.UUID,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = DB,
+) -> None:
+    """Purge a deleted document without waiting. It happens within moments, in the background."""
+    found = (
+        await db.execute(
+            text(
+                "SELECT owner_id = app_user() FROM documents WHERE id = :i"
+                " AND tenant_id = app_tenant() AND status = 'deleted' AND purged_at IS NULL"
+            ),
+            {"i": document_id},
+        )
+    ).first()
+    owns = found is not None and bool(found[0]) and can_read_content_by_role(ctx.role)
+    if found is None or not (owns or can_manage_workspace(ctx.role)):
+        raise not_found("document", audit=True)
+    await holds.require_free(db, document_id)
+    await db.execute(
+        text(
+            "UPDATE documents SET purge_requested_at = now()"
+            " WHERE id = :i AND tenant_id = app_tenant()"
+        ),
+        {"i": document_id},
+    )
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action="document.purge_request",
+        resource_type="document",
+        resource_id=str(document_id),
+        correlation_id=ctx.request_id,
+    )
+
+
+class HoldIn(BaseModel):
+    held: bool
+
+
+@router.put("/documents/{document_id}/hold", status_code=204)
+async def set_hold(
+    document_id: uuid.UUID,
+    body: HoldIn,
+    ctx: RequestContext = Depends(get_context),
+    db: AsyncSession = DB,
+) -> None:
+    """A legal hold: nothing of the document is destroyed until an admin lifts it."""
+    if not can_manage_workspace(ctx.role):
+        raise forbidden()
+    found = (
+        await db.execute(
+            text(
+                "SELECT 1 FROM documents WHERE id = :i AND tenant_id = app_tenant()"
+                " AND purged_at IS NULL FOR NO KEY UPDATE"
+            ),
+            {"i": document_id},
+        )
+    ).first()
+    if found is None:
+        raise not_found("document")
+    if body.held:
+        busy = (
+            await db.execute(
+                text(
+                    "SELECT 1 FROM ingestion_jobs WHERE document_id = :i"
+                    " AND tenant_id = app_tenant() AND status IN ('queued', 'running')"
+                ),
+                {"i": document_id},
+            )
+        ).first()
+        if busy is not None:  # the job would replace the passages the hold is meant to keep
+            raise ProblemError(
+                409,
+                "still_processing",
+                "Still processing",
+                "A file of this document is being processed. Try again when it has finished.",
+            )
+    await db.execute(
+        text(
+            "UPDATE documents SET held_at = CASE WHEN :held THEN coalesce(held_at, now()) END"
+            " WHERE id = :i AND tenant_id = app_tenant()"
+        ),
+        {"i": document_id, "held": body.held},
+    )
+    await audit_in(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_id=ctx.user_id,
+        action="document.hold" if body.held else "document.release",
         resource_type="document",
         resource_id=str(document_id),
         correlation_id=ctx.request_id,

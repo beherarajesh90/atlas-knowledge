@@ -27,7 +27,7 @@ Check = Callable[[Settings], Awaitable[None]]
 async def check_postgres(settings: Settings) -> None:
     if not settings.database_url:
         raise RuntimeError("not configured")
-    engine = create_async_engine(settings.database_url)
+    engine = create_async_engine(settings.database_url, hide_parameters=True)
     try:
         async with engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
@@ -81,7 +81,7 @@ CHECKS: dict[str, Check] = {
 async def has_documents(settings: Settings) -> bool:
     """Whether any document should be in the search index. The function sees every workspace,
     which the app role cannot do by reading the tables."""
-    engine = create_async_engine(settings.database_url)
+    engine = create_async_engine(settings.database_url, hide_parameters=True)
     try:
         async with engine.connect() as conn:
             rows = await conn.execute(text("SELECT 1 FROM atlas_index_work(NULL, 1)"))

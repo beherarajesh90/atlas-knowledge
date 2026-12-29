@@ -19,6 +19,7 @@ class ObjectStore(Protocol):
     async def put(self, key: str, data: bytes, content_type: str) -> None: ...
     async def get(self, key: str) -> bytes: ...
     async def delete(self, key: str) -> None: ...
+    async def list(self, prefix: str) -> list[str]: ...
 
 
 class MemoryStore:
@@ -37,6 +38,9 @@ class MemoryStore:
 
     async def delete(self, key: str) -> None:
         self.objects.pop(key, None)
+
+    async def list(self, prefix: str) -> list[str]:
+        return sorted(k for k in self.objects if k.startswith(prefix))
 
 
 class S3Store:
@@ -92,6 +96,18 @@ class S3Store:
             except client.exceptions.NoSuchKey as exc:
                 raise ObjectMissing(key) from exc
             return bytes(obj["Body"].read())
+
+        return await asyncio.to_thread(run)
+
+    async def list(self, prefix: str) -> list[str]:
+        def run() -> list[str]:
+            self._ensure_bucket()
+            pages = self._c().get_paginator("list_objects_v2")
+            return [
+                item["Key"]
+                for page in pages.paginate(Bucket=self._settings.storage_bucket, Prefix=prefix)
+                for item in page.get("Contents", [])
+            ]
 
         return await asyncio.to_thread(run)
 

@@ -226,7 +226,7 @@ async def test_each_file_sent_is_in_the_audit_log(engine, runtime, org) -> None:
     await fetch(org["kim"], org["tenant"], body)
     rows = await audit_rows(engine, org, "document.open")
     assert [(str(r[0]), r[1]) for r in rows] == [(await org["kim"].user_id(), body["document_id"])]
-    assert rows[0][2] == {"version_id": body["version_id"], "version": 1, "filename": "leave.md"}
+    assert rows[0][2] == {"version_id": body["version_id"], "version": 1}  # no filename
 
 
 async def test_one_person_can_only_open_so_many_a_minute(  # type: ignore[no-untyped-def]

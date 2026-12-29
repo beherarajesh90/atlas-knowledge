@@ -16,6 +16,7 @@ from atlas.audit import audit_in
 from atlas.auth.deps import DB, RequestContext, get_context
 from atlas.authz.policy import (
     can_manage_settings,
+    can_view_document_metadata_admin,
     can_view_quality,
     can_view_usage,
 )
@@ -222,6 +223,12 @@ class SettingsOut(BaseModel):
     # Ask the server's larger model when the chosen one says it can't answer.
     retry_refusals: bool = False
     strong_model: str | None = None  # None: the server has none, so the switch does nothing
+    # A deleted document is removed for good after this many days.
+    purge_after_days: int = 7
+    # Conversations not used for this many days are deleted. 0 keeps them.
+    retention_days: int = 0
+    # A legal hold on the whole workspace: nothing is purged or removed by age.
+    held: bool = False
 
 
 class SettingsIn(BaseModel):
@@ -241,6 +248,9 @@ class SettingsIn(BaseModel):
     collect_gaps: bool | None = None
     allow_api_keys: bool | None = None
     retry_refusals: bool | None = None
+    purge_after_days: int | None = Field(default=None, ge=1, le=3650)
+    retention_days: int | None = Field(default=None, ge=0, le=3650)
+    held: bool | None = None
 
 
 async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
@@ -250,7 +260,8 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
                 "SELECT answers_per_user_hour, answers_per_tenant_day, answer_model,"
                 " describe_images, describe_images_per_day, describe_images_to,"
                 " research_enabled, research_max_calls, research_max_seconds,"
-                " research_max_tokens, collect_gaps, allow_api_keys, retry_refusals"
+                " research_max_tokens, collect_gaps, allow_api_keys, retry_refusals,"
+                " purge_after_days, retention_days, held_at IS NOT NULL"
                 " FROM tenant_settings WHERE tenant_id = app_tenant()"
             )
         )
@@ -269,6 +280,9 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         collect,
         keys,
         retry,
+        purge_after,
+        retention,
+        held,
     ) = row or (
         DEFAULT_PER_USER_HOUR,
         DEFAULT_PER_TENANT_DAY,
@@ -282,6 +296,9 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         60_000,
         False,
         False,
+        False,
+        7,
+        0,
         False,
     )
     vision = vision_info(settings)
@@ -314,6 +331,9 @@ async def _settings_out(db: AsyncSession, settings: Settings) -> SettingsOut:
         allow_api_keys=keys,
         retry_refusals=retry,
         strong_model=strong_model(settings),
+        purge_after_days=purge_after,
+        retention_days=retention,
+        held=held,
     )
 
 
@@ -380,16 +400,20 @@ async def update_workspace_settings(
     collect = before.collect_gaps if body.collect_gaps is None else body.collect_gaps
     keys = before.allow_api_keys if body.allow_api_keys is None else body.allow_api_keys
     retry = before.retry_refusals if body.retry_refusals is None else body.retry_refusals
+    purge_after = body.purge_after_days or before.purge_after_days
+    retention = before.retention_days if body.retention_days is None else body.retention_days
+    held = before.held if body.held is None else body.held
     await db.execute(
         text(
             "INSERT INTO tenant_settings (tenant_id, answers_per_user_hour,"
             " answers_per_tenant_day, answer_model, describe_images, describe_images_to,"
             " describe_images_per_day, research_enabled, research_max_calls,"
             " research_max_seconds, research_max_tokens, collect_gaps, allow_api_keys,"
-            " retry_refusals, updated_by)"
+            " retry_refusals, purge_after_days, retention_days, held_at, updated_by)"
             " VALUES (app_tenant(), :h, :d, :m, :i, :to, :n, :research_enabled,"
             " :research_max_calls, :research_max_seconds, :research_max_tokens, :collect,"
-            " :keys, :retry, app_user())"
+            " :keys, :retry, :purge_after, :retention, CASE WHEN :held THEN now() END,"
+            " app_user())"
             " ON CONFLICT (tenant_id) DO UPDATE SET"
             " answers_per_user_hour = :h, answers_per_tenant_day = :d, answer_model = :m,"
             " describe_images = :i, describe_images_to = :to, describe_images_per_day = :n,"
@@ -397,6 +421,8 @@ async def update_workspace_settings(
             " research_max_seconds = :research_max_seconds,"
             " research_max_tokens = :research_max_tokens, collect_gaps = :collect,"
             " allow_api_keys = :keys, retry_refusals = :retry,"
+            " purge_after_days = :purge_after, retention_days = :retention,"
+            " held_at = CASE WHEN :held THEN coalesce(tenant_settings.held_at, now()) END,"
             " updated_by = app_user(), updated_at = now()"
         ),
         {
@@ -410,6 +436,9 @@ async def update_workspace_settings(
             "collect": collect,
             "keys": keys,
             "retry": retry,
+            "purge_after": purge_after,
+            "retention": retention,
+            "held": held,
             **research,
         },
     )
@@ -430,6 +459,9 @@ async def update_workspace_settings(
                 "collect_gaps": before.collect_gaps,
                 "allow_api_keys": before.allow_api_keys,
                 "retry_refusals": before.retry_refusals,
+                "purge_after_days": before.purge_after_days,
+                "retention_days": before.retention_days,
+                "held": before.held,
                 **{name: getattr(before, name) for name in research},
             },
             "after": {
@@ -441,6 +473,9 @@ async def update_workspace_settings(
                 "collect_gaps": collect,
                 "allow_api_keys": keys,
                 "retry_refusals": retry,
+                "purge_after_days": purge_after,
+                "retention_days": retention,
+                "held": held,
                 **research,
             },
             # Said in the record, so it is clear where pictures went when an admin turned it on.
@@ -452,6 +487,79 @@ async def update_workspace_settings(
         },
     )
     return await _settings_out(db, settings)
+
+
+# ---- deletion --------------------------------------------------------------------------------
+
+
+class WaitingDocument(BaseModel):
+    id: uuid.UUID
+    title: str
+    deleted_at: datetime | None
+    purge_from: datetime | None  # None: it goes at once
+    held: bool
+
+
+class PurgeRecord(BaseModel):
+    document_id: uuid.UUID
+    deleted_at: datetime | None
+    tried_at: datetime
+    checked: bool  # nothing of the document was found afterwards
+    problem: str | None
+    attempts: int
+
+
+class DeletionsOut(BaseModel):
+    waiting: list[WaitingDocument]
+    records: list[PurgeRecord]
+
+
+@router.get("/deletions", response_model=DeletionsOut)
+async def deletions(
+    ctx: RequestContext = Depends(get_context), db: AsyncSession = DB
+) -> DeletionsOut:
+    """Deleted documents still to be purged, and what came of the purges so far."""
+    if not can_view_document_metadata_admin(ctx.role):
+        raise forbidden()
+    waiting = (
+        await db.execute(
+            text(
+                "SELECT d.id, d.title, d.deleted_at, CASE WHEN d.purge_requested_at IS NULL THEN"
+                " d.deleted_at + make_interval(days => coalesce((SELECT purge_after_days FROM"
+                " tenant_settings s WHERE s.tenant_id = d.tenant_id), 7)) END,"
+                " d.held_at IS NOT NULL OR EXISTS (SELECT 1 FROM tenant_settings s"
+                " WHERE s.tenant_id = d.tenant_id AND s.held_at IS NOT NULL)"
+                " FROM documents d WHERE d.tenant_id = app_tenant() AND d.status = 'deleted'"
+                " AND d.purged_at IS NULL ORDER BY d.deleted_at, d.id LIMIT 200"
+            )
+        )
+    ).all()
+    records = (
+        await db.execute(
+            text(
+                "SELECT document_id, deleted_at, tried_at, checked, problem, attempts"
+                " FROM purge_records WHERE tenant_id = app_tenant()"
+                " ORDER BY tried_at DESC LIMIT 200"
+            )
+        )
+    ).all()
+    return DeletionsOut(
+        waiting=[
+            WaitingDocument(id=r[0], title=r[1], deleted_at=r[2], purge_from=r[3], held=r[4])
+            for r in waiting
+        ],
+        records=[
+            PurgeRecord(
+                document_id=r[0],
+                deleted_at=r[1],
+                tried_at=r[2],
+                checked=r[3],
+                problem=r[4],
+                attempts=r[5],
+            )
+            for r in records
+        ],
+    )
 
 
 # ---- feedback --------------------------------------------------------------------------------

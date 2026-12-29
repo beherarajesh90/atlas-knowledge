@@ -124,7 +124,7 @@ async def main() -> None:
     settings = get_settings()
     configure_logging(settings.log_level)
     rt = build_runtime(settings)
-    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    engine = create_async_engine(settings.database_url, poolclass=NullPool, hide_parameters=True)
     started = time.monotonic()
     if args.wipe:
         await rt.index.drop()  # type: ignore[attr-defined]

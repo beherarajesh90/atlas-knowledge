@@ -23,6 +23,9 @@ export function SettingsPage() {
   const [collect, setCollect] = useState(false);
   const [keys, setKeys] = useState(false);
   const [retry, setRetry] = useState(false);
+  const [purgeAfter, setPurgeAfter] = useState("7");
+  const [retention, setRetention] = useState("0");
+  const [held, setHeld] = useState(false);
   useEffect(() => {
     if (!q.data) return;
     setHour(String(q.data.answers_per_user_hour));
@@ -38,6 +41,9 @@ export function SettingsPage() {
     setCollect(q.data.collect_gaps);
     setKeys(q.data.allow_api_keys);
     setRetry(q.data.retry_refusals);
+    setPurgeAfter(String(q.data.purge_after_days));
+    setRetention(String(q.data.retention_days));
+    setHeld(q.data.held);
   }, [q.data]);
   const save = useMutation({
     mutationFn: () =>
@@ -54,6 +60,9 @@ export function SettingsPage() {
           collect_gaps: collect === q.data?.collect_gaps ? undefined : collect,
           allow_api_keys: keys === q.data?.allow_api_keys ? undefined : keys,
           retry_refusals: retry === q.data?.retry_refusals ? undefined : retry,
+          held: held === q.data?.held ? undefined : held,
+          purge_after_days: Number(purgeAfter),
+          retention_days: Number(retention),
           research_enabled: research,
           // Hidden while research is off, so whatever was left in them isn't sent.
           ...(research
@@ -73,7 +82,7 @@ export function SettingsPage() {
   const turningOn = describe && !s.describe_images;
   const within = (value: string, low: number, high: number) => Number.isInteger(Number(value)) && Number(value) >= low && Number(value) <= high;
   const researchValid = !research || (within(calls, 1, s.research_ceiling_calls) && within(seconds, 5, s.research_ceiling_seconds) && within(tokens, 25000, s.research_ceiling_tokens));
-  const valid = researchValid && Number.isInteger(perDayN) && perDayN >= 1 && perDayN <= 100000 && (!turningOn || confirmed) && Number.isInteger(hourN) && hourN >= 1 && hourN <= 10000 && Number.isInteger(dayN) && dayN >= 1 && dayN <= 1_000_000;
+  const valid = within(purgeAfter, 1, 3650) && retention.trim() !== "" && within(retention, 0, 3650) && researchValid && Number.isInteger(perDayN) && perDayN >= 1 && perDayN <= 100000 && (!turningOn || confirmed) && Number.isInteger(hourN) && hourN >= 1 && hourN <= 10000 && Number.isInteger(dayN) && dayN >= 1 && dayN <= 1_000_000;
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -174,6 +183,28 @@ export function SettingsPage() {
             Members can then make keys for tools that read documents over MCP. A key reads what its owner can read, and
             that text leaves Atlas for the tool. Turning this off stops every key at once. Disabling someone at your
             identity provider doesn't stop their keys: remove the member or revoke the keys.
+          </p>
+        </div>
+        <h2>Deletion and retention</h2>
+        <div className="field">
+          <label htmlFor="purge-after">Remove a deleted document for good after (days)</label>
+          <input id="purge-after" inputMode="numeric" value={purgeAfter} onChange={(e) => setPurgeAfter(e.target.value)} aria-describedby="purge-help" />
+          <p id="purge-help" className="muted small">From 1 to 3650. The owner or an admin can also purge one at once.</p>
+        </div>
+        <div className="field">
+          <label htmlFor="retention">Delete conversations not used for (days)</label>
+          <input id="retention" inputMode="numeric" value={retention} onChange={(e) => setRetention(e.target.value)} aria-describedby="retention-help" />
+          <p id="retention-help" className="muted small">
+            0 keeps them. Anything else deletes everyone's older conversations within the hour, and that can't be undone.
+          </p>
+        </div>
+        <div className="field">
+          <label className="check">
+            <input type="checkbox" checked={held} onChange={(e) => setHeld(e.target.checked)} aria-describedby="hold-help" />{" "}
+            Legal hold on the whole workspace
+          </label>
+          <p id="hold-help" className="muted small">
+            While it is on, no document can be deleted, changed or purged, no conversation is removed by age, and people can't delete their own.
           </p>
         </div>
         <h2>Pictures</h2>

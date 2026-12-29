@@ -892,6 +892,30 @@
         "title": "ConversationPage",
         "type": "object"
       },
+      "DeletionsOut": {
+        "properties": {
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/PurgeRecord"
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/WaitingDocument"
+            },
+            "title": "Waiting",
+            "type": "array"
+          }
+        },
+        "required": [
+          "waiting",
+          "records"
+        ],
+        "title": "DeletionsOut",
+        "type": "object"
+      },
       "DirectoryGroupOut": {
         "properties": {
           "id": {
@@ -972,6 +996,11 @@
               }
             ],
             "title": "Filename"
+          },
+          "held": {
+            "default": false,
+            "title": "Held",
+            "type": "boolean"
           },
           "id": {
             "format": "uuid",
@@ -1953,6 +1982,19 @@
         "title": "Hit",
         "type": "object"
       },
+      "HoldIn": {
+        "properties": {
+          "held": {
+            "title": "Held",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "held"
+        ],
+        "title": "HoldIn",
+        "type": "object"
+      },
       "InviteIn": {
         "properties": {
           "email": {
@@ -2598,6 +2640,61 @@
         "title": "PersonOut",
         "type": "object"
       },
+      "PurgeRecord": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "checked": {
+            "title": "Checked",
+            "type": "boolean"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "tried_at": {
+            "format": "date-time",
+            "title": "Tried At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_id",
+          "deleted_at",
+          "tried_at",
+          "checked",
+          "problem",
+          "attempts"
+        ],
+        "title": "PurgeRecord",
+        "type": "object"
+      },
       "ReaderOut": {
         "properties": {
           "display_name": {
@@ -3017,6 +3114,30 @@
             ],
             "title": "Describe Images Per Day"
           },
+          "held": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held"
+          },
+          "purge_after_days": {
+            "anyOf": [
+              {
+                "maximum": 3650.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purge After Days"
+          },
           "research_enabled": {
             "anyOf": [
               {
@@ -3063,6 +3184,19 @@
               }
             ],
             "title": "Research Max Tokens"
+          },
+          "retention_days": {
+            "anyOf": [
+              {
+                "maximum": 3650.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Days"
           },
           "retry_refusals": {
             "anyOf": [
@@ -3140,6 +3274,11 @@
             "title": "Describe Images Per Day",
             "type": "integer"
           },
+          "held": {
+            "default": false,
+            "title": "Held",
+            "type": "boolean"
+          },
           "key_configured": {
             "title": "Key Configured",
             "type": "boolean"
@@ -3151,6 +3290,11 @@
           "provider_host": {
             "title": "Provider Host",
             "type": "string"
+          },
+          "purge_after_days": {
+            "default": 7,
+            "title": "Purge After Days",
+            "type": "integer"
           },
           "research_available": {
             "default": true,
@@ -3190,6 +3334,11 @@
           "research_max_tokens": {
             "default": 60000,
             "title": "Research Max Tokens",
+            "type": "integer"
+          },
+          "retention_days": {
+            "default": 0,
+            "title": "Retention Days",
             "type": "integer"
           },
           "retry_refusals": {
@@ -3889,6 +4038,56 @@
         "title": "VersionOut",
         "type": "object"
       },
+      "WaitingDocument": {
+        "properties": {
+          "deleted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
+          "held": {
+            "title": "Held",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "purge_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purge From"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "deleted_at",
+          "purge_from",
+          "held"
+        ],
+        "title": "WaitingDocument",
+        "type": "object"
+      },
       "WorkspaceIn": {
         "properties": {
           "name": {
@@ -4098,7 +4297,7 @@
   },
   "info": {
     "title": "Atlas Knowledge API",
-    "version": "0.6.0"
+    "version": "0.7.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -4255,6 +4454,61 @@
         "summary": "Audit Events",
         "tags": [
           "audit"
+        ]
+      }
+    },
+    "/api/v1/admin/deletions": {
+      "get": {
+        "description": "Deleted documents still to be purged, and what came of the purges so far.",
+        "operationId": "deletions_api_v1_admin_deletions_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Deletions",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -6515,7 +6769,7 @@
     },
     "/api/v1/documents/{document_id}": {
       "delete": {
-        "description": "Soft delete. Phase 2 adds the verified purge of files, chunks and index entries.",
+        "description": "The document stops being found at once. The maintenance service removes its files and\ntext for good after the workspace's waiting time, or right away with `purge`.",
         "operationId": "delete_document_api_v1_documents__document_id__delete",
         "parameters": [
           {
@@ -6526,6 +6780,18 @@
               "format": "uuid",
               "title": "Document Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Remove it for good at once. Owner or admin.",
+            "in": "query",
+            "name": "purge",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Remove it for good at once. Owner or admin.",
+              "title": "Purge",
+              "type": "boolean"
             }
           },
           {
@@ -7140,6 +7406,74 @@
         ]
       }
     },
+    "/api/v1/documents/{document_id}/hold": {
+      "put": {
+        "description": "A legal hold: nothing of the document is destroyed until an admin lifts it.",
+        "operationId": "set_hold_api_v1_documents__document_id__hold_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Hold",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/api/v1/documents/{document_id}/owner": {
       "post": {
         "description": "Admin-only and audited. Needs no read access: it moves custody, not content.",
@@ -7210,6 +7544,69 @@
           }
         ],
         "summary": "Reassign Owner",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/documents/{document_id}/purge": {
+      "post": {
+        "description": "Purge a deleted document without waiting. It happens within moments, in the background.",
+        "operationId": "request_purge_api_v1_documents__document_id__purge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Request Purge",
         "tags": [
           "documents"
         ]

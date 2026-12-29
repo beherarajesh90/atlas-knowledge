@@ -1,4 +1,5 @@
-"""Background maintenance: apply index changes, re-send stuck ingestion jobs, prune old usage.
+"""Background maintenance: apply index changes, re-send stuck ingestion jobs, purge deleted
+documents, and remove what is past its time.
 
 Run:  python -m atlas.maintenance
 """
@@ -10,12 +11,13 @@ import structlog
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
+from atlas import purge
 from atlas.config import get_settings
 from atlas.ingestion.pipeline import recover_jobs, relay_outbox
 from atlas.ingestion.runtime import build_runtime
 from atlas.observability.logging import configure_logging
 from atlas.rag import gaps
-from atlas.usage import prune
+from atlas.usage import prune as prune_usage
 
 log = structlog.get_logger()
 
@@ -24,14 +26,14 @@ async def main(interval: float = 5.0) -> None:
     settings = get_settings()
     configure_logging(settings.log_level)
     rt = build_runtime(settings)
-    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    engine = create_async_engine(settings.database_url, poolclass=NullPool, hide_parameters=True)
     log.info("maintenance_started")
     next_prune = 0.0
     while True:
         if time.monotonic() >= next_prune:
             next_prune = time.monotonic() + 3600  # hourly is enough; a failure waits for the next
             try:
-                removed = await prune(engine, settings.usage_retention_days)
+                removed = await prune_usage(engine, settings.usage_retention_days)
                 if removed:
                     log.info("usage_pruned", rows=removed, days=settings.usage_retention_days)
             except Exception:
@@ -42,11 +44,20 @@ async def main(interval: float = 5.0) -> None:
                     log.info("content_gaps_pruned", rows=expired, days=gaps.KEPT_DAYS)
             except Exception:
                 log.warning("content_gaps_prune_error", exc_info=True)
+            try:
+                forgotten = await purge.apply_retention(engine)
+                if forgotten:
+                    log.info("conversations_removed_by_retention", rows=forgotten)
+            except Exception:
+                log.warning("retention_error", exc_info=True)
         try:
             applied = await relay_outbox(engine, rt)
             resent = await recover_jobs(engine, rt)
-            if applied or resent:
-                log.info("maintenance_tick", index_changes=applied, jobs_resent=resent)
+            purged = await purge.purge_due(engine, rt, settings.purge_ledger)
+            if applied or resent or purged:
+                log.info(
+                    "maintenance_tick", index_changes=applied, jobs_resent=resent, purged=purged
+                )
         except Exception:
             log.warning("maintenance_error", exc_info=True)
         await asyncio.sleep(interval)

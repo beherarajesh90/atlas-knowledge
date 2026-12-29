@@ -284,7 +284,12 @@ services:
       context: ./apps/api
       dockerfile: ../../infra/docker/api.Dockerfile
     command: ["python", "-m", "atlas.maintenance"]
-    environment: *api-env
+    environment:
+      <<: *api-env
+      ATLAS_PURGE_LEDGER: /ledger/purged.jsonl
+    # Its own volume, which backups leave out: after a restore it says what to purge again.
+    volumes:
+      - purge-ledger:/ledger
     depends_on:
       migrate: { condition: service_completed_successfully }
       qdrant: { condition: service_healthy }
@@ -302,3 +307,4 @@ volumes:
   osdata:
   qdata:
   s3data:
+  purge-ledger:

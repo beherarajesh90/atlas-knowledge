@@ -9,7 +9,8 @@ const ACTIONS = [
   "workspace.create", "invitation.create", "invitation.accept", "invitation.revoke",
   "member.role_change", "member.remove", "group.create", "group.delete",
   "group.member_add", "group.member_remove", "document.create", "document.acl_change",
-  "document.owner_reassign", "document.delete", "access.denied",
+  "document.owner_reassign", "document.delete", "document.purge_request", "document.purge",
+  "document.hold", "document.release", "access.denied",
 ];
 
 type Grant = { principal_type: string; principal_id: string; permission: string };

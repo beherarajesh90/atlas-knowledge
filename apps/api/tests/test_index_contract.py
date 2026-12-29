@@ -214,6 +214,22 @@ async def test_old_versions_and_leftovers_can_be_removed(index: SearchIndex) -> 
     assert await index.knn(t, ["user:a"], NEAR, 5) == []
 
 
+async def test_counting_a_document_finds_only_its_own_entries(index: SearchIndex) -> None:
+    t, other, doc = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    assert await index.count_document(t, doc) == 0
+    await index.upsert(
+        [
+            chunk(t, doc, NEAR, ["user:a"]),
+            chunk(t, doc, NEAR, ["user:b"]),
+            chunk(t, uuid.uuid4(), NEAR, ["user:a"]),
+        ]
+    )
+    assert await index.count_document(t, doc) == 2
+    assert await index.count_document(other, doc) == 0
+    await index.delete_document(t, doc)
+    assert await index.count_document(t, doc) == 0
+
+
 async def test_deleting_one_document_leaves_the_others(index: SearchIndex) -> None:
     t = uuid.uuid4()
     gone, stays = chunk(t, uuid.uuid4(), NEAR, ["user:a"]), chunk(t, uuid.uuid4(), NEAR, ["user:a"])

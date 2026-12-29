@@ -8,6 +8,7 @@ import { ApiKeysPage } from "./pages/ApiKeys";
 import { AskPage } from "./pages/Ask";
 import { AuditPage } from "./pages/Audit";
 import { CertifiedPage } from "./pages/Certified";
+import { DeletionsPage } from "./pages/Deletions";
 import { DocumentsPage } from "./pages/Documents";
 import { GroupsPage } from "./pages/Groups";
 import { Onboarding } from "./pages/Onboarding";
@@ -54,6 +55,7 @@ function WorkspaceRoutes() {
       <Route path="/people" element={<PeoplePage />} />
       <Route path="/groups" element={<GroupsPage />} />
       <Route path="/audit" element={<AuditPage />} />
+      <Route path="/deletions" element={<DeletionsPage />} />
       <Route path="/quality" element={<QualityPage />} />
       <Route path="/usage" element={<UsagePage />} />
       <Route path="/settings" element={<SettingsPage />} />

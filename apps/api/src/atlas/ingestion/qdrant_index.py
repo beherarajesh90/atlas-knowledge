@@ -295,6 +295,22 @@ class QdrantIndex:
             }
         )
 
+    async def count_document(self, tenant_id: uuid.UUID, document_id: uuid.UUID) -> int:
+        flt = {
+            "must": [
+                {"key": "tenant_id", "match": {"value": str(tenant_id)}},
+                {"key": "document_id", "match": {"value": str(document_id)}},
+            ]
+        }
+        async with self._client() as c:
+            r = await c.post(
+                f"/collections/{self._name}/points/count", json={"filter": flt, "exact": True}
+            )
+            if r.status_code == 404:
+                return 0  # nothing was ever indexed
+            _raise_for_status(r)
+            return int(r.json()["result"]["count"])
+
     async def delete_document(self, tenant_id: uuid.UUID, document_id: uuid.UUID) -> None:
         await self._delete(
             {

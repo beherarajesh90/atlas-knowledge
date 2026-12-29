@@ -127,7 +127,7 @@ async def original_file(
                 resource_type="document",
                 resource_id=str(document_id),
                 correlation_id=ctx.request_id,
-                detail={"version_id": str(version), "version": found[3], "filename": found[1]},
+                detail={"version_id": str(version), "version": found[3]},
             )
     if found is None:
         raise await _refuse(engine, ctx, document_id)

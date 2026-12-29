@@ -126,6 +126,12 @@ As alice, turn on "Allow API keys" in Settings. Sign in as emma, open "API keys"
 
 It returns passages only from documents emma can read. Revoke the key and the same call gets 401.
 
+## Deleting for good
+
+Sign in as kim, upload any small file, open it and press "Delete document". Tick "Also remove its files and text now" and confirm. Sign in as alice and open "Deletion": within a few seconds the document appears under "Purged" with "Nothing found", which means the search index, the file store and the database were each looked at again. Without the tick it waits the number of days set in Settings, and alice can purge it sooner from the same screen.
+
+As alice you can also put a legal hold on a document from its details, or on the whole workspace in Settings. While it holds, deleting is refused.
+
 ## On a phone
 
 ![The Ask page at phone width](screenshots/10-phone.png)

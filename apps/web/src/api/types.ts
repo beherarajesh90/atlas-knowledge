@@ -29,6 +29,12 @@ export interface Doc {
   review_overdue: boolean;
   /** Only for people who can read the newer document. */
   replaced_by: { id: string; title: string } | null;
+  /** An admin has put a legal hold on it. */
+  held: boolean;
+}
+export interface Deletions {
+  waiting: { id: string; title: string; deleted_at: string | null; purge_from: string | null; held: boolean }[];
+  records: { document_id: string; deleted_at: string | null; tried_at: string; checked: boolean; problem: string | null; attempts: number }[];
 }
 export interface Version {
   id: string;
@@ -306,6 +312,9 @@ export interface WorkspaceSettings {
   collect_gaps: boolean;
   allow_api_keys: boolean;
   retry_refusals: boolean;
+  purge_after_days: number;
+  retention_days: number;
+  held: boolean;
   /** null: the server has no second model, so the switch does nothing. */
   strong_model: string | null;
 }

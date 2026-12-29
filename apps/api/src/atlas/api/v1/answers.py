@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from atlas import holds
 from atlas.api.pagination import decode_cursor, encode_cursor
 from atlas.api.v1.ingest import get_runtime
 from atlas.auth.deps import DB, RequestContext, get_context, get_engine
@@ -424,6 +425,15 @@ async def rename_conversation(
 @router.delete("/conversations/{conversation_id}", status_code=204)
 async def delete_conversation(conversation_id: uuid.UUID, db: AsyncSession = DB) -> None:
     await _conversation(db, conversation_id)
+    await holds.require_workspace_free(db)
+    # Feedback has no foreign key to messages: a typed comment goes here, the rating stays.
+    await db.execute(
+        text(
+            "UPDATE message_feedback SET comment = NULL WHERE message_id IN"
+            " (SELECT id FROM messages WHERE conversation_id = :c)"
+        ),
+        {"c": conversation_id},
+    )
     await db.execute(text("DELETE FROM conversations WHERE id = :c"), {"c": conversation_id})
 
 

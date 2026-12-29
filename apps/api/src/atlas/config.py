@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     # Text some models expect in front of a question or a passage. Both are part of the index's
     # model id, so changing one means `python -m atlas.reindex --wipe`.
+    # Where the maintenance service notes each purge, on a volume that backups leave out, so a
+    # restored backup can be purged again (`python -m atlas.purge_replay`). Empty: not kept.
+    purge_ledger: str = ""
     embedding_query_prefix: str = ""
     embedding_passage_prefix: str = ""
     usage_retention_days: int = 400  # usage rows older than this are deleted; 0 keeps them

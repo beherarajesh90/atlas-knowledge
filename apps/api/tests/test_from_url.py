@@ -65,7 +65,7 @@ async def test_a_web_page_becomes_a_searchable_document(engine, runtime, org) ->
     # The audit log names the host and path and leaves out the query string, which can hold a token.
     events = (await org["alice"].call("GET", "/admin/audit-events", t)).json()
     text = str(events)
-    assert "good.test/handbook/leave" in text and "abc123" not in text
+    assert "good.test" in text and "handbook" not in text and "abc123" not in text
 
 
 async def test_a_title_can_be_given(runtime, org) -> None:  # type: ignore[no-untyped-def]
