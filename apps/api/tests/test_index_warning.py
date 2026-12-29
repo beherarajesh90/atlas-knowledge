@@ -44,7 +44,7 @@ async def test_the_database_query_finds_stored_documents(  # type: ignore[no-unt
     engine, runtime, actor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The real query, as the app role: nothing without documents, something with one."""
-    monkeypatch.setattr(health, "create_async_engine", lambda _: engine)
+    monkeypatch.setattr(health, "create_async_engine", lambda *_, **__: engine)
 
     async def keep() -> None:
         return None
