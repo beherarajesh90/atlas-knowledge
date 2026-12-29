@@ -35,10 +35,14 @@ class Source:
     def permissions(self, value: object) -> None:
         (self.root / folder.PERMISSIONS).write_text(json.dumps(value), encoding="utf-8")
 
-    async def sync(self, configured: bool = True, process: bool = True) -> str:
+    async def sync(self, configured: bool = True, process: bool = True, **overrides: object) -> str:
         one = ConnectorConfig(name="shared", path=str(self.root), workspace=self.org["tenant"])
         config = get_settings().model_copy(
-            update={"connectors": [one] if configured else [], "connector_interval_seconds": 0}
+            update={
+                "connectors": [one] if configured else [],
+                "connector_interval_seconds": 0,
+                **overrides,
+            }
         )
         await sync.run_due(self.engine, self.runtime, config)
         if process:
@@ -399,6 +403,78 @@ async def test_a_key_stops_when_the_address_was_not_verified_lately(  # type: ig
     sql(source.dsn, "UPDATE users SET verified_email_at = now() - interval '25 hours'")
     assert (await rpc(client, key, "tools/list")).status_code == 401
     assert (await rpc(client, other, "tools/list")).status_code == 200  # reads nothing synced
+
+
+async def test_new_text_never_reaches_a_removed_reader(source, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    source.permissions({"readers": [EMMA, KIM]})
+    source.write("pay.md", "Policy words number one.")
+    await source.sync()
+    source.write("pay.md", "Policy words number one, with every salary.")
+    source.permissions({"readers": [KIM]})
+
+    async def broken(*args: object) -> None:
+        raise RuntimeError("the database hiccuped")
+
+    monkeypatch.setattr(sync, "_narrow", broken)
+    await source.sync()
+    assert await source.seen("emma") == set()
+    assert await source.seen("kim") == {"pay.md"}
+
+
+async def test_a_source_that_came_back_can_be_closed_again(source, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    source.write("a.md", "Policy words number one.")
+    await source.sync()
+    await source.sync(configured=False)
+    finish = sync._finish
+
+    async def killed(*args: object, **kwargs: object) -> None:
+        raise RuntimeError("the process was stopped")
+
+    monkeypatch.setattr(sync, "_finish", killed)
+    await source.sync()
+    assert await source.seen("emma") == {"a.md"}
+    monkeypatch.setattr(sync, "_finish", finish)
+    assert await source.sync(configured=False) == "off"
+    assert await source.seen("emma") == set()
+
+
+async def test_someone_new_to_a_file_cannot_read_what_was_saved_from_the_old_one(  # type: ignore[no-untyped-def]
+    source,
+) -> None:
+    source.permissions({"readers": [KIM]})
+    source.write("pay.md", "Policy words number one, with every salary.")
+    source.write("other.md", "Policy words number two.")
+    await source.sync()
+    for title, content in (("pay.md", "The salaries are."), ("other.md", "Two.")):
+        sql(
+            source.dsn,
+            "WITH a AS (INSERT INTO certified_answers (tenant_id, content, review_by)"
+            " VALUES (%s, %s, current_date + 30) RETURNING tenant_id, id)"
+            " INSERT INTO certified_sources (tenant_id, certified_id, rank, document_id,"
+            " version_id) SELECT a.tenant_id, a.id, 1, d.id, d.current_version_id"
+            " FROM a, documents d WHERE d.title = %s RETURNING 1",
+            str(source.org["tenant"]),
+            content,
+            title,
+        )
+    source.write("pay.md", "Policy words number one, redacted.")
+    source.permissions({"readers": [KIM, EMMA]})
+    await source.sync()
+    await source.sync()
+    assert await source.seen("emma") == {"pay.md", "other.md"}
+    # Nothing was saved from an old version of other.md, so its answer stays.
+    assert sql(source.dsn, "SELECT content FROM certified_answers") == [("Two.",)]
+
+
+async def test_check_now_tries_a_refused_file_again(source) -> None:  # type: ignore[no-untyped-def]
+    source.write("long.md", "Policy words number one. " * 20)
+    await source.sync(max_upload_bytes=100)
+    assert source.documents() == {}
+    await source.sync()
+    assert source.documents() == {}  # nothing changed, so it isn't tried on its own
+    sql(source.dsn, "UPDATE connector_sources SET run_requested = true RETURNING 1")
+    await source.sync()
+    assert set(source.documents()) == {"long.md"}
 
 
 def test_links_are_not_followed(tmp_path) -> None:  # type: ignore[no-untyped-def]

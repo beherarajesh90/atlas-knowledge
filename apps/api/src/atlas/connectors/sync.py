@@ -54,6 +54,7 @@ class _Known:
     marker: str
     retry: bool
     deleted: bool
+    problem: str | None
 
 
 @dataclass
@@ -83,13 +84,14 @@ def _list(config: ConnectorConfig, settings: Settings) -> Listing:
 
 async def run_due(engine: AsyncEngine, rt: Runtime, settings: Settings) -> int:
     """Sync every configured source that is due. Returns how many ran."""
+    # Closing comes first: it mustn't wait behind another source's import.
+    await _switch_off_unconfigured(engine, rt, settings)
     ran = 0
     for config in settings.connectors:
         try:
             ran += await _run_one(engine, rt, settings, config)
         except Exception:
             log.warning("connector_failed", source=config.name, exc_info=True)
-    await _switch_off_unconfigured(engine, rt, settings)
     return ran
 
 
@@ -156,9 +158,12 @@ async def _sync_if_due(
         if not due:
             return 0
         # Taken now, so that a button pressed while this run is under way is kept for the next.
+        # A source coming back stops being "off" before it gives anyone access, so that taking
+        # it out of the configuration again closes it even if this run never finishes.
         await db.execute(
             text(
-                "UPDATE connector_sources SET run_requested = false, confirmed_digest = NULL"
+                "UPDATE connector_sources SET run_requested = false, confirmed_digest = NULL,"
+                " status = CASE WHEN status = 'off' THEN 'new' ELSE status END"
                 " WHERE id = :i AND tenant_id = app_tenant()"
             ),
             {"i": source_id},
@@ -169,16 +174,29 @@ async def _sync_if_due(
 
 
 async def _finish(
-    run: _Run, status: str, message: str, pending: int = 0, digest: str | None = None
+    run: _Run,
+    status: str,
+    message: str,
+    pending: int = 0,
+    digest: str | None = None,
+    again: bool = False,  # due again at once
 ) -> None:
     async with run.session() as db:
         await db.execute(
             text(
                 "UPDATE connector_sources SET status = :s, message = NULLIF(:m, ''),"
-                " pending_removals = :p, pending_digest = :d, last_run_at = now()"
+                " pending_removals = :p, pending_digest = :d,"
+                " last_run_at = CASE WHEN :again THEN NULL ELSE now() END"
                 " WHERE id = :i AND tenant_id = app_tenant()"
             ),
-            {"s": status, "m": message[:1000], "p": pending, "d": digest, "i": run.source_id},
+            {
+                "s": status,
+                "m": message[:1000],
+                "p": pending,
+                "d": digest,
+                "again": again,
+                "i": run.source_id,
+            },
         )
         if run.added or run.updated or run.removed:
             await audit_in(
@@ -199,14 +217,14 @@ async def _known(run: _Run) -> dict[str, _Known]:
             await db.execute(
                 text(
                     "SELECT i.external_id, i.document_id, i.marker, i.retry,"
-                    " COALESCE(d.status = 'deleted', false) FROM connector_items i"
+                    " COALESCE(d.status = 'deleted', false), i.problem FROM connector_items i"
                     " LEFT JOIN documents d ON d.id = i.document_id AND d.tenant_id = i.tenant_id"
                     " WHERE i.source_id = :s AND i.tenant_id = app_tenant()"
                 ),
                 {"s": run.source_id},
             )
         ).all()
-    return {r[0]: _Known(r[1], r[2], r[3], r[4]) for r in rows}
+    return {r[0]: _Known(r[1], r[2], r[3], r[4], r[5]) for r in rows}
 
 
 async def _sync(
@@ -238,11 +256,15 @@ async def _sync(
             log.warning("connector_item_failed", source=run.name, exc_info=True)
             notes.append(SOME_FAILED)
 
+    changed_meanwhile = False
     if listing.doubt is None:
         # Then bring in what changed, and last give access where the served file is current.
         for item in listing.items:
+            if not await asyncio.to_thread(listing.unchanged):
+                changed_meanwhile = True  # start again, so a removal doesn't wait for the rest
+                break
             try:
-                await _apply(run, item, known.get(item.external_id))
+                await _apply(run, item, known.get(item.external_id), asked)
             except Exception:
                 log.warning("connector_item_failed", source=run.name, exc_info=True)
                 notes.append(SOME_FAILED)
@@ -268,7 +290,7 @@ async def _sync(
             " now. Confirm to delete them."
         )
         message = " ".join(dict.fromkeys(notes))
-        await _finish(run, "paused", message, pending=len(gone), digest=digest)
+        await _finish(run, "paused", message, len(gone), digest, again=changed_meanwhile)
         return
 
     held = 0
@@ -282,7 +304,7 @@ async def _sync(
                 raise
     if held:
         notes.append(f"{held} removals are stopped by a legal hold.")
-    await _finish(run, status, " ".join(dict.fromkeys(notes)))
+    await _finish(run, status, " ".join(dict.fromkeys(notes)), again=changed_meanwhile)
 
 
 async def _remove(run: _Run, external_id: str, value: _Known) -> None:
@@ -327,7 +349,7 @@ async def _record(
     )
 
 
-async def _apply(run: _Run, item: Item, known: _Known | None) -> None:
+async def _apply(run: _Run, item: Item, known: _Known | None, asked: bool) -> None:
     """Bring the item's content in if it has changed. Says nothing about who may read a document
     that already exists."""
     document_id = known.document_id if known else None
@@ -335,8 +357,10 @@ async def _apply(run: _Run, item: Item, known: _Known | None) -> None:
         async with run.session() as db:
             await _record(db, run, item, document_id, DELETED_HERE)
         return
+    # "Check now" also tries what was refused: a limit may have been raised since.
     if known and not known.retry and known.marker == item.marker:
-        return
+        if not (asked and known.problem):
+            return
     try:
         await _import(run, item, document_id)
         return
@@ -394,6 +418,11 @@ async def _import(run: _Run, item: Item, document_id: uuid.UUID | None) -> None:
             assert document_id is not None
             # There is no earlier file to protect, and the text is indexed with its readers.
             await _set_readers(db, run, document_id, await _members(db, item.readers))
+        else:
+            # In the transaction that adds the file, so that it can't arrive for anyone it no
+            # longer lists, whatever failed earlier in the run.
+            assert document_id is not None
+            await _narrow_in(db, run, document_id, item.readers)
         assert document_id is not None
         out = await add_version(db, run.rt, ctx, document_id, name, mime, data)
         await _record(db, run, item, document_id)
@@ -481,16 +510,16 @@ async def _readers_of(db: AsyncSession, document_id: uuid.UUID) -> set[uuid.UUID
 
 async def _lock_document(db: AsyncSession, document_id: uuid.UUID) -> bool | None:
     """Lock the row and say whether what is served is the newest file, or None if the document
-    is gone. A new file counts while no older one could still be published ahead of it."""
+    is gone. With nothing served yet, only a document with one file counts: an older one could
+    still be published."""
     await holds.share(db)  # before the row, in the order holds.py asks for
     row = (
         await db.execute(
             text(
-                "SELECT (d.current_version_id IS NULL OR d.current_version_id = " + _NEWEST + ")"  # noqa: S608
+                "SELECT d.current_version_id = " + _NEWEST + " OR (d.current_version_id IS NULL"  # noqa: S608
                 " AND NOT EXISTS (SELECT 1 FROM document_versions o WHERE o.document_id = d.id"
-                " AND o.tenant_id = d.tenant_id AND o.status = 'pending' AND o.id <> "
-                + _NEWEST
-                + ") FROM documents d WHERE d.id = :d AND d.tenant_id = app_tenant()"
+                " AND o.tenant_id = d.tenant_id AND o.id <> " + _NEWEST + "))"
+                " FROM documents d WHERE d.id = :d AND d.tenant_id = app_tenant()"
                 " AND d.status = 'active' FOR NO KEY UPDATE OF d"
             ),
             {"d": document_id},
@@ -499,13 +528,19 @@ async def _lock_document(db: AsyncSession, document_id: uuid.UUID) -> bool | Non
     return None if row is None else bool(row[0])
 
 
-async def _narrow(run: _Run, document_id: uuid.UUID, addresses: frozenset[str]) -> None:
+async def _narrow_in(
+    db: AsyncSession, run: _Run, document_id: uuid.UUID, addresses: frozenset[str]
+) -> None:
     """Take access from everyone who isn't listed. Adds nobody."""
+    if await _lock_document(db, document_id) is None:
+        return
+    allowed = await _members(db, addresses)
+    await _set_readers(db, run, document_id, await _readers_of(db, document_id) & allowed)
+
+
+async def _narrow(run: _Run, document_id: uuid.UUID, addresses: frozenset[str]) -> None:
     async with run.session() as db:
-        if await _lock_document(db, document_id) is None:
-            return
-        allowed = await _members(db, addresses)
-        await _set_readers(db, run, document_id, await _readers_of(db, document_id) & allowed)
+        await _narrow_in(db, run, document_id, addresses)
 
 
 async def _widen(run: _Run, item: Item) -> None:
@@ -523,7 +558,55 @@ async def _widen(run: _Run, item: Item) -> None:
         ).scalar_one_or_none()
         if document_id is None or not await _lock_document(db, document_id):
             return
-        await _set_readers(db, run, document_id, await _members(db, item.readers))
+        wanted = await _members(db, item.readers)
+        if wanted - await _readers_of(db, document_id):
+            await _drop_older_copies(db, run, document_id)
+        await _set_readers(db, run, document_id, wanted)
+
+
+async def _drop_older_copies(db: AsyncSession, run: _Run, document_id: uuid.UUID) -> None:
+    """Certified answers, reports and test cases saved while an earlier file was served can hold
+    what that file said. Someone new to the document mustn't read it from them."""
+    answers = await db.execute(
+        text(
+            "DELETE FROM certified_answers WHERE tenant_id = app_tenant() AND id IN"
+            " (SELECT s.certified_id FROM certified_sources s JOIN documents d"
+            " ON d.id = s.document_id AND d.tenant_id = s.tenant_id"
+            " WHERE d.id = :d AND s.version_id IS DISTINCT FROM d.current_version_id)"
+            " RETURNING id"
+        ),
+        {"d": document_id},
+    )
+    for gone in answers.scalars().all():
+        await audit_in(
+            db,
+            tenant_id=run.tenant_id,
+            actor_id=None,
+            action="certified.delete",
+            resource_type="certified_answer",
+            resource_id=str(gone),
+            correlation_id=None,
+        )
+    await db.execute(
+        text(
+            "DELETE FROM feedback_reports WHERE tenant_id = app_tenant() AND id IN"
+            " (SELECT r.report_id FROM report_sources r WHERE r.document_id = :d"
+            " AND NOT EXISTS (SELECT 1 FROM chunks c JOIN documents d"
+            " ON d.current_version_id = c.version_id WHERE c.id = r.chunk_id"
+            " AND d.id = r.document_id))"
+        ),
+        {"d": document_id},
+    )
+    await db.execute(
+        text(
+            "DELETE FROM eval_cases e WHERE e.tenant_id = app_tenant() AND e.id IN"
+            " (SELECT case_id FROM eval_case_documents WHERE document_id = :d)"
+            " AND e.created_at < (SELECT COALESCE(j.finished_at, v.created_at)"
+            " FROM documents d JOIN document_versions v ON v.id = d.current_version_id"
+            " LEFT JOIN ingestion_jobs j ON j.version_id = v.id WHERE d.id = :d)"
+        ),
+        {"d": document_id},
+    )
 
 
 async def _set_readers(
@@ -575,8 +658,22 @@ async def _switch_off_unconfigured(engine: AsyncEngine, rt: Runtime, settings: S
     for tenant_id, source_id, name, actor in sources:
         if (tenant_id, name) in configured or actor is None:
             continue
-        run = _Run(engine, rt, tenant_id, actor, source_id, name)
-        for value in (await _known(run)).values():
-            if value.document_id is not None and not value.deleted:
+        try:
+            async with _locked(engine, f"atlas-connector:{tenant_id}:{name}") as mine:
+                if mine:  # else a process with the older configuration is syncing it
+                    await _switch_off(_Run(engine, rt, tenant_id, actor, source_id, name))
+        except Exception:
+            log.warning("connector_failed", source=name, exc_info=True)
+
+
+async def _switch_off(run: _Run) -> None:
+    closed = True
+    for value in (await _known(run)).values():
+        if value.document_id is not None and not value.deleted:
+            try:  # one that fails mustn't leave the others readable
                 await _narrow(run, value.document_id, frozenset())
+            except Exception:
+                log.warning("connector_item_failed", source=run.name, exc_info=True)
+                closed = False
+    if closed:  # otherwise it is tried again
         await _finish(run, "off", "Not in the server's configuration. Nobody can read its files.")
