@@ -11,6 +11,7 @@ from atlas.db.session import make_engine
 from atlas.errors import install_error_handlers
 from atlas.ingestion.runtime import build_runtime
 from atlas.ingestion.sealed import check_at_startup
+from atlas.observability import metrics
 from atlas.observability.body_limit import UploadSizeLimit
 from atlas.observability.headers import SecurityHeaders
 from atlas.observability.logging import configure_logging
@@ -44,8 +45,11 @@ def create_app() -> FastAPI:
     app.add_middleware(UploadSizeLimit, max_file_bytes=settings.max_upload_bytes)
     app.add_middleware(RequestIdMiddleware)
     app.add_middleware(SecurityHeaders)
+    app.state.http_stats = metrics.HttpStats()
+    app.add_middleware(metrics.CountRequests, stats=app.state.http_stats)
     install_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(metrics.router)
     app.include_router(v1_router)
     app.include_router(mcp.router)
     setup_tracing(app, settings)

@@ -214,7 +214,10 @@ services:
     build:
       context: ./apps/api
       dockerfile: ../../infra/docker/api.Dockerfile
-    environment: *api-env
+    environment:
+      <<: *api-env
+      # Setting it turns on /metrics, for whoever sends it as a bearer token.
+      ATLAS_METRICS_TOKEN: ${ATLAS_METRICS_TOKEN:-}
     volumes: [models:/models]
     extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
@@ -318,6 +321,31 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
       qdrant: { condition: service_healthy }
+
+  # Scheduled backups (see the runbook). Start it with `--profile backup`. Copy what it writes off
+  # the machine: a backup on the same disk is not one.
+  backup:
+    profiles: ["backup"]
+    image: postgres:17
+    # An entrypoint, so that `run --rm backup once` passes "once" to the script.
+    entrypoint: ["bash", "/ops/backup-service.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: atlas_admin
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set in .env}
+      ATLAS_BACKUP_EVERY_HOURS: ${ATLAS_BACKUP_EVERY_HOURS:-24}
+      ATLAS_BACKUP_KEEP: ${ATLAS_BACKUP_KEEP:-7}
+    volumes:
+      - ./infra/ops:/ops:ro
+      - s3data:/files:ro
+      - ${ATLAS_BACKUP_DIR:-./backups}:/backups
+    healthcheck:
+      test: ["CMD", "bash", "/ops/backup-service.sh", "healthy"]
+      interval: 5m
+      start_period: 30m
+      retries: 1
+    depends_on:
+      postgres: { condition: service_healthy }
 
 networks:
   # No outside access and no published ports. Only the worker and the parser are attached.

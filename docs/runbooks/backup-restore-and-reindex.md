@@ -7,18 +7,24 @@ What holds what, and what happens if each piece is lost.
 | Postgres (`atlas` database) | Everything that is a fact: workspaces, people, groups, documents, sharing rules, passage text, conversations, ratings, usage, settings, evaluation runs, the audit log | Restore from a backup. Anything after the backup is gone. |
 | Object storage (SeaweedFS) | The uploaded files, as uploaded | Restore from a backup. Without the files, re-uploads and "reprocess" cannot work. The passages already in Postgres still answer questions. |
 | OpenSearch or Qdrant (whichever `ATLAS_SEARCH_BACKEND` names) | Searchable copies of passage text, vectors and who may read each document | Nothing is lost. Rebuild it with `python -m atlas.reindex`. |
-| Keycloak (development) | Demo users, imported from `infra/keycloak/atlas-realm.json` on every start | Nothing is lost in this stack. A real identity provider needs its own backup. |
+| Keycloak | On a laptop, demo users imported from `infra/keycloak/atlas-realm.json`. On a server, the accounts, in the `keycloak` database | Laptop: nothing is lost. Server: restore `keycloak.dump`. |
 | Redis | Job queue messages | Stuck jobs are re-sent by the maintenance service. |
 
-Take the backup before every upgrade, and on a schedule that matches how much work you can afford to lose. Nothing here schedules it for you.
+Take the backup before every upgrade, and on a schedule that matches how much work you can afford to lose.
 
 ## Back up
+
+By hand:
 
 ```
 infra/ops/backup.sh /path/to/backups
 ```
 
-It writes a folder named with the UTC time, containing `atlas.dump` (a Postgres custom-format dump), `s3data.tgz` (the file store) and `SHA256SUMS`. The database is dumped first and the files second, so every document in the dump has its file in the copy. Copy the folder off the machine; a backup on the same disk is not one. The dump holds document text, chat history and email addresses, so store and encrypt it as you would the database itself.
+The folder it writes can only be read by the account that ran it.
+
+On a schedule, with the `backup` service: `docker compose --profile backup up -d backup`, or `COMPOSE_PROFILES=backup` in `.env`. It writes to `ATLAS_BACKUP_DIR` (default `./backups`) every `ATLAS_BACKUP_EVERY_HOURS` (24) and keeps the last `ATLAS_BACKUP_KEEP` (7). `docker compose --profile backup run --rm backup once` takes one now. Make the folder yourself first (`mkdir backups`), so that you own what is written there; a folder Docker makes is root's. `docker compose ps` shows the service as unhealthy when the newest backup is more than two turns old. Nothing sends an alert for that.
+
+Each backup is a folder named with the UTC time, containing `atlas.dump` (a Postgres custom-format dump), `counts.txt` (rows per table in the same snapshot), `s3data.tgz` (the file store), `SHA256SUMS`, and on a server `keycloak.dump` (the sign-in accounts). The database is dumped first and the files second, so every document in the dump has its file in the copy. Copy the folder off the machine; a backup on the same disk is not one. The dumps hold document text, chat history and e-mail addresses, so store and encrypt them as you would the database itself. `.env` is not in them.
 
 ## Check that a backup restores
 
@@ -26,17 +32,15 @@ It writes a folder named with the UTC time, containing `atlas.dump` (a Postgres 
 infra/ops/restore-drill.sh /path/to/backups/<timestamp>
 ```
 
-This restores into scratch copies (database `atlas_drill`, volume `atlas_s3drill`, index `atlas-drill`) and leaves live data alone. It checks the checksums, restores the dump, and unpacks the files into a scratch volume. It starts a second SeaweedFS on that volume and reads every stored document back through the app's own storage code, comparing each file's SHA-256 with the hash recorded in the restored database. It rebuilds a scratch search index from the restored database, then compares row counts for ten tables and the passage count with the live system. It also checks that the restored database still shows the app role nothing when no workspace is selected, which proves the row-level security policies came back. It removes everything scratch and exits non-zero if anything differs. Run it after changing the schema and at least once a quarter.
+This restores into scratch copies (database `atlas_drill`, volume `atlas_s3drill`, index `atlas-drill`) and leaves live data alone. It checks the checksums, restores the dump, and unpacks the files into a scratch volume. It starts a second SeaweedFS on that volume and reads every stored document back through the app's own storage code, comparing each file's SHA-256 with the hash recorded in the restored database. It rebuilds a scratch search index on whichever engine is in use and counts each document's passages there. It compares row counts with the ones taken with the dump, so things added or purged since don't matter, and it checks that the restored database still shows the app role nothing when no workspace is selected, which proves the row-level security policies came back. It removes everything scratch and exits non-zero if anything differs. CI runs it on every change. Run it on your own backups after upgrades and at least once a quarter.
 
-Last run (2026-12-23, development data: 3 workspaces, 53 documents, 160 passages, 5,023 messages, dump 1.0 MB, files 1.3 MB): every comparison matched, and 50 of 50 stored files read back with the right hash. Backup took about 1 second. Restore took 4 seconds for the database and 1 second for the files, reading the files back took 8 seconds, and rebuilding the scratch index took 7 seconds. These sizes are tiny; expect the index rebuild to dominate on real data, since it embeds every passage again. The verifier was also checked against a wrong hash and a missing file, and reports both.
-
-The file copy is taken from a running SeaweedFS. That is fine when nobody is uploading, as in the runs above. On a busy system stop SeaweedFS for the copy (`docker compose stop seaweedfs`, back up, `docker compose start seaweedfs`), or the copy may catch a write half-done; the read-back check in the drill would then show it.
+The file copy is taken from a running SeaweedFS. That is fine when nobody is uploading. On a busy system stop SeaweedFS for the copy (`docker compose stop seaweedfs`, back up, `docker compose start seaweedfs`), or the copy may catch a write half-done; the read-back check in the drill would then show it.
 
 ## Restore after losing the database
 
 Git Bash on Windows rewrites paths that start with a slash. Run these with `export MSYS_NO_PATHCONV=1` first.
 
-1. Stop the services that write: `docker compose stop api worker maintenance`.
+1. Stop the services that write, and scheduled backups so that none is taken of a half-restored database: `docker compose stop api worker maintenance backup`.
 2. Recreate an empty database and restore into it, as the superuser:
    ```
    docker compose exec -T postgres psql -U atlas_admin -d postgres -c "DROP DATABASE IF EXISTS atlas WITH (FORCE)" -c "CREATE DATABASE atlas OWNER atlas_owner"
@@ -49,7 +53,7 @@ Git Bash on Windows rewrites paths that start with a slash. Run these with `expo
    docker compose exec -T postgres psql -U atlas_admin -d atlas -c "REVOKE ALL ON DATABASE atlas FROM PUBLIC" -c "GRANT CONNECT ON DATABASE atlas TO atlas_app"
    ```
 4. Run `docker compose run --rm migrate`. It does nothing if the dump is current, and brings an older dump up to date.
-5. Restore the files if the volume was lost too (next section).
+5. Restore the files if the volume was lost too (next section). On a server, restore the accounts as well: stop `keycloak`, recreate the `keycloak` database owned by the `keycloak` role, `pg_restore --no-owner --role=keycloak` the `keycloak.dump` into it, and start `keycloak` again.
 6. Purge again what had been purged since the backup was taken: `docker compose run --rm --no-deps maintenance python -m atlas.purge_replay`. It reads the ledger on the `purge-ledger` volume, which a restore doesn't touch, and prints any document it left alone because of a legal hold.
 7. Rebuild the search index with a wipe. The index may describe documents or sharing that the restored database does not have, and only a wipe removes those entries. The API is still stopped, so use `run`: `docker compose run --rm --no-deps api python -m atlas.reindex --wipe`.
 8. Start the API alone, `docker compose up -d api`. Holds placed after the backup was taken are gone, and so are changes to the purge and retention settings. Put the holds back and check both settings before the next step: the maintenance service starts removing things as soon as it runs.
@@ -78,6 +82,10 @@ The index holds nothing that is not derived. For each document in every workspac
 On 2026-12-23 a wipe and rebuild of the live index took 6 seconds for 48 documents and 160 passages, and the search results for three different users were identical before and after.
 
 If you change the embedding model, set a new `ATLAS_INDEX_NAME` first and then rebuild. An index holds vectors from one model, and the API refuses to start using one built by another. The old index can be deleted once the new one is serving.
+
+## Upgrading to 1.0.0
+
+Back up, then `docker compose up -d --build`. One database change, no reindex. `/metrics` stays off until `ATLAS_METRICS_TOKEN` is set. The development stack is unchanged otherwise.
 
 ## Upgrading to 0.9.1
 
@@ -158,6 +166,6 @@ Switching back is the same steps with the other name. The old engine's index is 
 ## What this does not cover
 
 - No point-in-time recovery. A dump is a snapshot; changes since the last one are lost. Continuous archiving (WAL) is the next step if that matters.
-- Backups are not encrypted, scheduled or copied off the machine by anything here.
-- Keycloak's own data, in a real deployment, and Redis queue contents.
+- Backups are not encrypted or copied off the machine by anything here.
+- Redis queue contents.
 - Restoring one workspace out of a whole-database dump.

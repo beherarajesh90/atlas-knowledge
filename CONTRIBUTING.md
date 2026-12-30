@@ -4,7 +4,7 @@ Issues and pull requests are welcome. For anything larger than a small fix, open
 
 ## Set up
 
-Follow "Run the stack" and "Develop the API" in the README. The API tests need a reachable Postgres (the Compose one works) and create their own throwaway database. The browser tests need the whole stack and are described in `apps/web/e2e/README.md`.
+Follow "Run it" and "Work on it" in the README. The API tests need a reachable Postgres (the Compose one works) and create their own throwaway database. The browser tests need the whole stack and are described in `apps/web/e2e/README.md`.
 
 ## Before you open a pull request
 

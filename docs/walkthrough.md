@@ -14,7 +14,7 @@ cd apps/web && npm install && npm run dev
 
 The first upload downloads the embedding model (about 130 MB), so give the five documents a minute and wait until each shows "Searchable" in Documents before asking anything.
 
-Step 7 needs stored evaluation runs. They are not part of the seed; store two saved runs from the repository like this (it needs the API installed in a virtual environment, as in the README's "Develop the API"):
+Step 7 needs stored evaluation runs. They are not part of the seed; store two saved runs from the repository like this (it needs the API installed in a virtual environment, as in the README's "Work on it"):
 
 ```
 cd apps/api

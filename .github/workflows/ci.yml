@@ -91,7 +91,9 @@ jobs:
         run: |
           cp .env.example .env
           docker compose config -q
-          docker compose --profile opensearch config -q
+          docker compose --profile opensearch --profile backup config -q
+      - name: Check the alert rules
+        run: docker run --rm -v "$PWD/infra/ops:/ops:ro" --entrypoint promtool prom/prometheus:v3.5.0 check rules /ops/alerts.yml
 
   audit:
     runs-on: ubuntu-latest
@@ -176,6 +178,24 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npx playwright test
+      - name: Back up and prove that both kinds of backup restore
+        run: |
+          infra/ops/backup.sh drill
+          infra/ops/restore-drill.sh "drill/$(ls drill)"
+          mkdir backups
+          docker compose --profile backup run --rm backup once
+          infra/ops/restore-drill.sh "$(ls -d backups/2* | tail -n 1)"
+      - name: A backup that fails is not kept, and removes nothing
+        run: |
+          mkdir -p failing/20000101T000000Z
+          touch -d 2000-01-01 failing/20000101T000000Z
+          docker compose --profile backup run -d --name failing-backup -v "$PWD/failing:/backups" \
+            -e PGUSER=nobody -e ATLAS_BACKUP_KEEP=1 backup
+          sleep 20
+          docker logs failing-backup
+          docker logs failing-backup 2>&1 | grep -q "backup failed"
+          docker rm -f failing-backup
+          [ "$(ls -d failing/2*)" = failing/20000101T000000Z ]
       - name: Show any index error the stack logged
         if: always()
         # A permission update the search index refused fails the job, even when a retry or the
@@ -197,4 +217,119 @@ jobs:
             apps/web/test-results
             stack-logs.txt
           retention-days: 7
+
+  # The server setup, for "localhost": HTTPS through Caddy, Keycloak in production mode with no
+  # demo accounts, an account added the way the docs say, and a browser going through it all.
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.prod.yml
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write .env with throwaway secrets
+        run: |
+          python - <<'PY'
+          import re, secrets
+          text = open(".env.example").read()
+          text = re.sub(r"=change-me", lambda _: "=" + secrets.token_hex(16), text)
+          text += f"\nATLAS_DOMAIN=localhost\nKEYCLOAK_DB_PASSWORD={secrets.token_hex(16)}\n"
+          text += "ATLAS_LLM_PROVIDER=fake\nATLAS_EMBEDDING_PROVIDER=hash\nATLAS_RERANKER=none\nATLAS_REWRITE_FOLLOW_UPS=false\nATLAS_ANSWER_MIN_SIMILARITY=0.5\n"
+          open(".env", "w").write(text)
+          PY
+      - name: Start the server setup
+        run: |
+          docker compose up -d --build api worker maintenance web
+          for i in $(seq 1 120); do
+            curl -ksf https://localhost/idp/realms/atlas/.well-known/openid-configuration >/dev/null \
+              && [ "$(curl -ks -o /dev/null -w '%{http_code}' https://localhost/api/v1/me)" = 401 ] \
+              && exit 0
+            sleep 4
+          done
+          docker compose ps
+          docker compose logs --tail 80 web keycloak keycloak-db api migrate
+          exit 1
+      - name: Only Caddy is published
+        run: |
+          docker compose config --format json | python3 -c '
+          import json, sys
+          published = {(n, p["published"]) for n, s in json.load(sys.stdin)["services"].items() for p in s.get("ports", [])}
+          assert published == {("web", "80"), ("web", "443")}, published'
+      - name: Add an account
+        run: |
+          password=$(openssl rand -hex 12)
+          echo "ATLAS_SMOKE_USER=smoke" >> "$GITHUB_ENV"
+          echo "ATLAS_SMOKE_PASSWORD=$password" >> "$GITHUB_ENV"
+          # A password the realm refuses leaves no half-made account behind.
+          ! ATLAS_USER_PASSWORD=short infra/ops/add-user.sh smoke smoke@example.test Smoke Test
+          ATLAS_USER_PASSWORD=$password infra/ops/add-user.sh smoke smoke@example.test Smoke Test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Browser smoke test through the front door
+        working-directory: apps/web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test --config playwright.deploy.config.ts
+      - name: Back up the server, and prove the backup restores
+        run: |
+          infra/ops/backup.sh drill
+          infra/ops/restore-drill.sh "drill/$(ls drill)"
+      - name: Show the logs when it fails
+        if: failure()
+        run: docker compose logs --tail 120 web keycloak api worker
+
+  # The README's quick start, on a clean checkout, with the real embedding model. There is no
+  # answer model on a runner, so it stops at search.
+  quickstart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: cp .env.example .env, and replace every change-me
+        run: |
+          python - <<'PY'
+          import re, secrets
+          text = open(".env.example").read()
+          open(".env", "w").write(re.sub(r"=change-me", lambda _: "=" + secrets.token_hex(16), text))
+          PY
+      - name: docker compose up -d --build
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 90); do
+            curl -sf http://localhost:8000/health/ready \
+              && curl -sf http://localhost:8081/realms/atlas/.well-known/openid-configuration >/dev/null \
+              && exit 0
+            sleep 4
+          done
+          docker compose ps
+          docker compose logs --tail 80
+          exit 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Seed the demo, then search it as emma
+        run: |
+          python apps/api/scripts_seed_demo.py | tee seed.log
+          python infra/ci/quickstart.py "$(grep -oP 'Seeded workspace \K[0-9a-f-]+' seed.log)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npm install && npm run dev
+        working-directory: apps/web
+        run: |
+          npm install
+          npm run dev > dev.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:5173 | grep -q "Atlas Knowledge" && exit 0
+            sleep 2
+          done
+          cat dev.log
+          exit 1
+      - name: Show the logs when it fails
+        if: failure()
+        run: docker compose logs --tail 120 api worker qdrant
 

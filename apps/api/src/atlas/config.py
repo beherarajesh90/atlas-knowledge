@@ -184,6 +184,8 @@ class Settings(BaseSettings):
     # Sources kept in step with a workspace, as JSON (ADR 0034). Paths come only from here.
     connectors: list[ConnectorConfig] = []
     connector_interval_seconds: int = Field(300, ge=10)
+    # Whoever sends this as a bearer token may read /metrics. Unset, there is no /metrics.
+    metrics_token: SecretStr | None = None
     # The token of the Slack app a "slack" connector reads with.
     slack_token: SecretStr | None = None
 

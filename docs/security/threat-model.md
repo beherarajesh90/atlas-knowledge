@@ -242,3 +242,14 @@ The Slack token. Only the maintenance service gets it, its scopes only read, and
 Instructions hidden in a message. Chat is treated as any other document. What remains: the same as for documents, and more people can write to a channel than to a shared folder.
 
 Sending chat to a hosted model. Slack's policy may count that as sharing. The operator chooses the model, and the default is a local one.
+
+## A server (added in version 1.0.0)
+
+Reaching more than the app. Only Caddy publishes ports, and it passes on the app, the API, `/mcp`, the realm's sign-in pages and the account page. A path with a `;` is refused, since proxies and application servers read it differently. CI checks the published ports and tries the closed addresses. What remains: anything on the server or its Docker network reaches every service, mostly without TLS.
+
+Guessing passwords. Keycloak's brute force protection is on, the realm asks for twelve characters, and there are no demo accounts or password sign-in for scripts. What remains: no second factor is required. People can add one on their account page, which is reachable from outside; require it in the realm if the data calls for it.
+
+`/metrics` telling too much. It is off without a token, isn't passed on by Caddy, and holds numbers and fixed words only. What remains: whoever has the token learns how busy the server is and how many workspaces and documents it has.
+
+Backups. They hold everything, unencrypted apart from files stored sealed. What remains: protecting the folder and its copies is the operator's job.
+

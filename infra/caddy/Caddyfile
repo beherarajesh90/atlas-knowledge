@@ -1,0 +1,50 @@
+# The only thing reachable from outside. Caddy gets the certificate for ATLAS_DOMAIN itself
+# (for "localhost" it makes its own, which browsers warn about).
+{
+	admin off
+}
+
+{$ATLAS_DOMAIN} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+
+	# No address the stack uses has a ";" in its path, and servers differ on what it means.
+	@odd path_regexp ;
+	handle @odd {
+		respond 404
+	}
+
+	@api path /api/* /mcp
+	handle @api {
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+
+	# Signing in and a person's own account page, and nothing else of Keycloak: no console, no
+	# master realm, no client registration.
+	@signin path /idp/realms/atlas/protocol/openid-connect/* /idp/realms/atlas/login-actions/* /idp/realms/atlas/.well-known/openid-configuration /idp/realms/atlas/account /idp/realms/atlas/account/* /idp/resources/*
+	handle @signin {
+		reverse_proxy keycloak:8080
+	}
+
+	@private path /idp /idp/* /metrics /health /health/*
+	handle @private {
+		respond 404
+	}
+
+	handle {
+		root * /srv
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			X-Frame-Options DENY
+			Referrer-Policy no-referrer
+		}
+		encode zstd gzip
+		try_files {path} /index.html
+		file_server
+	}
+}

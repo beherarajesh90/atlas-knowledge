@@ -1,7 +1,7 @@
 {
   "name": "atlas-web",
   "private": true,
-  "version": "0.9.1",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "screenshots": "playwright test -c playwright.shots.config.ts",
+    "walkthrough": "playwright test -c playwright.video.config.ts",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -119,6 +119,14 @@ async def _run(name: str, check: Check, settings: Settings) -> tuple[str, bool]:
     return name, True
 
 
+async def dependencies(settings: Settings) -> dict[str, bool]:
+    """Whether each dependency in use answers."""
+    # Only the engine that holds the index is checked; the other one may not be running at all.
+    unused = {"opensearch", "qdrant"} - {settings.search_backend}
+    active = {n: c for n, c in CHECKS.items() if n not in unused}
+    return dict(await asyncio.gather(*(_run(n, c, settings) for n, c in active.items())))
+
+
 @router.get("/live")
 async def live() -> dict[str, str]:
     return {"status": "ok"}
@@ -126,12 +134,9 @@ async def live() -> dict[str, str]:
 
 @router.get("/ready")
 async def ready(settings: Settings = Depends(get_settings)) -> JSONResponse:
-    # Only the engine that holds the index is checked; the other one may not be running at all.
-    unused = {"opensearch", "qdrant"} - {settings.search_backend}
-    active = {n: c for n, c in CHECKS.items() if n not in unused}
-    results = await asyncio.gather(*(_run(n, c, settings) for n, c in active.items()))
-    deps = {name: ("ok" if ok else "unavailable") for name, ok in results}
-    all_ok = all(ok for _, ok in results)
+    up = await dependencies(settings)
+    deps = {name: ("ok" if ok else "unavailable") for name, ok in up.items()}
+    all_ok = all(up.values())
     content: dict[str, object] = {"status": "ok" if all_ok else "degraded", "dependencies": deps}
     if all_ok and (warnings := await index_warnings(settings)):
         content["warnings"] = warnings

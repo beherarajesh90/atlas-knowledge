@@ -1,0 +1,120 @@
+# The stack on a server, laid over docker-compose.yml. See docs/deployment.md.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Only Caddy is reachable from outside, on 80 and 443. Keycloak runs in production mode with a
+# database of its own and no demo accounts.
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  postgres:
+    <<: *restart
+    ports: !reset []
+  redis:
+    <<: *restart
+    ports: !reset []
+  qdrant:
+    <<: *restart
+    ports: !reset []
+  opensearch:
+    <<: *restart
+    ports: !reset []
+  seaweedfs:
+    <<: *restart
+    ports: !reset []
+  jaeger:
+    <<: *restart
+    ports: !reset []
+  ollama:
+    <<: *restart
+    ports: !reset []
+  clamav:
+    <<: *restart
+
+  api:
+    <<: *restart
+    ports: !reset []
+    environment:
+      ATLAS_ENVIRONMENT: production
+      ATLAS_OIDC_ISSUER: https://${ATLAS_DOMAIN:?set in .env}/idp/realms/atlas
+      ATLAS_OIDC_JWKS_URL: http://keycloak:8080/idp/realms/atlas/protocol/openid-connect/certs
+  worker:
+    <<: *restart
+    environment:
+      ATLAS_ENVIRONMENT: production
+  maintenance:
+    <<: *restart
+    environment:
+      ATLAS_ENVIRONMENT: production
+  parser:
+    <<: *restart
+  backup:
+    <<: *restart
+
+  # Makes Keycloak's database, on a new server or on one that already has Atlas's.
+  keycloak-db:
+    image: postgres:17
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGUSER: atlas_admin
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set in .env}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set in .env}
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        psql -v ON_ERROR_STOP=1 -d postgres <<'SQL'
+        \getenv pw KEYCLOAK_DB_PASSWORD
+        SELECT 'CREATE ROLE keycloak LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'keycloak')\gexec
+        ALTER ROLE keycloak PASSWORD :'pw';
+        SELECT 'CREATE DATABASE keycloak OWNER keycloak' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'keycloak')\gexec
+        REVOKE ALL ON DATABASE keycloak FROM PUBLIC;
+        SQL
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  keycloak:
+    <<: *restart
+    command: !override ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set in .env}
+      KC_HOSTNAME: https://${ATLAS_DOMAIN:?set in .env}/idp
+      KC_HTTP_RELATIVE_PATH: /idp
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      # Read by the realm file when it is first imported.
+      ATLAS_DOMAIN: ${ATLAS_DOMAIN:?set in .env}
+    # Not the development realm and not its volume: that one has demo accounts in it.
+    volumes: !override
+      - ./infra/keycloak/atlas-realm.prod.json:/opt/keycloak/data/import/atlas-realm.json:ro
+    ports: !reset []
+    depends_on:
+      keycloak-db: { condition: service_completed_successfully }
+
+  web:
+    <<: *restart
+    build:
+      context: ./apps/web
+      dockerfile: ../../infra/docker/web.Dockerfile
+      args:
+        VITE_OIDC_AUTHORITY: https://${ATLAS_DOMAIN:?set in .env}/idp/realms/atlas
+    environment:
+      ATLAS_DOMAIN: ${ATLAS_DOMAIN:?set in .env}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificates. Losing this volume means asking for them again.
+      - caddydata:/data
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      api: { condition: service_healthy }
+      keycloak: { condition: service_started }
+
+volumes:
+  caddydata:

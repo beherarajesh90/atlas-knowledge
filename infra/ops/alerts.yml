@@ -1,0 +1,51 @@
+# Prometheus alert rules for what /metrics reports. The job that scrapes it is named "atlas".
+# CI checks this file with promtool, and a test checks that every metric named here exists.
+groups:
+  - name: atlas
+    rules:
+      - alert: AtlasDown
+        expr: up{job="atlas"} == 0
+        for: 5m
+        annotations:
+          summary: The API has not answered a scrape for five minutes.
+      - alert: AtlasDependencyDown
+        expr: atlas_dependency_up == 0
+        for: 5m
+        annotations:
+          summary: "{{ $labels.dependency }} is not answering the API."
+      - alert: AtlasTotalsMissing
+        expr: absent(atlas_workspaces{job="atlas"}) and on() up{job="atlas"} == 1
+        for: 10m
+        annotations:
+          summary: The database totals can't be counted, so the queue, index, purge and source alerts are blind.
+      - alert: AtlasServerErrors
+        expr: >
+          sum(rate(atlas_http_requests_total{code="5xx"}[10m]))
+          / clamp_min(sum(rate(atlas_http_requests_total[10m])), 0.1) > 0.05
+        for: 10m
+        annotations:
+          summary: More than one request in twenty is failing.
+      - alert: AtlasIngestionStuck
+        expr: atlas_ingestion_oldest_queued_seconds > 900
+        for: 5m
+        annotations:
+          summary: A file has waited over fifteen minutes. Is the worker running?
+      - alert: AtlasIngestionFailing
+        expr: delta(atlas_ingestion_jobs{status="failed"}[1h]) > 5
+        annotations:
+          summary: Several files failed to process in the last hour.
+      - alert: AtlasIndexBehind
+        expr: atlas_index_outbox_oldest_seconds > 300
+        for: 5m
+        annotations:
+          summary: A change to sharing or a deletion has not reached the search index.
+      - alert: AtlasPurgeStuck
+        expr: atlas_purge_pending > 0
+        for: 1h
+        annotations:
+          summary: Documents asked to be purged are still here. Is the maintenance service running?
+      - alert: AtlasSourceNeedsAttention
+        expr: atlas_connector_sources{status=~"error|paused"} > 0
+        for: 30m
+        annotations:
+          summary: A connector source is failing or waiting for an admin.
