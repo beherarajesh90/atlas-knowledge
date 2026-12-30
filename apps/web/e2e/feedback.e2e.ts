@@ -55,7 +55,7 @@ test("an unanswered question and a shared report reach the curators, and can bec
     await dialog.getByLabel("The answer must contain").fill("per day");
     // Ticked already only if the curator can read everything behind the answer, and search can
     // bring in chat from a channel she isn't in.
-    await dialog.getByRole("checkbox", { name: "finance-expenses.md", exact: true }).check();
+    await dialog.getByRole("checkbox", { name: "finance-expenses", exact: true }).check();
     await dialog.getByRole("button", { name: "Save test case" }).click();
     await expect(kim.getByText("Saved. It is listed under Test cases.")).toBeVisible();
 
