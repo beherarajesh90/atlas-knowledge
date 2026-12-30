@@ -1,6 +1,6 @@
 # Security policy
 
-Atlas Knowledge is a portfolio and learning project at version 0.1.0. It has not been audited and is not meant to hold real company data as shipped. `docs/security/threat-model.md` lists what is protected, how it was tested and what is not built.
+Atlas Knowledge is a portfolio and learning project. It has not been audited and is not meant to hold real company data as shipped. `docs/security/threat-model.md` lists what is protected, how it was tested and what is not built.
 
 ## Reporting a vulnerability
 
@@ -10,8 +10,8 @@ I will reply as soon as I can; there is no service level, because this is a pers
 
 ## Supported versions
 
-Only the latest commit on `main`.
+Only the latest release and `main`.
 
 ## Known limits
 
-The development stack runs Keycloak in dev mode with a fixed demo password a search engine without TLS (and OpenSearch, if chosen, without its security plugin), and binds everything to 127.0.0.1. Do not expose it to a network as it is. See `docs/deployment.md`.
+The development stack runs Keycloak in dev mode with a fixed demo password and a search engine without TLS (and OpenSearch, if chosen, without its security plugin), and binds everything to 127.0.0.1. Do not expose it to a network as it is. For a server, use the setup in `docs/deployment.md`.
