@@ -308,6 +308,8 @@ services:
     environment:
       <<: *api-env
       ATLAS_PURGE_LEDGER: /ledger/purged.jsonl
+      # Only the service that syncs gets the Slack token.
+      ATLAS_SLACK_TOKEN: ${ATLAS_SLACK_TOKEN:-}
     # Its own volume, which backups leave out: after a restore it says what to purge again.
     volumes:
       - purge-ledger:/ledger

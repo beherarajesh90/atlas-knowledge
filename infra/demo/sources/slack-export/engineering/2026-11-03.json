@@ -1,0 +1,35 @@
+[
+ {
+  "type": "message",
+  "user": "U02EMMA",
+  "text": "Payments are timing out for some customers. Error rate is about 4% since 13:50.",
+  "ts": "1793714520.000100"
+ },
+ {
+  "type": "message",
+  "user": "U03FINN",
+  "text": "Looking. The retry worker is hammering the bank gateway, every failure retries at once.",
+  "ts": "1793714940.000100",
+  "thread_ts": "1793714520.000100"
+ },
+ {
+  "type": "message",
+  "user": "U03FINN",
+  "text": "Capped retries at 3 with a backoff of 2, 4 and 8 seconds. Error rate is back under 0.1%.",
+  "ts": "1793716260.000100",
+  "thread_ts": "1793714520.000100"
+ },
+ {
+  "type": "message",
+  "user": "U02EMMA",
+  "text": "Nice. I'll write it up as incident INC-2041.",
+  "ts": "1793716800.000100",
+  "thread_ts": "1793714520.000100"
+ },
+ {
+  "type": "message",
+  "user": "U03FINN",
+  "text": "Reminder that staging is rebuilt tonight, don't leave test data there.",
+  "ts": "1793722500.000100"
+ }
+]

@@ -5,16 +5,31 @@ from functools import lru_cache
 from pathlib import PurePosixPath
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class ConnectorConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=100)
-    kind: Literal["folder"] = "folder"
-    path: str = Field(min_length=1)
+    kind: Literal["folder", "slack_export", "slack"] = "folder"
+    path: str = ""  # a directory on the server; Slack read live has none
     workspace: uuid.UUID
+
+    @model_validator(mode="after")
+    def _path_where_it_reads_files(self) -> "ConnectorConfig":
+        if bool(self.path) == (self.kind == "slack"):
+            raise ValueError(
+                f'a "{self.kind}" connector {"takes no" if self.path else "needs a"} path'
+            )
+        return self
 
 
 class Settings(BaseSettings):
@@ -169,13 +184,15 @@ class Settings(BaseSettings):
     # Sources kept in step with a workspace, as JSON (ADR 0034). Paths come only from here.
     connectors: list[ConnectorConfig] = []
     connector_interval_seconds: int = Field(300, ge=10)
+    # The token of the Slack app a "slack" connector reads with.
+    slack_token: SecretStr | None = None
 
     @field_validator("connectors")
     @classmethod
     def _one_source_per_name(cls, sources: list[ConnectorConfig]) -> list[ConnectorConfig]:
         if len({(s.workspace, s.name) for s in sources}) != len(sources):
             raise ValueError("two connectors have the same name in one workspace")
-        folders = [PurePosixPath(s.path.replace("\\", "/")) for s in sources]
+        folders = [PurePosixPath(s.path.replace("\\", "/")) for s in sources if s.path]
         if any(a != b and a.is_relative_to(b) for a in folders for b in folders):
             # The outer one would read the inner one's files under its own permissions.
             raise ValueError("one connector's folder is inside another's")

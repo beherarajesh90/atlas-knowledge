@@ -230,3 +230,15 @@ A broken source deleting or exposing documents. A missing marker, an unreadable 
 A path reaching outside the folder. Paths come from the operator, links are refused when listing and again when reading, and only the sources directory is mounted, read only.
 
 Hostile files arriving without a person. Synced files go through the same size, type, parser-sandbox and storage limits as uploads.
+
+## Slack (added in version 0.9.1)
+
+Chat reaching people outside the channel. Readers are the channel's members with a verified address in the workspace, direct messages are never read, and the app sees only channels it was invited to. What remains: anyone who joins a channel reads its history here, as in Slack, so whoever can add people to channels controls who that is. Tests: `tests/test_slack.py`.
+
+A deleted or edited message staying behind. A day that loses text is replaced and the old document purged. What remains: it lasts until the next run, it stays under a legal hold, and backups keep it until they are replaced. When more than a fifth of a source's days disappear at once, nobody can read them but they stay stored until an admin confirms the removal; in a source with fewer than five days, one is enough.
+
+The Slack token. Only the maintenance service gets it, its scopes only read, and it isn't logged or shown. What remains: whoever has it can read every channel the app is in.
+
+Instructions hidden in a message. Chat is treated as any other document. What remains: the same as for documents, and more people can write to a channel than to a shared folder.
+
+Sending chat to a hosted model. Slack's policy may count that as sharing. The operator chooses the model, and the default is a local one.

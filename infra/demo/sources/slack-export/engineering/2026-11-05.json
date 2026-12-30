@@ -1,0 +1,28 @@
+[
+ {
+  "type": "message",
+  "user": "U02EMMA",
+  "text": "We're moving the job queue from Redis lists to streams next sprint.",
+  "ts": "1793877600.000100"
+ },
+ {
+  "type": "message",
+  "user": "U03FINN",
+  "text": "Why streams?",
+  "ts": "1793877960.000100",
+  "thread_ts": "1793877600.000100"
+ },
+ {
+  "type": "message",
+  "user": "U02EMMA",
+  "text": "We lose jobs when a worker dies mid-task. Streams keep them until they're acknowledged.",
+  "ts": "1793878440.000100",
+  "thread_ts": "1793877600.000100"
+ },
+ {
+  "type": "message",
+  "user": "U02EMMA",
+  "text": "Release freeze starts 18 December and lifts 4 January. Only security fixes in between.",
+  "ts": "1793898000.000100"
+ }
+]

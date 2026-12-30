@@ -1,0 +1,44 @@
+[
+ {
+  "id": "U01KIM",
+  "name": "kim",
+  "profile": {
+   "real_name": "Kim",
+   "email": "kim@atlas.demo"
+  }
+ },
+ {
+  "id": "U02EMMA",
+  "name": "emma",
+  "profile": {
+   "real_name": "Emma",
+   "email": "emma@atlas.demo"
+  }
+ },
+ {
+  "id": "U03FINN",
+  "name": "finn",
+  "profile": {
+   "real_name": "Finn",
+   "email": "finn@atlas.demo"
+  }
+ },
+ {
+  "id": "U04BOT",
+  "name": "deploybot",
+  "profile": {
+   "real_name": "Deploybot",
+   "email": "deploybot@atlas.demo"
+  },
+  "is_bot": true
+ },
+ {
+  "id": "U05OLD",
+  "name": "sam",
+  "profile": {
+   "real_name": "Sam",
+   "email": "sam@atlas.demo"
+  },
+  "deleted": true
+ }
+]

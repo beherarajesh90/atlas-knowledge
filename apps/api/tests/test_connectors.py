@@ -21,6 +21,8 @@ EMMA, KIM = "emma@example.test", "kim@example.test"
 
 
 class Source:
+    kind = "folder"
+
     def __init__(self, root: Path, engine, runtime, org, db_admin_dsn) -> None:  # type: ignore[no-untyped-def]
         self.root, self.engine, self.runtime, self.org = root, engine, runtime, org
         self.dsn = db_admin_dsn
@@ -36,7 +38,9 @@ class Source:
         (self.root / folder.PERMISSIONS).write_text(json.dumps(value), encoding="utf-8")
 
     async def sync(self, configured: bool = True, process: bool = True, **overrides: object) -> str:
-        one = ConnectorConfig(name="shared", path=str(self.root), workspace=self.org["tenant"])
+        one = ConnectorConfig(
+            name="shared", kind=self.kind, path=str(self.root), workspace=self.org["tenant"]
+        )
         config = get_settings().model_copy(
             update={
                 "connectors": [one] if configured else [],

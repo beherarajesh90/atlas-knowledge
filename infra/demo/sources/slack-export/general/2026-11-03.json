@@ -1,0 +1,27 @@
+[
+ {
+  "type": "message",
+  "user": "U01KIM",
+  "text": "Morning all. The guest Wi-Fi password changes on Friday, it'll be on the card at reception.",
+  "ts": "1793696700.000100"
+ },
+ {
+  "type": "message",
+  "user": "U03FINN",
+  "text": "Thanks. Is the third floor printer still broken?",
+  "ts": "1793697120.000100"
+ },
+ {
+  "type": "message",
+  "user": "U01KIM",
+  "text": "It is. Use the one by the kitchen until the part arrives on Monday.",
+  "ts": "1793698200.000100",
+  "thread_ts": "1793697120.000100"
+ },
+ {
+  "type": "message",
+  "user": "U02EMMA",
+  "text": "Lunch order closes at 13:00 today, add yours to the sheet.",
+  "ts": "1793709600.000100"
+ }
+]

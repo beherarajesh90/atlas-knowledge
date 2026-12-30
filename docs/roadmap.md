@@ -90,6 +90,7 @@ Designed in `docs/design/0.7.0-data-safety.md` and `docs/design/0.8.0-to-1.0.0.m
 - 0.7.1: upload limits, personal data hints, malware scanning, encryption of stored files, dependency scans, audit export.
 - 0.8.0: sign-up, group sync from the sign-in token, service accounts.
 - 0.9.0: a folder connector with mirrored permissions.
+- 0.9.1: a Slack connector that reads an export or a workspace. It answers nothing inside Slack.
 - 1.0.0: metrics, alerts, scheduled backups, the repository front page, a clean-clone test and a recorded walkthrough.
 
 Not built, because they need accounts or services the project doesn't have, or are outside what one machine can prove: SharePoint and Google Drive connectors, Slack and Teams bots, SCIM, Kubernetes manifests and high availability, a metrics dashboard and a hosted demo.

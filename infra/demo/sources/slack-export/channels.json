@@ -1,0 +1,22 @@
+[
+ {
+  "id": "C01GEN",
+  "name": "general",
+  "members": [
+   "U01KIM",
+   "U02EMMA",
+   "U03FINN",
+   "U04BOT",
+   "U05OLD"
+  ]
+ },
+ {
+  "id": "C02ENG",
+  "name": "engineering",
+  "members": [
+   "U02EMMA",
+   "U03FINN",
+   "U04BOT"
+  ]
+ }
+]

@@ -27,7 +27,7 @@ from atlas.api.v1.ingest import add_version, requeue_newest
 from atlas.audit import audit_in
 from atlas.auth.deps import RequestContext
 from atlas.config import ConnectorConfig, Settings
-from atlas.connectors import folder
+from atlas.connectors import folder, slack
 from atlas.connectors.base import Item, ItemProblem, Listing, SourceUnavailable
 from atlas.db.session import request_session
 from atlas.errors import ProblemError
@@ -68,6 +68,8 @@ class _Run:
     added: int = 0
     updated: int = 0
     removed: int = 0
+    # Chat: what is deleted or reworded at the source mustn't stay stored here.
+    erases: bool = False
 
     def session(self) -> AbstractAsyncContextManager[AsyncSession]:
         return request_session(self.engine, user_id=self.actor_id, tenant_id=self.tenant_id)
@@ -79,7 +81,12 @@ def removals_digest(external_ids: list[str]) -> str:
 
 
 def _list(config: ConnectorConfig, settings: Settings) -> Listing:
-    return folder.listing(Path(config.path), settings.max_upload_bytes)
+    if config.kind == "folder":
+        return folder.listing(Path(config.path), settings.max_upload_bytes)
+    if config.kind == "slack_export":
+        return slack.export_listing(Path(config.path), settings.max_upload_bytes)
+    token = settings.slack_token.get_secret_value() if settings.slack_token else ""
+    return slack.live_listing(token, settings.max_upload_bytes)
 
 
 async def run_due(engine: AsyncEngine, rt: Runtime, settings: Settings) -> int:
@@ -169,6 +176,7 @@ async def _sync_if_due(
             {"i": source_id},
         )
     run = _Run(engine, rt, config.workspace, actor, source_id, config.name)
+    run.erases = config.kind != "folder"
     await _sync(run, settings, config, asked, confirmed)
     return 1
 
@@ -240,6 +248,15 @@ async def _sync(
         # Nothing is known about the source, so nothing is changed.
         await _finish(run, "error", str(exc))
         return
+    except Exception as exc:
+        # Something no reader expected. Its message can quote the source, so only its kind is kept.
+        log.warning("connector_list_failed", source=run.name, error=type(exc).__name__)
+        await _finish(run, "error", "The source holds something that can't be read.")
+        return
+    if len({item.external_id for item in listing.items}) != len(listing.items):
+        # One of the two would become a document nobody keeps in step.
+        await _finish(run, "error", "The source lists the same item twice.")
+        return
 
     known = await _known(run)
     present = {item.external_id: item for item in listing.items}
@@ -307,11 +324,41 @@ async def _sync(
     await _finish(run, status, " ".join(dict.fromkeys(notes)), again=changed_meanwhile)
 
 
+async def _purge_deleted(db: AsyncSession, run: _Run, document_id: uuid.UUID) -> None:
+    """For a document that was deleted in Atlas: don't keep its file until retention ends."""
+    await holds.require_free(db, document_id, deleted_too=True)
+    asked = await db.execute(
+        text(
+            "UPDATE documents SET purge_requested_at = now() WHERE id = :i"
+            " AND tenant_id = app_tenant() AND status = 'deleted' AND purged_at IS NULL"
+            " AND purge_requested_at IS NULL RETURNING id"
+        ),
+        {"i": document_id},
+    )
+    if asked.first():
+        await audit_in(
+            db,
+            tenant_id=run.tenant_id,
+            actor_id=None,
+            action="document.purge_request",
+            resource_type="document",
+            resource_id=str(document_id),
+            correlation_id=None,
+            detail={"source": run.name},
+        )
+
+
 async def _remove(run: _Run, external_id: str, value: _Known) -> None:
     async with run.session() as db:
+        if value.document_id is not None and value.deleted and run.erases:
+            await _purge_deleted(db, run, value.document_id)
         if value.document_id is not None and not value.deleted:
             await deletion.soft_delete(
-                db, tenant_id=run.tenant_id, actor_id=None, document_id=value.document_id
+                db,
+                tenant_id=run.tenant_id,
+                actor_id=None,
+                document_id=value.document_id,
+                purge=run.erases,
             )
             run.removed += 1
         await db.execute(
@@ -355,6 +402,10 @@ async def _apply(run: _Run, item: Item, known: _Known | None, asked: bool) -> No
     document_id = known.document_id if known else None
     if known and known.deleted:
         async with run.session() as db:
+            # `retry` too: a hold may have stopped taking something back.
+            changed = known.retry or known.marker != item.marker
+            if run.erases and document_id is not None and changed:
+                await _purge_deleted(db, run, document_id)
             await _record(db, run, item, document_id, DELETED_HERE)
         return
     # "Check now" also tries what was refused: a limit may have been raised since.
@@ -362,6 +413,8 @@ async def _apply(run: _Run, item: Item, known: _Known | None, asked: bool) -> No
         if not (asked and known.problem):
             return
     try:
+        if run.erases and document_id is not None:
+            document_id = await _erase_first(run, item, document_id)
         await _import(run, item, document_id)
         return
     except ItemProblem as exc:
@@ -409,7 +462,11 @@ async def _import(run: _Run, item: Item, document_id: uuid.UUID | None) -> None:
                 # Back to content it had before, which can't be a second version of the same
                 # document. It starts again as a new one.
                 await deletion.soft_delete(
-                    db, tenant_id=run.tenant_id, actor_id=None, document_id=document_id
+                    db,
+                    tenant_id=run.tenant_id,
+                    actor_id=None,
+                    document_id=document_id,
+                    purge=run.erases,
                 )
                 document_id = None
         new = document_id is None
@@ -429,6 +486,42 @@ async def _import(run: _Run, item: Item, document_id: uuid.UUID | None) -> None:
     run.added += new
     run.updated += not new
     await asyncio.to_thread(run.rt.dispatch, run.tenant_id, out.job_id)
+
+
+async def _erase_first(run: _Run, item: Item, document_id: uuid.UUID) -> uuid.UUID | None:
+    """When the source has taken something back, purge the document before the new file is tried,
+    in a transaction of its own: a full workspace or a refused file mustn't keep the old text.
+    A new version wouldn't do, since it keeps the earlier file. Returns the document still to add
+    to, or None."""
+    try:
+        data: bytes | None = await asyncio.to_thread(item.load)
+        detect_mime(safe_filename(item.filename), data or b"")
+    except (ItemProblem, ParseError):
+        data = None  # what it says now can't be compared, so the old file goes
+    async with run.session() as db:
+        key = (
+            await db.execute(
+                text(
+                    "SELECT storage_key FROM document_versions WHERE document_id = :d"
+                    " AND tenant_id = app_tenant() ORDER BY version_number DESC LIMIT 1"
+                ),
+                {"d": document_id},
+            )
+        ).scalar_one_or_none()
+        if key is None:
+            return document_id
+        if data is not None and not slack.lost_text(await run.rt.store.get(key), data):
+            return document_id
+        await deletion.soft_delete(
+            db,
+            tenant_id=run.tenant_id,
+            actor_id=None,
+            document_id=document_id,
+            purge=True,
+        )
+        await _record(db, run, item, None, retry=True)
+    run.removed += 1
+    return None
 
 
 async def _create(db: AsyncSession, run: _Run, title: str) -> uuid.UUID:

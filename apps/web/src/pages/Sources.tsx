@@ -13,13 +13,15 @@ const STATUS: Record<Source["status"], { label: string; tone: "neutral" | "succe
   off: { label: "Not configured", tone: "neutral" },
 };
 
+const KIND: Record<string, string> = { folder: "Folder", slack_export: "Slack export", slack: "Slack" };
+
 export function SourcesPage() {
   const { role } = useWorkspace();
   const sources = useQuery({ queryKey: ["sources"], queryFn: () => api<Sources>("/admin/connectors"), enabled: role === "admin", refetchInterval: 5000 });
   if (role !== "admin") return <PermissionDenied what="sources" />;
   return (
     <>
-      <PageHeader title="Sources" description="Folders Atlas keeps itself in step with. Who can read a synced document is decided by the source." />
+      <PageHeader title="Sources" description="Folders and Slack channels Atlas keeps itself in step with. Who can read a synced document is decided by the source." />
       {sources.isPending ? <SkeletonRows rows={2} cols={3} /> : sources.isError ? (
         <ErrorState error={sources.error} retry={() => void sources.refetch()} />
       ) : (
@@ -49,7 +51,7 @@ function SourcePanel({ source }: { source: Source }) {
     <section className="panel" aria-label={`Source ${source.name}`}>
       <h2>{source.name} <Badge tone={status.tone}>{status.label}</Badge></h2>
       <p className="muted small">
-        {source.documents} {source.documents === 1 ? "document" : "documents"}
+        {KIND[source.kind] ?? source.kind}. {source.documents} {source.documents === 1 ? "document" : "documents"}
         {source.last_run_at ? `, last checked ${formatDate(source.last_run_at)}` : ""}
       </p>
       {source.message ? <Banner tone={source.status === "ok" ? "success" : "warning"}>{source.message}</Banner> : null}

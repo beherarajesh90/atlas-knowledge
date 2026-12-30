@@ -1,0 +1,14 @@
+[
+ {
+  "type": "message",
+  "user": "U01KIM",
+  "text": "Fire drill on Thursday at 11:00. Meet at the car park assembly point, not the front gate.",
+  "ts": "1793786400.000100"
+ },
+ {
+  "type": "message",
+  "user": "U02EMMA",
+  "text": "<@U03FINN> you're the floor warden this month.",
+  "ts": "1793787240.000100"
+ }
+]

@@ -157,10 +157,12 @@ jobs:
           python -m atlas.evaluation.answer_run --dataset evals/datasets/v3 --publish \
             evals/results/v3-answers-qwen3.5-4b-gate075.json \
             evals/results/v3-answers-qwen3-30b-a3b-run3.json
-      - name: Add the demo folder as a source of that workspace
+      - name: Add the demo folder and chat export as sources of that workspace
         run: |
           ws=$(grep -oP 'Seeded workspace \K[0-9a-f-]+' seed.log)
-          echo "ATLAS_CONNECTORS=[{\"name\":\"handbook\",\"path\":\"/sources/handbook\",\"workspace\":\"$ws\"}]" >> .env
+          handbook="{\"name\":\"handbook\",\"path\":\"/sources/handbook\",\"workspace\":\"$ws\"}"
+          chat="{\"name\":\"chat-sample\",\"kind\":\"slack_export\",\"path\":\"/sources/slack-export\",\"workspace\":\"$ws\"}"
+          echo "ATLAS_CONNECTORS=[$handbook,$chat]" >> .env
           echo "ATLAS_CONNECTOR_INTERVAL_SECONDS=10" >> .env
           docker compose up -d maintenance
       - uses: actions/setup-node@v4
