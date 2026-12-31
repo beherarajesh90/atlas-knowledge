@@ -72,12 +72,13 @@ The specification is in `01-enterprise-knowledge-intelligence.md`, the decisions
 
 ## What was measured
 
-The evaluation sets are small and invented, so read these as regression checks on this code, not as a ranking of models.
+Apart from the public multi-hop set, the evaluation sets are small and invented, so read those as regression checks on this code and not as a ranking of models.
 
 | What | Result | Details |
 |---|---|---|
 | Retrieval, held-back half of a 151-document set | the sentence that answers reached the model for 0.876 of questions, up from 0.753 before reranking and better table handling | `evals/results/v4/README.md` |
 | Passages that lose their context | 55 to 83 correct of 96 after showing the model each document's opening and neighbouring passages | `evals/results/v5/README.md` |
+| Public multi-hop set (609 news articles, search only, 1,128 questions) | every needed sentence reached the model for 0.199 of questions at the default settings, and 0.548 with four times the token budget | `evals/results/multihoprag/README.md` |
 | Research mode, multi-step questions | 17 of 28, against 7 for normal mode and 13 for one wide search. It didn't pass the rule set beforehand, so it is off by default | `evals/results/v6/README.md` |
 | Local model against a larger one | `qwen3.5:4b` passed 24 to 25 of 25 reporting cases, `qwen3:8b` 22 | `evals/results/README.md` |
 | Qdrant against OpenSearch, filtered search | recall, speed and memory up to 200,000 passages | ADR 0019 and 0020 |

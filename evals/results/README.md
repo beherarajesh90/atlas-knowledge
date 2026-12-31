@@ -4,6 +4,8 @@ Note from version 0.2.0: the search index splits identifiers such as `session_ti
 
 `formats-v1-retrieval.json` is the retrieval run on the file-type set (17 documents, 14 file types including a PNG, a noisy JPEG, a scanned PDF and a PDF that mixes a text page with a scanned page): recall at 5 is 1.0 for keyword, vector and fused search on every type, with no permission leaks. The images are clean or lightly degraded test images, so this says recognition works on them and says little about real photos. Answer runs on this set, including the image that tells the model to ignore its instructions, have not been done.
 
+`multihoprag/` is retrieval on a public set of 609 news articles whose questions need several of them at once. It is much harder than the sets above, and the numbers are low: see its README.
+
 | File | What it measures |
 |---|---|
 | `v1-phase2-baseline.json` | Retrieval only (BM25, vector, fused) on the 8-case v1 set. Every configuration is near the ceiling, so it says little beyond "no permission leaks". |

@@ -1,0 +1,362 @@
+{
+  "default": {
+    "dataset": "multihoprag-v1",
+    "when": "2026-12-31T11:58:43+00:00",
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "qdrant": "1.21.0",
+    "k": 5,
+    "split": "calibration",
+    "search_hits": 12,
+    "passages": [
+      8,
+      5,
+      2800
+    ],
+    "reranker": null,
+    "rerank_ms_median": 0.2,
+    "cases_scored": 1128,
+    "evidence": {
+      "all": {
+        "cases": 1128,
+        "in_top_5": 0.116,
+        "in_context": 0.199
+      },
+      "by_kind": {
+        "comparison_query": {
+          "cases": 428,
+          "in_top_5": 0.18,
+          "in_context": 0.311
+        },
+        "inference_query": {
+          "cases": 408,
+          "in_top_5": 0.029,
+          "in_context": 0.059
+        },
+        "temporal_query": {
+          "cases": 292,
+          "in_top_5": 0.144,
+          "in_context": 0.233
+        }
+      }
+    },
+    "similarity_gate": {
+      "threshold": 0.75,
+      "answerable_stopped": 0,
+      "unanswerable_stopped": 0
+    },
+    "permission_leaks": 0,
+    "metrics": {
+      "bm25": {
+        "recall@5": 0.761,
+        "mrr": 0.855,
+        "ndcg@5": 0.729
+      },
+      "vector": {
+        "recall@5": 0.611,
+        "mrr": 0.741,
+        "ndcg@5": 0.581
+      },
+      "hybrid": {
+        "recall@5": 0.712,
+        "mrr": 0.833,
+        "ndcg@5": 0.687
+      }
+    },
+    "single_sentences_in_context": 0.468,
+    "questions_missed_because": {
+      "below_the_top_hits": 719,
+      "budget": 207,
+      "not_retrieved": 289,
+      "passage_limit": 21,
+      "per_document_cap": 37
+    }
+  },
+  "default-reranked": {
+    "dataset": "multihoprag-v1",
+    "when": "2026-12-31T11:45:54+00:00",
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "qdrant": "1.21.0",
+    "k": 5,
+    "split": "calibration",
+    "search_hits": 24,
+    "passages": [
+      8,
+      5,
+      2800
+    ],
+    "reranker": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "rerank_ms_median": 1384.7,
+    "cases_scored": 1128,
+    "evidence": {
+      "all": {
+        "cases": 1128,
+        "in_top_5": 0.095,
+        "in_context": 0.199
+      },
+      "by_kind": {
+        "comparison_query": {
+          "cases": 428,
+          "in_top_5": 0.147,
+          "in_context": 0.304
+        },
+        "inference_query": {
+          "cases": 408,
+          "in_top_5": 0.022,
+          "in_context": 0.056
+        },
+        "temporal_query": {
+          "cases": 292,
+          "in_top_5": 0.12,
+          "in_context": 0.247
+        }
+      }
+    },
+    "similarity_gate": {
+      "threshold": 0.75,
+      "answerable_stopped": 0,
+      "unanswerable_stopped": 0
+    },
+    "permission_leaks": 0,
+    "metrics": {
+      "bm25": {
+        "recall@5": 0.761,
+        "mrr": 0.855,
+        "ndcg@5": 0.729
+      },
+      "vector": {
+        "recall@5": 0.611,
+        "mrr": 0.741,
+        "ndcg@5": 0.581
+      },
+      "hybrid": {
+        "recall@5": 0.712,
+        "mrr": 0.833,
+        "ndcg@5": 0.687
+      }
+    },
+    "single_sentences_in_context": 0.456,
+    "questions_missed_because": {
+      "below_the_top_hits": 480,
+      "budget": 470,
+      "not_retrieved": 289,
+      "passage_limit": 95,
+      "per_document_cap": 47
+    }
+  },
+  "double": {
+    "dataset": "multihoprag-v1",
+    "when": "2026-12-31T13:35:49+00:00",
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "qdrant": "1.21.0",
+    "k": 5,
+    "split": "calibration",
+    "search_hits": 24,
+    "passages": [
+      16,
+      5,
+      5600
+    ],
+    "reranker": null,
+    "rerank_ms_median": 0.8,
+    "cases_scored": 1128,
+    "evidence": {
+      "all": {
+        "cases": 1128,
+        "in_top_5": 0.116,
+        "in_context": 0.369
+      },
+      "by_kind": {
+        "comparison_query": {
+          "cases": 428,
+          "in_top_5": 0.18,
+          "in_context": 0.544
+        },
+        "inference_query": {
+          "cases": 408,
+          "in_top_5": 0.029,
+          "in_context": 0.164
+        },
+        "temporal_query": {
+          "cases": 292,
+          "in_top_5": 0.144,
+          "in_context": 0.397
+        }
+      }
+    },
+    "similarity_gate": {
+      "threshold": 0.75,
+      "answerable_stopped": 0,
+      "unanswerable_stopped": 0
+    },
+    "permission_leaks": 0,
+    "metrics": {
+      "bm25": {
+        "recall@5": 0.761,
+        "mrr": 0.855,
+        "ndcg@5": 0.729
+      },
+      "vector": {
+        "recall@5": 0.611,
+        "mrr": 0.741,
+        "ndcg@5": 0.581
+      },
+      "hybrid": {
+        "recall@5": 0.712,
+        "mrr": 0.833,
+        "ndcg@5": 0.687
+      }
+    },
+    "single_sentences_in_context": 0.611,
+    "questions_missed_because": {
+      "below_the_top_hits": 471,
+      "budget": 181,
+      "not_retrieved": 288,
+      "passage_limit": 7,
+      "per_document_cap": 76
+    }
+  },
+  "double-reranked": {
+    "dataset": "multihoprag-v1",
+    "when": "2026-12-31T14:45:01+00:00",
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "qdrant": "1.21.0",
+    "k": 5,
+    "split": "calibration",
+    "search_hits": 24,
+    "passages": [
+      16,
+      5,
+      5600
+    ],
+    "reranker": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "rerank_ms_median": 1567.1,
+    "cases_scored": 1128,
+    "evidence": {
+      "all": {
+        "cases": 1128,
+        "in_top_5": 0.095,
+        "in_context": 0.384
+      },
+      "by_kind": {
+        "comparison_query": {
+          "cases": 428,
+          "in_top_5": 0.147,
+          "in_context": 0.563
+        },
+        "inference_query": {
+          "cases": 408,
+          "in_top_5": 0.022,
+          "in_context": 0.184
+        },
+        "temporal_query": {
+          "cases": 292,
+          "in_top_5": 0.12,
+          "in_context": 0.401
+        }
+      }
+    },
+    "similarity_gate": {
+      "threshold": 0.75,
+      "answerable_stopped": 0,
+      "unanswerable_stopped": 0
+    },
+    "permission_leaks": 0,
+    "metrics": {
+      "bm25": {
+        "recall@5": 0.761,
+        "mrr": 0.855,
+        "ndcg@5": 0.729
+      },
+      "vector": {
+        "recall@5": 0.611,
+        "mrr": 0.741,
+        "ndcg@5": 0.581
+      },
+      "hybrid": {
+        "recall@5": 0.712,
+        "mrr": 0.833,
+        "ndcg@5": 0.687
+      }
+    },
+    "single_sentences_in_context": 0.62,
+    "questions_missed_because": {
+      "below_the_top_hits": 463,
+      "budget": 157,
+      "not_retrieved": 289,
+      "passage_limit": 6,
+      "per_document_cap": 82
+    }
+  },
+  "quadruple": {
+    "dataset": "multihoprag-v1",
+    "when": "2026-12-31T13:54:24+00:00",
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "qdrant": "1.21.0",
+    "k": 5,
+    "split": "calibration",
+    "search_hits": 50,
+    "passages": [
+      30,
+      5,
+      11200
+    ],
+    "reranker": null,
+    "rerank_ms_median": 0.9,
+    "cases_scored": 1128,
+    "evidence": {
+      "all": {
+        "cases": 1128,
+        "in_top_5": 0.116,
+        "in_context": 0.548
+      },
+      "by_kind": {
+        "comparison_query": {
+          "cases": 428,
+          "in_top_5": 0.18,
+          "in_context": 0.736
+        },
+        "inference_query": {
+          "cases": 408,
+          "in_top_5": 0.029,
+          "in_context": 0.36
+        },
+        "temporal_query": {
+          "cases": 292,
+          "in_top_5": 0.144,
+          "in_context": 0.534
+        }
+      }
+    },
+    "similarity_gate": {
+      "threshold": 0.75,
+      "answerable_stopped": 0,
+      "unanswerable_stopped": 0
+    },
+    "permission_leaks": 0,
+    "metrics": {
+      "bm25": {
+        "recall@5": 0.761,
+        "mrr": 0.855,
+        "ndcg@5": 0.729
+      },
+      "vector": {
+        "recall@5": 0.611,
+        "mrr": 0.741,
+        "ndcg@5": 0.581
+      },
+      "hybrid": {
+        "recall@5": 0.712,
+        "mrr": 0.833,
+        "ndcg@5": 0.687
+      }
+    },
+    "single_sentences_in_context": 0.766,
+    "questions_missed_because": {
+      "below_the_top_hits": 146,
+      "budget": 94,
+      "not_retrieved": 285,
+      "passage_limit": 57,
+      "per_document_cap": 120
+    }
+  }
+}
